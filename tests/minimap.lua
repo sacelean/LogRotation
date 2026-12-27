@@ -1,0 +1,85 @@
+-- Ejecutar desde la raíz con "lua tests/minimap.lua" o "texlua tests/minimap.lua".
+local function noop() end
+local function frame()
+    return setmetatable({scripts={}}, {__index=function() return noop end})
+end
+local size,mouseX,mouseY=160,400,160
+Minimap={
+    GetFrameLevel=function() return 5 end,
+    GetWidth=function() return size end,
+    GetHeight=function() return size end,
+    GetCenter=function() return 120,80 end,
+    GetEffectiveScale=function() return 2 end,
+    HookScript=function(self,event,fn) self[event]=fn end
+}
+function GetCursorPosition() return mouseX,mouseY end
+function CreateFrame(kind,name,parent)
+    assert(kind=="Button" and parent==Minimap and name=="LogRotationMinimapButton")
+    local b=frame()
+    b.CreateTexture,b.CreateMaskTexture=frame,frame
+    function b:SetScript(event,fn) self.scripts[event]=fn end
+    function b:SetPoint(_,relative,_,x,y)
+        assert(relative==Minimap)
+        self.x,self.y=x,y
+    end
+    return b
+end
+GameTooltip=frame()
+local menu
+MenuUtil={CreateContextMenu=function(owner,generate)
+    local root=frame()
+    menu={}
+    function root:CreateButton(label,action) menu[label]=action end
+    generate(owner,root)
+end}
+
+local LR,db={},{}
+assert(loadfile("LogRotation/Minimap.lua"))("LogRotation",LR)
+local action,attempt
+local function install()
+    LR.installMinimap(db,function(a) action=a end,function() return attempt end)
+    return LR.minimapButton
+end
+local b=install()
+assert(install()==b)
+local function click(key)
+    b.scripts.OnMouseDown(b,key)
+    b.scripts.OnClick(b,key)
+end
+click("LeftButton")
+assert(action=="toggle")
+click("RightButton")
+for label,route in pairs({Rotaciones="setup",["Diseño y avisos"]="design",
+    ["Comparar intentos"]="report",["Iniciar test"]="test",["Cuenta atrás"]="pre"}) do
+    menu[label]()
+    assert(action==route)
+end
+attempt={}
+click("RightButton")
+assert(not menu["Iniciar test"] and not menu["Diseño y avisos"])
+menu["Volver al intento"]()
+assert(action=="resume")
+attempt={} -- El menú anterior no debe terminar un intento nuevo.
+menu["Terminar y ver resumen"]()
+assert(action=="resume")
+click("RightButton")
+menu["Terminar y ver resumen"]()
+assert(action=="finish")
+
+action=nil
+b.scripts.OnMouseDown()
+b.scripts.OnDragStart()
+b.scripts.OnUpdate()
+b.scripts.OnDragStop()
+b.scripts.OnClick(b,"LeftButton")
+assert(not action and not b.scripts.OnUpdate)
+assert(b.x==84 and b.y==0)
+size=200
+Minimap.OnSizeChanged()
+assert(b.x==104 and b.y==0)
+LR.minimapButton=nil
+b=install()
+assert(b.x==104 and b.y==0)
+LR.resetMinimap()
+assert(not db.minimap and b.x<0 and b.y<0)
+print("OK: menú, intento activo, arrastre, posición guardada y restauración")

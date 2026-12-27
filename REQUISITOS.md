@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.4.0 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
+**Referencia funcional** · LogRotation 0.4.1 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
 
 ## Propósito y alcance
 
@@ -263,3 +263,16 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 - [ ] Comprobar la respuesta ante valores protegidos, los tiempos de actualización y el consumo de recursos en combates largos.
 - [ ] Revisar el ZIP con una instalación limpia, incluir los archivos declarados en el TOC y excluir datos personales, ejemplos privados y credenciales.
 - [ ] Confirmar que la versión publicada en CurseForge se puede descargar e instalar.
+
+## RF-16
+
+### Acceso desde el minimapa
+
+**Implementado · 0.4.1.** El botón del minimapa da acceso a los paneles y al inicio de la práctica. Durante un intento, el menú permite volver a la práctica o terminarla de forma explícita.
+
+**Aceptación en WoW**
+
+- [ ] Abrir y cerrar Rotaciones con clic izquierdo. Usar clic derecho para acceder a cada panel, al test y a la cuenta atrás.
+- [ ] Abrir Comparar intentos sin historial y comprobar que se explica cómo obtener el primer resultado.
+- [ ] En el muñeco, comprobar que el clic izquierdo conserva el paso y el reloj. Terminar desde el menú después de un acierto y revisar el resumen.
+- [ ] Arrastrar el botón sin abrir paneles, recargar la interfaz, verificar su posición y recuperarla con `/logrot minimap`.

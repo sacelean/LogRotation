@@ -2,7 +2,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate.
 
-**Versión 0.4.0** · [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
+**Versión 0.4.1** · [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
 ## Primera práctica
 
@@ -12,6 +12,14 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 4. Pulsa **Terminar** y después **Repetir intento**. El informe compara los pasos medidos en ambos intentos. Un desfase negativo indica adelanto y uno positivo indica retraso.
 
 Si prefieres iniciar cada intento manualmente, desactiva **Auto**. Con el inicio automático activo, la rotación seleccionada arranca al entrar en combate si coincide con tu especialización.
+
+## Botón del minimapa
+
+Busca el icono del reloj en la parte inferior izquierda del minimapa.
+
+- **Clic izquierdo** abre o cierra Rotaciones. Desde otro panel vuelve a Rotaciones. Durante una práctica trae el intento al frente y conserva el progreso.
+- **Clic derecho** permite elegir Rotaciones, Diseño y avisos, Comparar intentos, Iniciar test o Cuenta atrás. Durante una práctica ofrece Volver al intento y Terminar y ver resumen.
+- **Arrastrar con el botón izquierdo** mueve el reloj por el borde del minimapa. La posición se guarda por personaje.
 
 ## Diseño y avisos
 
@@ -27,6 +35,7 @@ Los sonidos de acierto y error se activan por separado y empiezan desactivados. 
 |---|---|
 | `/logrot` o `/logrotation` | Abre o cierra la ventana. Cerrar detiene el intento activo. |
 | `/logrot design` | Abre la vista previa de diseño y los ajustes de sonido. |
+| `/logrot minimap` | Restaura la posición inicial del botón del minimapa. |
 | `/logrot center` | Centra la ventana y guarda esa posición. |
 | `/logrot test` | Empieza desde el primer paso con el modo seleccionado. |
 | `/logrot pre` | Inicia la cuenta atrás de prepull. |

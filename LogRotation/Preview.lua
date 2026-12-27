@@ -493,6 +493,26 @@ local function changeProfile(step)
     if #db.list==0 or InCombatLockdown() then return end
     selectProfile((db.selected-1+step)%#db.list+1)
 end
+-- Un menú abierto antes del pull puede seguir en pantalla al iniciar el test.
+-- Volver a comprobar el estado para no terminar ni reiniciar el intento.
+local function openFromMap(action)
+    if run then
+        if action=="finish" then finish("Intento terminado.",true)
+        else f:Show() f:Raise() end
+        return
+    end
+    if action=="finish" or action=="resume" then return end
+    if action=="toggle" and f:IsShown() and view=="setup" then
+        f:Hide()
+        return
+    end
+    view=action=="design" and "design" or "setup"
+    f:Show()
+    f:Raise()
+    render()
+    if action=="report" then showReport()
+    elseif action=="test" or action=="pre" then start(action) end
+end
 edit:SetScript("OnEnterPressed",import)
 controls.import=button(setup,524,45,110,"Importar",import)
 button(setup,401,105,72,"<",function() changeProfile(-1) end)
@@ -615,6 +635,9 @@ f:SetScript("OnEvent",function(_,event,...)
         return
     end
     init()
+    if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then
+        LR.installMinimap(db,openFromMap,function() return run end)
+    end
     if event=="PLAYER_REGEN_DISABLED" then
         if not run and db.auto and current and #events>0 and specMatches() then
             local open=pending
@@ -647,6 +670,8 @@ SlashCmdList.LOGROTATION=function(msg)
     elseif cmd=="center" then
         center()
         f:Show()
+    elseif cmd=="minimap" then
+        if LR.resetMinimap then LR.resetMinimap() end
     elseif cmd=="design" then
         if run then print("LogRotation: termina el intento para cambiar el diseño.") return end
         view="design"

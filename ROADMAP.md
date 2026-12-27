@@ -2,13 +2,14 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La referencia actual es **0.4.0**. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La referencia actual es **0.4.1**. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
 | Versión | Objetivo | Resultado esperado |
 |---|---|---|
 | 0.4.0 | Interfaz y avisos | Ver con claridad qué lanzar, cuándo hacerlo y si se ha acertado. |
+| 0.4.1 | Minimapa | Abrir los paneles y gestionar el intento desde un botón móvil. |
 | 0.5.0 | Evaluación e historial | Identificar errores y medir la mejora entre intentos. |
 | 0.6.0 | Entrenamiento avanzado | Repetir un opener o una fase y recuperar el ritmo tras un error. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
@@ -54,6 +55,11 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [x] Permitir sonidos opcionales e independientes de acierto y error.
 
 **Validación pendiente en WoW** · Comprobar la legibilidad a distintas escalas de interfaz, el arrastre tras recargar, el volumen de los avisos y la detección de habilidades incorrectas en el muñeco.
+
+### 0.4.1 · Botón del minimapa
+
+- [x] [Abrir paneles y gestionar la práctica](REQUISITOS.md#rf-16) con un menú que cambia durante el intento.
+- [x] Guardar la posición del botón por personaje y restablecerla con `/logrot minimap`.
 
 ### 0.5.0 · Evaluación e historial
 

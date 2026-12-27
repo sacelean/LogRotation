@@ -273,6 +273,8 @@ Desde **Rotaciones**, el jugador elige **Exportar**, revisa el contenido y copia
 
 **Implementado · 0.4.1.** El botón del minimapa da acceso a los paneles y al inicio de la práctica. Durante un intento, el menú permite volver a la práctica o terminarla de forma explícita.
 
+El repositorio conserva el [icono original](assets/LogRotation.png) en PNG de 1254 × 1254 px. El README muestra una vista previa de 256 × 256 px. El minimapa y la lista de addons comparten la textura `LogRotation/Icon.tga` de 128 × 128 px. Solo esta última se instala con el addon.
+
 **Aceptación en WoW**
 
 - [ ] Comprobar que la lista de addons y el minimapa muestran el mismo icono de LogRotation tras instalar por copia o enlace.

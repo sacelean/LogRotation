@@ -1,4 +1,4 @@
-<img src="docs/LogRotation.png" alt="LogRotation" width="72" align="right">
+<a href="assets/LogRotation.png"><img src="docs/LogRotation.png" alt="Ver el icono original de LogRotation" width="72" align="right"></a>
 
 # LogRotation
 

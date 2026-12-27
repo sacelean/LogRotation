@@ -1,7 +1,8 @@
 ## Interface: 120107
 ## Title: LogRotation
 ## Notes: Importación LR1, atajos y práctica en combate. /logrotation test
-## Version: 0.2.0
-## SavedVariablesPerCharacter: LogRotationCode
+## Version: 0.3.0
+## SavedVariablesPerCharacter: LogRotationCode, LogRotationDB
 Import.lua
+Practice.lua
 Preview.lua

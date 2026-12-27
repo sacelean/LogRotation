@@ -15,7 +15,7 @@ function LR.installMinimap(db,open,getAttempt)
     local icon=button:CreateTexture(nil,"ARTWORK")
     icon:SetSize(21,21)
     icon:SetPoint("CENTER",0,0)
-    icon:SetTexture(136106) -- Spell_Nature_TimeStop
+    icon:SetTexture([[Interface\AddOns\LogRotation\Icon.tga]])
     local mask=button:CreateMaskTexture()
     mask:SetTexture("Interface/CharacterFrame/TempPortraitAlphaMask")
     mask:SetAllPoints(icon)

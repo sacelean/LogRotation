@@ -16,7 +16,14 @@ function GetCursorPosition() return mouseX,mouseY end
 function CreateFrame(kind,name,parent)
     assert(kind=="Button" and parent==Minimap and name=="LogRotationMinimapButton")
     local b=frame()
-    b.CreateTexture,b.CreateMaskTexture=frame,frame
+    b.CreateMaskTexture=frame
+    function b:CreateTexture(_,layer)
+        local texture=frame()
+        if layer=="ARTWORK" then
+            function texture:SetTexture(path) b.icon=path end
+        end
+        return texture
+    end
     function b:SetScript(event,fn) self.scripts[event]=fn end
     function b:SetPoint(_,relative,_,x,y)
         assert(relative==Minimap)
@@ -42,6 +49,13 @@ local function install()
 end
 local b=install()
 assert(install()==b)
+local toc=assert(io.open("LogRotation/LogRotation.toc","r"))
+local icon=toc:read("*a"):match("## IconTexture: ([^\r\n]+)")
+toc:close()
+assert(icon==[[Interface\AddOns\LogRotation\Icon.tga]] and b.icon==icon)
+local texture=assert(io.open("LogRotation/Icon.tga","rb"))
+assert(texture:seek("end")>18)
+texture:close()
 local function click(key)
     b.scripts.OnMouseDown(b,key)
     b.scripts.OnClick(b,key)

@@ -79,6 +79,9 @@ validate_source() {
         files+=("$file")
     done < "$toc"
     (( ${#files[@]} > 1 )) || fail 'LogRotation.toc no contiene archivos.'
+    # El icono es un recurso del TOC, no un archivo Lua o XML.
+    [[ -f $src/Icon.tga && -s $src/Icon.tga && ! -L $src/Icon.tga ]] || fail "Revisa el icono: $src/Icon.tga"
+    files+=(Icon.tga)
 }
 
 check_target() {

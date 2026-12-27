@@ -1,8 +1,10 @@
+<img src="docs/LogRotation.png" alt="LogRotation" width="72" align="right">
+
 # LogRotation
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate.
 
-**Versión 0.4.1** · [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
+**Versión 0.4.2** · [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
 ## Primera práctica
 
@@ -15,11 +17,11 @@ Si prefieres iniciar cada intento manualmente, desactiva **Auto**. Con el inicio
 
 ## Botón del minimapa
 
-Busca el icono del reloj en la parte inferior izquierda del minimapa.
+Busca el rayo dorado rodeado por una flecha azul en la parte inferior izquierda del minimapa. Es el mismo icono que aparece en la lista de addons de WoW.
 
 - **Clic izquierdo** abre o cierra Rotaciones. Desde otro panel vuelve a Rotaciones. Durante una práctica trae el intento al frente y conserva el progreso.
 - **Clic derecho** permite elegir Rotaciones, Diseño y avisos, Comparar intentos, Iniciar test o Cuenta atrás. Durante una práctica ofrece Volver al intento y Terminar y ver resumen.
-- **Arrastrar con el botón izquierdo** mueve el reloj por el borde del minimapa. La posición se guarda por personaje.
+- **Arrastrar con el botón izquierdo** mueve el icono por el borde del minimapa. La posición se guarda por personaje.
 
 ## Diseño y avisos
 

@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.4.1 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
+**Referencia funcional** · LogRotation 0.4.2 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
 
 ## Propósito y alcance
 
@@ -272,6 +272,7 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 
 **Aceptación en WoW**
 
+- [ ] Comprobar que la lista de addons y el minimapa muestran el mismo icono de LogRotation tras instalar por copia o enlace.
 - [ ] Abrir y cerrar Rotaciones con clic izquierdo. Usar clic derecho para acceder a cada panel, al test y a la cuenta atrás.
 - [ ] Abrir Comparar intentos sin historial y comprobar que se explica cómo obtener el primer resultado.
 - [ ] En el muñeco, comprobar que el clic izquierdo conserva el paso y el reloj. Terminar desde el menú después de un acierto y revisar el resumen.

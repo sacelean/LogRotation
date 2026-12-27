@@ -10,7 +10,7 @@ usage() {
 Usage: bash scripts/publish.sh [--check | --preflight]
   --check       Build and check the ZIP and release notes offline. Ignore .env.
   --preflight   Also check configuration and remote patch lists. No uploads.
-  No mode flag  Check all selected services, then upload the release.
+  No mode flag  Check CurseForge, then upload the release.
 HELP
 }
 
@@ -123,7 +123,7 @@ request() {
     esac
 }
 
-# Resolve both targets and build both payloads before making the first POST.
+# Resolve the game version before uploading.
 metadata() {
     python3 - "$tmp/body" "$1" "$patch" "$label" "$RELEASE_TYPE" "$notes" <<'PY'
 import json, sys
@@ -172,8 +172,4 @@ print(value)
 PY
 )
     echo "CurseForge upload successful. File ID $file_id."
-fi
-    request Wago "$WAGO_API_BASE/api/projects/$WAGO_PROJECT_ID/version" \
-        "Authorization: Bearer $WAGO_API_KEY" "$wago_payload"
-    echo "Wago upload successful."
 fi

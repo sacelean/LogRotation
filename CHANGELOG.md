@@ -26,6 +26,8 @@
 
 ### Desarrollo y documentación
 
+- Añadidos scripts de empaquetado y publicación en CurseForge (proyecto 1909765), con comprobación local y preflight sin subida.
+
 - Actualizado [AGENTS.md](AGENTS.md) con criterios para elegir modelo y razonamiento por subtarea, limitar la delegación a dos subagentes simultáneos por defecto y resumir qué agentes y modelos participaron.
 - Añadido el [PNG original del muñeco de entrenamiento](assets/LogRotation.png). Se puede abrir desde el icono del README y queda fuera de la instalación de WoW.
 - Añadidas las instrucciones comunes en [AGENTS.md](AGENTS.md), con criterios de delegación, pruebas, documentación, commits y publicación.

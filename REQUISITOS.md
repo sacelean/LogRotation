@@ -300,3 +300,7 @@ Desde **Rotaciones**, el jugador elige **Exportar**, revisa el contenido y copia
 - [ ] Si WoW oculta datos necesarios para identificar un lanzamiento, se advierte al revisar la captura. Una grabación vacía o descartada deja intactas las rotaciones guardadas.
 - [ ] Tras recargar la interfaz, se puede seleccionar la grabación, practicarla dos veces y comparar ambos intentos sin alterar los tiempos originales.
 - [ ] Al compartir la grabación, el destinatario obtiene la misma secuencia y empieza con su propio historial vacío.
+
+## Requisitos del proceso de desarrollo
+
+**Configurado en el repositorio (no es una funcionalidad del addon).** Las reglas de trabajo y la coordinación de los siete especialistas se mantienen en [AGENTS.md](AGENTS.md) y [.codex/agents](.codex/agents). Los cambios se revisan contra los RF afectados y deben registrar por separado la evidencia de pruebas automatizadas y las comprobaciones pendientes en WoW. Las decisiones relevantes de diseño o riesgo de pérdida de información requieren autorización del propietario, igual que publicar en CurseForge. La configuración de agentes no modifica la versión de referencia ni el estado de aceptación de los RF anteriores.

@@ -48,3 +48,7 @@ Los sonidos de acierto y error se activan por separado y empiezan desactivados. 
 | `/logrot auto` | Activa o desactiva el inicio automático. |
 
 El addon muestra qué habilidad practicar. El jugador decide cuándo lanzarla y sobre qué objetivo. Los atajos se leen de las barras locales.
+
+## Desarrollo y agentes de Codex
+
+Las [instrucciones de trabajo](AGENTS.md) definen el flujo de desarrollo, las validaciones y cuándo delegar en los [siete perfiles especializados](.codex/agents): arquitectura, desarrollo Lua, Blizzard API, rendimiento, UI/UX, QA y documentación/releases. Codex coordina únicamente los perfiles necesarios para cada tarea en los clientes que admiten agentes personalizados; no son procesos que ejecuta el addon. Consulta también el [registro de cambios](CHANGELOG.md).

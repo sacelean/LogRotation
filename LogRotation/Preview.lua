@@ -608,6 +608,10 @@ local function specMatches()
     local id=spec.GetSpecializationInfo(index)
     return id==current.spec
 end
+local function activeAttempt() return run end
+local function ensureMinimap()
+    if LR.installMinimap then LR.installMinimap(db,openFromMap,activeAttempt) end
+end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
     if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then
@@ -627,7 +631,7 @@ f:SetScript("OnEvent",function(_,event,...)
     end
     init()
     if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then
-        LR.installMinimap(db,openFromMap,function() return run end)
+        ensureMinimap()
     end
     if event=="PLAYER_REGEN_DISABLED" then
         if view=="form" then form:saveDraft() go("library") end
@@ -666,7 +670,24 @@ SlashCmdList.LOGROTATION=function(msg)
         center()
         f:Show()
     elseif cmd=="minimap" then
-        if LR.resetMinimap then LR.resetMinimap() end
+        ensureMinimap()
+        if not LR.installMinimap or (LR.minimapButton and not LR.resetMinimap) then
+            print("LogRotation: revisa Minimap.lua. Actualiza la carpeta LogRotation completa y reinicia WoW.")
+            return
+        elseif not LR.minimapButton then
+            print("LogRotation: minimapa no disponible. Repite /logrot minimap cuando aparezca.")
+            return
+        end
+        local result=LR.resetMinimap()
+        if result=="combat" then
+            print("LogRotation: repite /logrot minimap fuera de combate para devolver el botón al minimapa.")
+        elseif result==false then
+            print("LogRotation: no se pudo cargar Icon.tga. Revisa la instalación del addon.")
+        elseif not LR.minimapButton:IsVisible() or LR.minimapButton:GetEffectiveAlpha()==0 then
+            print("LogRotation: el botón sigue oculto. Revisa la visibilidad del minimapa y los addons que gestionan sus botones.")
+        else
+            print("LogRotation: botón restablecido en el borde inferior izquierdo del minimapa.")
+        end
     elseif cmd=="design" then
         if run then print("LogRotation: termina el intento para cambiar el diseño.") return end
         view="design"

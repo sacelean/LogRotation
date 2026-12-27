@@ -39,6 +39,8 @@ Busca el muñeco de entrenamiento con una diana roja en el pecho y una flecha tu
 - **Clic derecho** permite elegir Entrenar, Rotaciones, Historial, Ajustes, Iniciar test o Cuenta atrás. Durante una práctica ofrece Volver al intento y Terminar y ver resumen.
 - **Arrastrar con el botón izquierdo** mueve el icono por el borde del minimapa. La posición se guarda por personaje.
 
+Si falta el botón, escribe `/logrot minimap` fuera de combate. Lo devuelve al borde inferior izquierdo, incluso si otro addon lo ha movido. Si el chat indica que sigue oculto, revisa el gestor de botones del minimapa. Si avisa de que falta `Minimap.lua` o falla `Icon.tga`, cierra WoW, actualiza la carpeta completa de LogRotation y vuelve a entrar. No borres tus datos guardados.
+
 ## Diseño y avisos
 
 Abre **Ajustes** o escribe `/logrot design` fuera de un intento. Usa los deslizadores para cambiar el tamaño, la opacidad y la cantidad de iconos (1 a 5). Las casillas controlan la orientación, el inicio automático y los sonidos. La vista previa se adapta al espacio del panel. Arrastra la ventana para guardar la posición por personaje. **Restaurar diseño** conserva tus preferencias de sonido.
@@ -53,7 +55,7 @@ Los sonidos de acierto y error se activan por separado y empiezan desactivados. 
 |---|---|
 | `/logrot` o `/logrotation` | Abre o cierra la ventana. Cerrar detiene el intento activo. |
 | `/logrot design` | Abre la vista previa de diseño y los ajustes de sonido. |
-| `/logrot minimap` | Restaura la posición inicial del botón del minimapa. |
+| `/logrot minimap` | Recupera el botón del minimapa en su posición inicial e informa del resultado. |
 | `/logrot center` | Centra la ventana y guarda esa posición. |
 | `/logrot test` | Empieza desde el primer paso con el modo seleccionado. |
 | `/logrot pre` | Inicia la cuenta atrás de prepull. |

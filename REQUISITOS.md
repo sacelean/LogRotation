@@ -288,11 +288,14 @@ Desde **Rotaciones**, el jugador elige **Exportar**, revisa el contenido y copia
 
 **Implementado · 0.5.1.** El clic izquierdo abre o cierra Entrenar. El derecho permite acceder a Entrenar, Rotaciones, Historial, Ajustes, Iniciar test y Cuenta atrás. Durante un intento, el menú permite volver a la práctica o terminarla de forma explícita.
 
+El comando `/logrot minimap` vuelve a intentar la creación del botón y recupera su posición, tamaño, opacidad y textura sin duplicarlo ni modificar las rotaciones o el historial. Si un gestor lo ha trasladado, el comando lo devuelve al minimapa fuera de combate. Si la textura falla, se usa un icono de reserva. El chat informa del resultado.
+
 El repositorio conserva el [icono original](assets/LogRotation.png) en PNG de 1254 × 1254 px. El README muestra una vista previa de 256 × 256 px. El minimapa y la lista de addons comparten la textura `LogRotation/Icon.tga` de 128 × 128 px. Solo esta última se instala con el addon.
 
 **Aceptación en WoW**
 
 - [ ] Comprobar que la lista de addons y el minimapa muestran el mismo icono de LogRotation tras instalar por copia o enlace.
+- [ ] Ocultar el botón o moverlo con un gestor, ejecutar `/logrot minimap` fuera de combate y verificar que aparece una sola vez y responde a ambos clics.
 - [ ] Abrir y cerrar Entrenar con clic izquierdo. Usar clic derecho para acceder a cada panel, al test y a la cuenta atrás.
 - [ ] Abrir Historial sin intentos y comprobar que se explica cómo obtener el primer resultado.
 - [ ] En el muñeco, comprobar que el clic izquierdo conserva el paso y el reloj. Terminar desde el menú después de un acierto y revisar el resumen.

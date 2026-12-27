@@ -3,23 +3,35 @@ local default=-math.sqrt(.5)
 
 -- Guardar la dirección y calcular el radio con el tamaño actual del minimapa.
 function LR.installMinimap(db,open,getAttempt)
-    if not Minimap or LR.minimapButton then return end
-    local button=CreateFrame("Button","LogRotationMinimapButton",Minimap)
-    LR.minimapButton=button
+    if LR.minimapButton then return end
+    local container=MinimapCluster and MinimapCluster.MinimapContainer
+    local map=Minimap or (container and container.Minimap)
+    if not map then return end
+    local button=CreateFrame("Button","LogRotationMinimapButton",map)
     button:SetSize(31,31)
-    button:SetFrameStrata("MEDIUM")
-    button:SetFrameLevel(Minimap:GetFrameLevel()+8)
+    local function layer(restore)
+        local strata=map:GetFrameStrata()
+        if strata~="DIALOG" and strata~="HIGH" then strata=restore and "HIGH" or "MEDIUM" end
+        button:SetFrameStrata(strata)
+        button:SetFrameLevel(map:GetFrameLevel()+8)
+    end
+    layer()
     button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     button:RegisterForDrag("LeftButton")
     button:SetHighlightTexture("Interface/Minimap/UI-Minimap-ZoomButton-Highlight")
     local icon=button:CreateTexture(nil,"ARTWORK")
     icon:SetSize(21,21)
     icon:SetPoint("CENTER",0,0)
-    icon:SetTexture([[Interface\AddOns\LogRotation\Icon.tga]])
+    local function loadIcon()
+        local ok=icon:SetTexture([[Interface\AddOns\LogRotation\Icon.tga]])
+        if ok==false then icon:SetTexture(134400) end
+        return ok~=false
+    end
     local mask=button:CreateMaskTexture()
-    mask:SetTexture("Interface/CharacterFrame/TempPortraitAlphaMask")
-    mask:SetAllPoints(icon)
-    icon:AddMaskTexture(mask)
+    if mask:SetTexture("Interface/CharacterFrame/TempPortraitAlphaMask")~=false then
+        mask:SetAllPoints(icon)
+        icon:AddMaskTexture(mask)
+    end
     local border=button:CreateTexture(nil,"OVERLAY")
     border:SetTexture("Interface/Minimap/MiniMap-TrackingBorder")
     border:SetSize(53,53)
@@ -37,14 +49,14 @@ function LR.installMinimap(db,open,getAttempt)
             length=math.max(math.abs(x),math.abs(y))
         end
         button:ClearAllPoints()
-        button:SetPoint("CENTER",Minimap,"CENTER",x/length*(Minimap:GetWidth()/2+4),
-            y/length*(Minimap:GetHeight()/2+4))
+        button:SetPoint("CENTER",map,"CENTER",x/length*(map:GetWidth()/2+4),
+            y/length*(map:GetHeight()/2+4))
     end
     local function drag()
-        local cx,cy=Minimap:GetCenter()
+        local cx,cy=map:GetCenter()
         if not cx or not cy then return end
         local x,y=GetCursorPosition()
-        local scale=Minimap:GetEffectiveScale()
+        local scale=map:GetEffectiveScale()
         local dx,dy=x/scale-cx,y/scale-cy
         if dx*dx+dy*dy<1 then return end
         if type(db.minimap)~="table" then db.minimap={} end
@@ -105,13 +117,35 @@ function LR.installMinimap(db,open,getAttempt)
             open("toggle")
         end
     end)
-    Minimap:HookScript("OnSizeChanged",position)
+    -- No cambiar el anclaje si un gestor ha trasladado el botón a su propio panel.
+    map:HookScript("OnSizeChanged",function()
+        if button:GetParent()==map then position() end
+    end)
     button:RegisterEvent("PLAYER_ENTERING_WORLD")
-    button:SetScript("OnEvent",position)
-    function LR.resetMinimap()
-        db.minimap=nil
+    local function refresh()
         position()
         button:Show()
     end
-    position()
+    button:SetScript("OnEvent",function()
+        if button:GetParent()==map then refresh() end
+    end)
+    function LR.resetMinimap()
+        if button:GetParent()~=map then
+            if InCombatLockdown() then return "combat" end
+            button:ClearAllPoints()
+            button:SetParent(map)
+        end
+        db.minimap=nil
+        button:SetSize(31,31)
+        button:SetScale(1)
+        button:SetAlpha(1)
+        icon:SetAlpha(1)
+        icon:Show()
+        layer(true)
+        refresh()
+        return loadIcon()
+    end
+    LR.minimapButton=button
+    loadIcon()
+    refresh()
 end

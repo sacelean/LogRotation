@@ -7,6 +7,7 @@
 - Entrenar abre la última rotación y agrupa el inicio, los filtros y el paso inicial en **Opciones de práctica**.
 - Rotaciones separa la importación del listado y permite renombrar y confirmar el borrado desde cada fila.
 - Ajustes incluye deslizadores, casillas y vista previa. El minimapa permite abrir cada sección.
+- `/logrot minimap` vuelve a crear el botón si faltaba, recupera su visibilidad y avisa si hay problemas con el minimapa o la textura.
 - Durante la práctica, el menú **...** reúne reinicio y salida. Al terminar aparece el resumen con acceso al detalle de tiempos, errores y repetición. Historial permite volver a intentos anteriores.
 - El TOC carga `Panels.lua` y declara 0.5.1. Se conservan las variables guardadas y el cálculo de las notas.
 - Pruebas locales con `texlua` y simulación de la interfaz. Pendiente de validación dentro de WoW Retail.

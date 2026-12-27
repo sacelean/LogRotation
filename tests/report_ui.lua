@@ -64,15 +64,16 @@ MenuUtil={CreateContextMenu=function(owner,generate)
     generate(owner,description)
 end}
 local function event(key,...) root.scripts.OnEvent(root,key,...) end
-local function login()
+local function login(skipFile)
     local LR={}
     UISpecialFrames,SlashCmdList,widgets,inputs={},{},{},{}
     UIParent=CreateFrame("Frame")
     for line in io.lines("LogRotation/LogRotation.toc") do
         local file=line:match("^(%S+%.lua)%s*$")
-        if file then assert(loadfile("LogRotation/"..file))("LogRotation",LR) end
+        if file and file~=skipFile then assert(loadfile("LogRotation/"..file))("LogRotation",LR) end
     end
     event("PLAYER_LOGIN")
+    return LR
 end
 local function click(label)
     for _,w in ipairs(widgets) do
@@ -384,3 +385,43 @@ for i=1,25 do
 end
 assert(#widgets==widgetsBefore and not root.scripts.OnUpdate)
 print("OK: rotaciones, práctica, informe, historial, datos ocultos y ajustes")
+
+-- El panel funciona aunque el minimapa no exista todavía al entrar al mundo.
+local LR=login()
+event("PLAYER_ENTERING_WORLD")
+SlashCmdList.LOGROTATION("")
+assert(root:IsVisible() and not LR.minimapButton)
+local output,previousPrint={},print
+print=function(msg) output[#output+1]=msg end
+local function resetMap(message)
+    local n=#output
+    SlashCmdList.LOGROTATION("minimap")
+    assert(#output==n+1 and output[n+1]:find(message,1,true))
+end
+resetMap("no disponible")
+GameTooltip=CreateFrame("Frame")
+Minimap=CreateFrame("Frame")
+function Minimap:GetFrameLevel() return 5 end
+function Minimap:GetWidth() return 160 end
+Minimap.GetHeight=Minimap.GetWidth
+methods.CreateMaskTexture=methods.CreateTexture
+function methods:GetParent() return self.parent end
+resetMap("restablecido")
+local button=LR.minimapButton
+assert(button:IsVisible() and button.parent==Minimap)
+button:Hide()
+local count=#widgets
+resetMap("restablecido")
+event("PLAYER_ENTERING_WORLD")
+assert(#widgets==count and LR.minimapButton==button and button:IsVisible())
+button.scripts.OnClick(button,"LeftButton")
+assert(not root:IsVisible())
+button.scripts.OnClick(button,"LeftButton")
+assert(root:IsVisible())
+Minimap:Hide()
+resetMap("sigue oculto")
+assert(not Minimap:IsShown() and LogRotationDB.list[7]==active)
+login("Minimap.lua")
+resetMap("Minimap.lua")
+print=previousPrint
+print("OK: recuperación con /logrot minimap, visibilidad e instalación incompleta")

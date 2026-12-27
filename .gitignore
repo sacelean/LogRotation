@@ -1,2 +1,5 @@
 LogRotation/Snowgigarat-Ulatek-LR1.txt
 .DS_Store
+
+.env
+releases/

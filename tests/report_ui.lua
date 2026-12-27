@@ -419,158 +419,45 @@ assert(not root:IsVisible())
 button.scripts.OnClick(button,"LeftButton")
 assert(root:IsVisible())
 
-Minimap:Hide()
-resetMap("sigue oculto")
-assert(not Minimap:IsShown() and LogRotationDB.list[7]==active)
 login("Minimap.lua")
 resetMap("Minimap.lua")
 print=previousPrint
-print("OK: recuperación con /logrot minimap, visibilidad e instalación incompleta")
+print("OK: recuperación con /logrot minimap e instalación incompleta")
 
-Minimap:Show()
--- /reload con minimapa de Blizzard. Otros ajustes de la interfaz pueden
--- aplicarse una vez que ya se ha distribuido PLAYER_ENTERING_WORLD.
+-- El botón original se crea una sola vez. Un agrupador puede recogerlo entre
+-- PLAYER_LOGIN y PLAYER_ENTERING_WORLD, antes de que termine el /reload.
 local function reloadMapTest()
-    local after=C_Timer.After
-    local callbacks={}
-    C_Timer.After=function(delay,fn) callbacks[#callbacks+1]=fn end
-    local function flush()
-        local pending=callbacks
-        callbacks={}
-        for _,fn in ipairs(pending) do fn() end
-    end
-    local function enterWorld(addon)
-        event("PLAYER_ENTERING_WORLD",false,true)
-        local b=addon.minimapButton
-        if b and b.scripts.OnEvent then b.scripts.OnEvent(b,"PLAYER_ENTERING_WORLD",false,true) end
-    end
-    function methods:SetFrameStrata(value) self.strata=value end
-    function methods:SetFrameLevel(value) self.level=value end
-    function methods:SetAlpha(value) self.alpha=value end
-    function methods:SetScale(value) self.scale=value end
-    function methods:SetPoint(_,relative,_,x,y)
-        if relative==Minimap and Minimap then self.mapX,self.mapY=x,y end
-    end
-    local level=5
-    function Minimap:GetFrameLevel() return level end
-    function Minimap:GetFrameStrata() return "MEDIUM" end
     local saved={x=1,y=0}
     LogRotationDB.minimap=saved
-    local reload=login()
-    enterWorld(reload)
-    local b=reload.minimapButton
-    local count=#widgets
-    level=22
-    b:Hide()
-    b:SetAlpha(0)
-    b:SetScale(.1)
-    flush()
-    assert(b:IsVisible() and b.alpha==1 and b.scale==1,"Botón oculto tras /reload")
-    assert(b.strata=="HIGH" and b.level==30)
-    assert(LogRotationDB.minimap==saved and b.mapX==84 and b.mapY==0)
-    assert(reload.minimapButton==b and #widgets==count and not b.scripts.OnUpdate)
-    -- Si el minimapa se monta tarde, también debe aparecer sin usar /logrot minimap.
-    local map=Minimap
-    Minimap=nil
-    reload=login()
-    enterWorld(reload)
-    assert(not reload.minimapButton)
-    Minimap=map
-    flush()
-    assert(reload.minimapButton and reload.minimapButton:IsVisible())
-    assert(reload.minimapButton.mapX==84 and LogRotationDB.minimap==saved)
-    assert(#callbacks==0)
-    -- Si la comprobación coincide con combate, esperar al evento de salida.
-    reload=login()
-    enterWorld(reload)
-    b=reload.minimapButton
-    b:Hide()
-    combat=true
-    flush()
-    assert(not b:IsShown() and #callbacks==0)
-    combat=false
-    event("PLAYER_REGEN_ENABLED")
-    assert(b:IsVisible() and LogRotationDB.minimap==saved)
-    -- La comprobación de arranque no se repite al cambiar de zona.
-    event("PLAYER_ENTERING_WORLD",false,false)
-    b:Hide()
-    flush()
-    assert(not b:IsShown())
-    C_Timer.After=after
-end
-reloadMapTest()
-print("OK: recuperación automática después de /reload sin perder la posición")
-
--- Simular los contratos de LibDataBroker y LibDBIcon, incluida la captura
--- del botón por una barra cerrada durante Register.
-local function testManager()
-    local map=Minimap
-    local bag=CreateFrame("Frame")
-    bag:Hide()
-    local broker,icons={},{}
-    local launcher,settings,iconButton
-    local registrations=0
-    function LibStub(name,silent)
-        assert(silent)
-        if name=="LibDataBroker-1.1" then return broker end
-        if name=="LibDBIcon-1.0" then return icons end
-    end
-    function broker:NewDataObject(name,obj)
-        assert(name=="LogRotation" and not launcher and obj.type=="launcher")
-        assert(obj.icon==[[Interface\AddOns\LogRotation\Icon.tga]])
-        launcher=obj
-        return obj
-    end
-    function icons:IsRegistered(name) return iconButton~=nil end
-    function icons:Register(name,obj,db)
-        assert(name=="LogRotation" and obj==launcher)
-        registrations=registrations+1
-        settings=db
-        iconButton=CreateFrame("Button","LibDBIcon10_"..name,bag)
-        function iconButton:HookScript(event,fn) self.scripts[event]=fn end
-    end
-    function icons:GetMinimapButton(name)
-        assert(name=="LogRotation")
-        return iconButton
-    end
-    function icons:Show(name)
-        assert(name=="LogRotation" and iconButton.parent==map)
-        iconButton:Show()
-    end
-    local saved={x=0,y=10}
-    LogRotationDB.minimap=saved
+    LibStub=function() error("El botón nativo no necesita librerías") end
     local addon=login()
-    event("PLAYER_ENTERING_WORLD",false,true)
-    event("PLAYER_ENTERING_WORLD",false,false)
-    assert(addon.minimapButton==iconButton and registrations==1 and settings.minimapPos==90)
-    assert(not iconButton:IsVisible() and iconButton:IsShown())
-    assert(addon.resetMinimap()=="grouped" and iconButton.parent==bag and LogRotationDB.minimap==saved)
-    bag:Show()
-    assert(iconButton:IsVisible())
-    launcher.OnClick(iconButton,"LeftButton")
+    local b=addon.minimapButton
+    assert(b and b:IsVisible() and b:GetParent()==Minimap)
+    function b:SetPoint(_,relative,_,x,y) self.anchor,self.x,self.y=relative,x,y end
+    local function enter()
+        event("PLAYER_ENTERING_WORLD",false,true)
+        b.scripts.OnEvent(b,"PLAYER_ENTERING_WORLD",false,true)
+        assert(addon.minimapButton==b and LogRotationDB.minimap==saved)
+    end
+    enter()
+    assert(b.anchor==Minimap and b.x==84 and b.y==0 and not b.scripts.OnUpdate)
+    local bar=CreateFrame("Frame")
+    bar:Hide()
+    b.parent=bar
+    b:SetPoint("CENTER",bar,"CENTER",12,0)
+    enter()
+    assert(not b:IsVisible() and b.anchor==bar and b.x==12)
+    assert(addon.resetMinimap()=="grouped" and LogRotationDB.minimap==saved)
+    bar:Show()
+    assert(b:IsVisible() and b.anchor==bar)
+    b.scripts.OnClick(b,"LeftButton")
     assert(root:IsVisible())
-    launcher.OnClick(iconButton,"RightButton")
+    b.scripts.OnClick(b,"RightButton")
     assert(menu["Entrenar"] and menu["Ajustes"])
-    click("Empezar práctica")
-    launcher.OnClick(iconButton,"RightButton")
-    assert(menu["Volver al intento"] and not menu["Entrenar"])
-    menu["Volver al intento"]()
-    assert(visible("Terminar"))
-    -- Tras excluir el botón del agrupador, la librería vuelve a manejar el arrastre.
-    iconButton.parent=map
-    settings.minimapPos=180
-    iconButton.scripts.OnDragStop()
-    assert(math.abs(LogRotationDB.minimap.x+1)<.0001)
-    assert(addon.resetMinimap() and settings.minimapPos==225 and not LogRotationDB.minimap)
-    -- Sin LibDBIcon se sigue exponiendo el lanzador y el minimapa usa el botón propio.
-    icons,launcher=nil,nil
-    addon=login()
-    assert(launcher and addon.minimapButton~=iconButton and addon.minimapButton.parent==map)
-    assert(registrations==1)
     LibStub=nil
 end
-testManager()
-print("OK: registro único en el agrupador, barra cerrada, menús y posición")
+reloadMapTest()
+print("OK: botón nativo tras /reload y anclaje de la barra del agrupador")
 
 -- Un mismo hechizo cambia de objetivo. La tarjeta debe seguir el paso del LR1.
 Minimap,LogRotationCode,LogRotationDB=nil,nil,nil

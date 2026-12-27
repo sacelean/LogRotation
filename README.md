@@ -43,9 +43,9 @@ Busca el muñeco de entrenamiento con una diana roja en el pecho y una flecha tu
 - **Clic derecho** permite elegir Entrenar, Rotaciones, Historial, Ajustes, Iniciar test o Cuenta atrás. Durante una práctica ofrece Volver al intento y Terminar y ver resumen.
 - **Arrastrar con el botón izquierdo** mueve el icono por el borde del minimapa. La posición se guarda por personaje.
 
-Si usas un **agrupador**, abre su barra tras `/reload` y busca **LogRotation**. El addon usa LibDataBroker y LibDBIcon cuando están disponibles. El agrupador controla el orden y la visibilidad. Si no aparece, revisa si figura entre los botones ocultos o excluidos.
+LogRotation crea un único botón nativo, `LogRotationMinimapButton`. Si usas un agrupador que recoge botones del minimapa, busca el icono en su barra. Si solo admite lanzadores de LibDataBroker, puede que tengas que usar el botón del minimapa.
 
-Sin esas librerías, LogRotation utiliza su propio botón y vuelve a comprobarlo tras la carga sin borrar tu posición. Si falta, escribe `/logrot minimap` fuera de combate. El comando restablece el botón o indica si LibDBIcon lo ha colocado en otra barra. Si avisa de que falta `Minimap.lua` o falla `Icon.tga`, cierra WoW, actualiza la carpeta completa de LogRotation y vuelve a entrar. No borres tus datos guardados.
+Si falta tras `/reload`, comprueba primero si está en la barra y escribe `/logrot minimap`. El comando intenta crear el botón si falta y restablece su posición si sigue en el minimapa. Si otro marco lo contiene, conserva su ubicación.
 
 ## Diseño y avisos
 

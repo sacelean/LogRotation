@@ -4,8 +4,7 @@ local function frame()
     return setmetatable({scripts={}}, {__index=function() return noop end})
 end
 local size,mouseX,mouseY=160,400,160
-local map={
-    GetFrameStrata=function() return "HIGH" end,
+Minimap={
     GetFrameLevel=function() return 5 end,
     GetWidth=function() return size end,
     GetHeight=function() return size end,
@@ -13,18 +12,12 @@ local map={
     GetEffectiveScale=function() return 2 end,
     HookScript=function(self,event,fn) self[event]=fn end
 }
-local missingIcon,combat=false,false
-function InCombatLockdown() return combat end
 function GetCursorPosition() return mouseX,mouseY end
+local missingIcon=false
 function CreateFrame(kind,name,parent)
-    assert(kind=="Button" and parent==map and name=="LogRotationMinimapButton")
+    assert(kind=="Button" and parent==Minimap and name=="LogRotationMinimapButton")
     local b=frame()
-    b.parent=parent
-    function b:GetParent() return self.parent end
-    function b:SetParent(p) self.parent=p end
-    function b:SetFrameStrata(s) self.strata=s end
-    function b:SetAlpha(v) self.alpha=v end
-    function b:Show() self.shown=true end
+    function b:GetParent() return parent end
     b.CreateMaskTexture=frame
     function b:CreateTexture(_,layer)
         local texture=frame()
@@ -39,7 +32,7 @@ function CreateFrame(kind,name,parent)
     end
     function b:SetScript(event,fn) self.scripts[event]=fn end
     function b:SetPoint(_,relative,_,x,y)
-        assert(relative==map)
+        assert(relative==Minimap)
         self.x,self.y=x,y
     end
     return b
@@ -60,11 +53,8 @@ local function install()
     LR.installMinimap(db,function(a) action=a end,function() return attempt end)
     return LR.minimapButton
 end
-assert(not install())
-MinimapCluster={MinimapContainer={Minimap=map}}
 local b=install()
-Minimap=map
-assert(install()==b and b.shown and b.strata=="HIGH")
+assert(install()==b)
 local toc=assert(io.open("LogRotation/LogRotation.toc","r"))
 local icon=toc:read("*a"):match("## IconTexture: ([^\r\n]+)")
 toc:close()
@@ -110,24 +100,9 @@ size=200
 Minimap.OnSizeChanged()
 assert(b.x==104 and b.y==0)
 LR.minimapButton=nil
-b=install()
-assert(b.x==104 and b.y==0)
-b.shown=false
-b.scripts.OnEvent(b,"PLAYER_ENTERING_WORLD")
-assert(b.shown and b.x==104 and b.y==0 and db.minimap)
--- Un gestor externo controla el botón hasta que el jugador pide recuperarlo.
-b:SetParent(frame())
-b.x,b.shown,b.alpha=25,false,0
-map.OnSizeChanged()
-b.scripts.OnEvent(b,"PLAYER_ENTERING_WORLD")
-assert(b.x==25 and not b.shown)
-combat=true
-assert(LR.resetMinimap()=='combat' and b.parent~=map and db.minimap)
-combat=false
 missingIcon=true
-assert(LR.resetMinimap()==false and b.icon==134400)
-assert(b.parent==map and b.shown and b.alpha==1)
+b=install()
+assert(b.x==104 and b.y==0 and b.icon==136106)
+LR.resetMinimap()
 assert(not db.minimap and b.x<0 and b.y<0)
-missingIcon=false
-assert(LR.resetMinimap() and b.icon==icon and not b.scripts.OnUpdate)
 print("OK: menú, intento activo, arrastre, posición guardada y restauración")

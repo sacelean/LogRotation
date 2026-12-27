@@ -623,14 +623,6 @@ local function activeAttempt() return run end
 local function ensureMinimap()
     if LR.installMinimap then LR.installMinimap(db,openFromMap,activeAttempt) end
 end
--- Una sola comprobación al terminar la carga, también tras /reload.
-local firstWorld,refreshPending=true,false
-local function finishMinimapLoad()
-    refreshPending=InCombatLockdown()
-    if refreshPending then return end
-    if not LR.minimapButton then ensureMinimap()
-    elseif LR.refreshMinimap then LR.refreshMinimap() end
-end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
     if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then
@@ -651,10 +643,6 @@ f:SetScript("OnEvent",function(_,event,...)
     init()
     if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then
         ensureMinimap()
-        if event=="PLAYER_ENTERING_WORLD" and firstWorld then
-            firstWorld=false
-            C_Timer.After(1,finishMinimapLoad)
-        end
     end
     if event=="PLAYER_REGEN_DISABLED" then
         if view=="form" then form:saveDraft() go("library") end
@@ -671,7 +659,6 @@ f:SetScript("OnEvent",function(_,event,...)
         pending=nil
         render()
     elseif event=="PLAYER_REGEN_ENABLED" then
-        if refreshPending then finishMinimapLoad() end
         if run and (autoRun or run.data.last) then finish("Fin del combate.",true) end
         cacheBindings()
         render()
@@ -695,22 +682,12 @@ SlashCmdList.LOGROTATION=function(msg)
         f:Show()
     elseif cmd=="minimap" then
         ensureMinimap()
-        if not LR.installMinimap or (LR.minimapButton and not LR.resetMinimap) then
+        if not LR.installMinimap then
             print("LogRotation: revisa Minimap.lua. Actualiza la carpeta LogRotation completa y reinicia WoW.")
-            return
-        elseif not LR.minimapButton then
+        elseif not LR.resetMinimap then
             print("LogRotation: minimapa no disponible. Repite /logrot minimap cuando aparezca.")
-            return
-        end
-        local result=LR.resetMinimap()
-        if result=="grouped" then
+        elseif LR.resetMinimap()=="grouped" then
             print("LogRotation: el botón está en el agrupador. Abre su barra para verlo.")
-        elseif result=="combat" then
-            print("LogRotation: repite /logrot minimap fuera de combate para devolver el botón al minimapa.")
-        elseif result==false then
-            print("LogRotation: no se pudo cargar Icon.tga. Revisa la instalación del addon.")
-        elseif not LR.minimapButton:IsVisible() or LR.minimapButton:GetEffectiveAlpha()==0 then
-            print("LogRotation: el botón sigue oculto. Revisa la visibilidad del minimapa y los addons que gestionan sus botones.")
         else
             print("LogRotation: botón restablecido en el borde inferior izquierdo del minimapa.")
         end

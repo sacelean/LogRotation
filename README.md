@@ -17,7 +17,7 @@ Si prefieres iniciar cada intento manualmente, desactiva **Auto**. Con el inicio
 
 ## Botón del minimapa
 
-Busca el rayo dorado rodeado por una flecha azul en la parte inferior izquierda del minimapa. Es el mismo icono que aparece en la lista de addons de WoW.
+Busca el muñeco de entrenamiento con una diana roja en el pecho y una flecha turquesa a su alrededor. Por defecto aparece en la parte inferior izquierda del minimapa. Es el mismo icono que aparece en la lista de addons de WoW.
 
 - **Clic izquierdo** abre o cierra Rotaciones. Desde otro panel vuelve a Rotaciones. Durante una práctica trae el intento al frente y conserva el progreso.
 - **Clic derecho** permite elegir Rotaciones, Diseño y avisos, Comparar intentos, Iniciar test o Cuenta atrás. Durante una práctica ofrece Volver al intento y Terminar y ver resumen.

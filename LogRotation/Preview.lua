@@ -21,7 +21,8 @@ local label,button=UI.label,UI.button
 local pages,actions={},{}
 local header,training,library,form,settings,reportUI
 local title,display,timing,feedback
-local expanded,delay=false,0
+-- nil prepara al jugador, 0 inicia directamente y un valor positivo mide el prepull.
+local expanded,delay=false,nil
 local status=label(f,18,0,614,"GameFontHighlightSmall")
 status:ClearAllPoints()
 status:SetPoint("BOTTOM",0,10)
@@ -120,12 +121,13 @@ local function history()
     profile.history[key]=profile.history[key] or {other={}}
     return profile.history[key]
 end
--- Aviso privado. Usa el cero del propio intento, sin enviar un pull al grupo.
+-- Aviso privado hasta el inicio del test o el cero del prepull medido.
 local pull,pullSeconds,lastNumber
 local function stopPull()
     if not pullSeconds then return end
     pullSeconds,lastNumber=nil,nil
     pull:Hide()
+    display.jump:SetEnabled(true)
     f:UnregisterEvent("PLAYER_TARGET_CHANGED")
     f:UnregisterEvent("ENCOUNTER_START")
     if run and run.mode=="step" then f:SetScript("OnUpdate",nil) end
@@ -155,13 +157,21 @@ local function clockText()
     local at=now()
     local elapsed=run:elapsed(at)
     if pullSeconds then
-        local remaining=math.ceil(-elapsed/1000)
+        local deadline=run.clock=="count" and run.zero or run.started
+        local remaining=math.ceil((deadline-at)/1000)
         if remaining<=0 then stopPull()
         elseif remaining<=pullSeconds and remaining~=lastNumber then
             lastNumber=remaining
             pull.number:SetText(remaining)
             pull:Show()
+            if at<run.started then
+                display.jump:SetEnabled(false)
+                display.bar:Hide()
+                timing:SetText("Prepárate para la primera habilidad.")
+                feedback:SetText("La práctica empieza al terminar la cuenta.")
+            end
         end
+        if at<run.started then return end
     end
     local fraction,index=run:progress(at)
     display.bar:SetShown(fraction~=nil)
@@ -213,6 +223,7 @@ local function liveView()
         targetNotice:SetPoint("BOTTOM",0,14)
         display.cards[1].notice=targetNotice
         local jump=button(live,0,0,100,"Saltar",function() skip() end,"link")
+        display.jump=jump
         jump:ClearAllPoints()
         jump:SetPoint("BOTTOMLEFT",12,9)
         local stop=button(live,0,0,100,"Terminar",function() finish("Intento terminado.",true) end,"link")
@@ -408,7 +419,8 @@ local function tick(_,elapsed)
     ticker=ticker+elapsed
     if ticker<.05 then return end
     ticker=0
-    if run:tick(now()) then notice=nil updatePosition() else clockText() end
+    local at=now()
+    if at>=run.started and run:tick(at) then notice=nil updatePosition() else clockText() end
 end
 start=function(kind,where)
     if #events==0 then
@@ -419,7 +431,8 @@ start=function(kind,where)
     end
     if run then finish("Reiniciado.",false) end
     local clock="first"
-    local showPull=(kind=="pre" or (kind=="test" and delay>0)) and LR.isTrainingDummy()
+    local warmup=kind=="prepare" and LR.isTrainingDummy() and 3 or 0
+    local showPull=(kind=="pre" or (kind=="test" and delay and delay>0)) and LR.isTrainingDummy()
     pos=where or 1
     if kind=="auto" then
         clock="pull"
@@ -428,8 +441,9 @@ start=function(kind,where)
     elseif kind=="pre" or showPull then clock="count"
     elseif profile.mode=="chrono" then clock="timeline" end
     local lead=math.max(db.lead*1000,-events[pos].start)
-    run=LR.newAttempt(events,profile.mode,pos,now(),clock,lead)
-    if showPull then preparePull(db.lead) end
+    run=LR.newAttempt(events,profile.mode,pos,now()+warmup*1000,clock,lead)
+    if warmup>0 then preparePull(warmup)
+    elseif showPull then preparePull(db.lead) end
     autoRun=kind=="auto"
     notice,finished,pending,ticker=nil,false,nil,0
     view="live"
@@ -445,6 +459,7 @@ local function move(index)
 end
 skip=function()
     if run then
+        if now()<run.started then return end
         notice=nil
         run:skip()
         updatePosition()
@@ -597,11 +612,11 @@ end
 function actions.delay(seconds)
     if not preparing() then return end
     delay=seconds
-    if seconds>0 then db.lead=seconds end
+    if seconds and seconds>0 then db.lead=seconds end
     render()
 end
 function actions.start()
-    start(delay>0 and "pre" or "test",finished and 1 or pos)
+    start(not delay and "prepare" or delay>0 and "pre" or "test",finished and 1 or pos)
 end
 function actions.reset() move(1) end
 function actions.prev() move((finished and 1 or pos)-1) end
@@ -669,6 +684,7 @@ end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
     if event=="PLAYER_TARGET_CHANGED" or event=="ENCOUNTER_START" then
+        if run and now()<run.started then finish("Preparación cancelada.",false) return end
         stopPull()
         clockText()
         return
@@ -677,6 +693,8 @@ f:SetScript("OnEvent",function(_,event,...)
         if options then restorePosition() end
         return
     end
+    if pullSeconds and (event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_SUCCEEDED")
+        and now()<run.started then return end
     if event=="UNIT_SPELLCAST_SENT" then
         local unit,_,guid,id=...
         if run and not (issecretvalue and (issecretvalue(unit) or issecretvalue(guid) or issecretvalue(id)))

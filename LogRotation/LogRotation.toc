@@ -2,7 +2,7 @@
 ## Title: LogRotation
 ## IconTexture: Interface\AddOns\LogRotation\Icon.tga
 ## Notes: Importación LR1, atajos y práctica en combate. /logrotation test
-## Version: 0.5.1
+## Version: 0.5.2
 ## SavedVariablesPerCharacter: LogRotationCode, LogRotationDB
 Import.lua
 Practice.lua

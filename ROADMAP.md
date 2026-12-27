@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.5.1**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La versión de desarrollo es **0.5.2**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -12,7 +12,7 @@ La versión de desarrollo es **0.5.1**, sin publicar. Las casillas marcadas indi
 | 0.4.1 y 0.4.2 | Minimapa | Abrir los paneles y gestionar el intento desde un botón móvil. |
 | 0.5.0 | Evaluación e historial | Identificar errores y medir la mejora entre intentos. |
 | 0.5.1 | Interfaz por tareas | Preparar, entrenar y revisar los resultados en vistas separadas. |
-| 0.5.2 | Preparación antes del intento | Dar 3 segundos al jugador al pulsar Empezar práctica. |
+| 0.5.2 | Preparación antes del intento | Dar 3 segundos al pulsar Empezar práctica en el muñeco. |
 | 0.6.0 | Entrenamiento avanzado | Grabar y practicar un opener propio, repetir una fase y recuperar el ritmo tras un error. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
@@ -87,7 +87,10 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 ### 0.5.2 · Preparación del jugador
 
-- [ ] [Cuenta atrás de 3 segundos](REQUISITOS.md#rf-06) al pulsar **Empezar práctica**. Dar tiempo a prepararse antes de evaluar y evitar duplicar una cuenta atrás ya elegida.
+- [x] [Cuenta atrás de 3 segundos](REQUISITOS.md#rf-06) al pulsar **Empezar práctica** con un muñeco reconocido. La evaluación comienza al terminar la preparación.
+- [x] Mantener el inicio inmediato y el prepull medido de 3, 5 o 10 segundos sin duplicar la cuenta.
+
+**Validación pendiente en WoW** · Probar los tres modos, la cancelación y el cambio de objetivo antes del cero. Confirmar que no hay preparación en jefes ni en inicios automáticos.
 
 ### 0.6.0 · Entrenamiento avanzado
 

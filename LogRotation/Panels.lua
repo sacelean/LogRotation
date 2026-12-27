@@ -105,7 +105,12 @@ local descriptions={
     step="Espera a que aciertes para pasar a la siguiente habilidad.",
     chrono="Avanza al ritmo del registro, aunque omitas una habilidad.",
 }
-local delays={{0,"Sin cuenta atrás"},{3,"3 s"},{5,"5 s"},{10,"10 s"}}
+local function delayLabel(seconds)
+    if not seconds then return "Preparación (3 s)" end
+    return seconds==0 and "Sin cuenta atrás" or "Prepull "..seconds.." s"
+end
+local delays={{nil,delayLabel(nil)}}
+for _,seconds in ipairs({0,3,5,10}) do delays[#delays+1]={seconds,delayLabel(seconds)} end
 
 function UI.training(p,actions,groups)
     local self={}
@@ -177,7 +182,7 @@ function UI.training(p,actions,groups)
         explanation:SetText(descriptions[s.profile.mode])
         advanced:SetShown(s.expanded)
         mark:SetText(s.expanded and "−" or "+")
-        local countdown=s.delay>0 and s.delay.." s" or "Sin cuenta atrás"
+        local countdown=delayLabel(s.delay)
         brief:SetText(s.total==0 and "Sin pasos. Cambia el filtro." or (groups[s.profile.filter].."   ·   "..countdown.."   ·   Paso "..s.pos))
         filter:SetText(groups[s.profile.filter])
         delay:SetText(countdown)

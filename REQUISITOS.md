@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.5.1 para WoW Retail, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.5.2 para WoW Retail, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -112,14 +112,17 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 **Implementado · 0.5.1.** En el test manual con cuenta atrás y un muñeco seleccionado, mostrar sobre el panel los segundos restantes hasta el cero del intento. Se respeta la selección de 3, 5 o 10 segundos y el prepull negativo. El aviso solo es visible para el jugador. El addon reconoce al muñeco por el ID de criatura de un GUID accesible, independientemente de que el paso LR1 indique JEFE o ADD. Si el ID no está registrado, la identidad está restringida, hay un encuentro en curso o el inicio es automático, se omite el aviso grande. Al cambiar de objetivo o empezar un encuentro se retira el aviso sin interrumpir la práctica.
 
-**Pendiente · 0.5.2.** Al pulsar **Empezar práctica**, mostrar una cuenta atrás local de 3 segundos para dar tiempo al jugador a prepararse antes de iniciar el intento. Evitar dos cuentas consecutivas si ya hay un prepull configurado. En la 0.5.1 la cuenta atrás sigue siendo opcional.
+**Implementado · 0.5.2.** Al pulsar **Empezar práctica** con un muñeco reconocido, la opción predeterminada **Preparación (3 s)** muestra 3, 2 y 1 antes de evaluar. Durante la espera se ignoran lanzamientos, eventos ocultos y saltos. El modo cronológico comienza en el paso elegido al terminar la cuenta. Los otros modos conservan la sincronización con el primer acierto. Terminar, cerrar, cambiar de objetivo o iniciar un encuentro durante la preparación cancela la espera sin guardar un intento.
+
+**Sin cuenta atrás** y el prepull medido de 3, 5 o 10 segundos sustituyen la preparación. El inicio automático, los comandos y el menú del minimapa conservan su comportamiento. La preparación no requiere nuevos datos guardados.
 
 **Ampliación.** Coordinar el reloj con la cuenta atrás de banda cuando el cliente permita leerla. Al cancelar o reiniciar la cuenta, actualizar el intento pendiente. Mantener el inicio manual disponible.
 
 **Aceptación**
 
 - [ ] En WoW, probar 3, 5 y 10 segundos con muñeco, incluida una rotación con prepull negativo. Comprobar el cero, la cancelación, la ausencia de mensajes al grupo y que no aparece el aviso grande en jefes o inicios automáticos.
-- [ ] En la 0.5.2, verificar que al pulsar Empezar práctica con el inicio predeterminado se muestran 3, 2 y 1 antes de empezar a evaluar.
+- [x] En simulación, comprobar los tres modos, el límite de inicio, la cancelación, el historial y la ausencia de cuentas consecutivas.
+- [ ] En WoW, comprobar el 3, 2 y 1 predeterminado en el muñeco, lanzar antes y después del cero y verificar que cancelar la preparación deja intacto el historial.
 - [ ] Entrar en combate mantiene visible el panel y respeta un test ya iniciado.
 - [ ] El inicio automático reconoce una sola vez el lanzamiento que abre el combate. Al iniciar otro pull, la secuencia vuelve al principio aplicable.
 - [ ] Un prepull negativo aparece antes del cero. Cancelar la cuenta de banda no guarda un intento vacío.
@@ -152,7 +155,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 Un signo negativo indica adelanto y uno positivo indica retraso. El margen actual de puntualidad incluye desde −0,25 s hasta +0,25 s. Se compara el instante registrado de lanzamiento correcto. La medición no evalúa la duración completa de una canalización.
 
-En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y queda fuera de las medias. Con inicio automático se usa la entrada en combate. Con cuenta atrás se usa el cero programado. El modo cronológico manual toma como referencia el inicio estimado del paso elegido.
+En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y queda fuera de las medias. Con inicio automático se usa la entrada en combate. La preparación queda fuera de las métricas. Con prepull medido se usa el cero programado. El modo cronológico manual toma como referencia el inicio estimado del paso elegido.
 
 **Aceptación**
 
@@ -166,7 +169,7 @@ En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y
 
 **Implementado · 0.5.1.** El resumen distingue intentos completos y parciales. Desde él se accede a los detalles o se repite el intento. **Ver tiempos** compara el intento seleccionado con el anterior que coincida en rotación, modo, filtro, tipo de inicio y primer paso. La mejora se calcula solo con los tiempos medidos en ambos. El informe indica si falta un intento compatible o si no hay pasos medidos en común.
 
-**Ver errores** muestra el paso, la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluida la cuenta atrás si la hay. Cada error identificado según [RF-10](#rf-10) queda registrado aunque el jugador corrija el paso. La corrección cuenta como un único acierto en **Ver tiempos**. Si el intento termina con un error pendiente, el paso figura como «Error».
+**Ver errores** muestra el paso, la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluido el prepull medido si lo hay y excluidos los tres segundos de preparación. Cada error identificado según [RF-10](#rf-10) queda registrado aunque el jugador corrija el paso. La corrección cuenta como un único acierto en **Ver tiempos**. Si el intento termina con un error pendiente, el paso figura como «Error».
 
 **Datos ocultos.** Si WoW oculta la unidad o el hechizo, el evento por sí solo no avanza la secuencia ni suma un error. En cronológico se actualiza primero el reloj y se ignoran los eventos ocultos anteriores a la ventana del paso, que empieza 0,25 s antes de su inicio estimado. Si el paso pendiente recibe un acierto identificable, se registra normalmente. Si sigue sin confirmar al saltarlo, vencer su ventana o cerrar el intento, queda «Sin evaluar» y se excluye de la nota.
 

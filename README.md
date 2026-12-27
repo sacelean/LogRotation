@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate.
 
-**LogRotation 0.5.1** · Interfaz de entrenamiento para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.5.2** · Interfaz de entrenamiento para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -19,11 +19,17 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 
 Una línea entre dos habilidades consecutivas anticipa un cambio de objetivo. La línea azul indica que vas a pasar al add y la dorada, que vuelves al jefe. Al llegar al paso verás **CAMBIA AL ADD** o **CAMBIA AL JEFE** entre Saltar y Terminar, incluso con un solo icono visible. Solo se comparan los pasos consecutivos del filtro elegido.
 
-**Opciones de práctica** despliega los filtros, el paso inicial y la cuenta atrás opcional de 3, 5 o 10 segundos. Por defecto, la práctica manual comienza al pulsar el botón. El inicio automático al entrar en combate se configura en **Ajustes** y requiere que coincida tu especialización.
+### Cuenta atrás en el muñeco
 
-**Cuenta atrás en el muñeco.** Selecciona un muñeco de entrenamiento, elige 3, 5 o 10 segundos en **Opciones de práctica → Inicio** y pulsa **Empezar práctica**. Verás los números en grande sobre el panel. Solo tú los ves. El aviso usa el mismo reloj del test y no envía un pull al grupo. Si la rotación empieza antes de la duración elegida, verás los números durante los últimos segundos antes del cero.
+Selecciona un muñeco de entrenamiento y pulsa **Empezar práctica**. Por defecto verás **3, 2, 1** en grande sobre el panel. Solo tú ves el aviso. El addon no envía mensajes al grupo.
 
-El aviso grande requiere un muñeco reconocido. No aparece al iniciar automáticamente en combate, contra un jefe o si WoW oculta el objetivo. Cambiar de objetivo o empezar un encuentro retira el aviso y mantiene el intento.
+En **Opciones de práctica** puedes cambiar el filtro de habilidades y el paso inicial. El menú **Inicio** ofrece estas opciones.
+
+- **Preparación (3 s)** te da tiempo para colocarte. Los lanzamientos durante la cuenta se ignoran. Al terminar, Híbrido y Secuencial esperan tu primer acierto para sincronizar el reloj. Cronológico arranca en el paso elegido. Si cambias de objetivo o empieza un encuentro durante la preparación, se cancela sin guardar un intento.
+- **Sin cuenta atrás** empieza al pulsar el botón.
+- **Prepull 3 s, 5 s o 10 s** mide también el primer lanzamiento respecto al cero programado. Sustituye la preparación. Si la rotación empieza antes, puedes lanzar esas habilidades y verás los números en los últimos segundos. Cambiar de objetivo retira el aviso y mantiene el intento.
+
+La preparación y los números grandes solo aparecen con un muñeco reconocido. Contra un jefe, sin objetivo o si WoW oculta su identidad, el inicio predeterminado es inmediato. El inicio automático en combate se configura en **Ajustes**, requiere la especialización de la rotación y nunca añade la preparación.
 
 ## Gestionar rotaciones
 

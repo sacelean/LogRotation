@@ -280,7 +280,7 @@ assert(saved.latest==old and old.metrics==nil)
 -- Una cuenta atrás elegida explícitamente debe cambiar la referencia del reloj.
 SlashCmdList.LOGROTATION("reset")
 click("Opciones de práctica")
-choose("Sin cuenta atrás","3 s")
+choose("Preparación (3 s)","Prepull 3 s")
 seconds=120
 click("Empezar práctica")
 cast(123,101,"pre")
@@ -617,15 +617,13 @@ do
     login()
     SlashCmdList.LOGROTATION("")
     click("Importar rotación")
-    inputs[2]:SetText("LR1:256:0123456789abcdef:5:1:2:0,101,0,B,R;1000,101,0,A,R")
+    inputs[2]:SetText("LR1:256:0123456789abcdef:5:1:2:0,101,0,B,R;1000,102,0,A,R")
     click("Importar")
     click("Opciones de práctica")
+    -- Preparación predeterminada. Ningún evento previo al cero debe evaluar
+    -- un paso, arrancar otra práctica ni generar historial al cancelar.
     guid=dummy
-    click("Empezar práctica")
-    assert(not registered.PLAYER_TARGET_CHANGED)
-    click("Terminar")
-    choose("Sin cuenta atrás","3 s")
-    seconds=400
+    seconds=320
     click("Empezar práctica")
     local banner
     for _,w in ipairs(widgets) do if w.number then banner=w end end
@@ -635,6 +633,98 @@ do
         assert((registered.ENCOUNTER_START or false)==(n~=nil))
         if n then assert(banner.number:GetText()==tostring(n)) end
     end
+    expect(3)
+    cast(320.1,101,"antes")
+    cast(320.2,102,"otro")
+    cast(320.3,hidden,"oculto")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    SlashCmdList.LOGROTATION("next")
+    seconds=321
+    root.scripts.OnUpdate(root,1)
+    expect(2)
+    assert(visible("Paso 1 / 2") and not visible("Error"))
+    seconds=322
+    root.scripts.OnUpdate(root,1)
+    expect(1)
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    click("Terminar")
+    expect(nil)
+    local profile=LogRotationDB.list[1]
+    assert(not profile.history.hybrid1 or not profile.history.hybrid1.attempts)
+    assert(not root.scripts.OnUpdate)
+
+    seconds=330
+    click("Empezar práctica")
+    expect(3)
+    cast(332.999,101,"antes-del-cero")
+    assert(visible("Paso 1 / 2"))
+    -- El evento puede llegar antes del primer refresco de pantalla en el cero.
+    cast(333,101,"justo-en-cero")
+    expect(nil)
+    cast(334,102,"segunda")
+    local attempt=profile.history.hybrid1.attempts[1]
+    assert(attempt.clock=="first" and attempt.rows[1].result=="anchor")
+    assert(attempt.measured==1 and attempt.metrics.score==100)
+    click("Entrenar")
+    for _,key in ipairs({"PLAYER_TARGET_CHANGED","ENCOUNTER_START"}) do
+        click("Empezar práctica")
+        expect(3)
+        event(key)
+        expect(nil)
+        assert(not root.scripts.OnUpdate and visible("Empezar práctica"))
+        assert(profile.history.hybrid1.attempts[1]==attempt)
+    end
+    for _,target in ipairs({boss,hidden}) do
+        guid=target
+        click("Empezar práctica")
+        expect(nil)
+        cast(seconds,101,"inmediato")
+        assert(visible("Paso 2 / 2"))
+        click("Terminar")
+        click("Entrenar")
+        click("Inicio")
+    end
+    guid=dummy
+    choose("Híbrido","Cronológico")
+    seconds=340
+    click("Empezar práctica")
+    expect(3)
+    cast(342.99,101,"temprano")
+    cast(343,101,"primera-crono")
+    expect(nil)
+    cast(344,102,"segunda-crono")
+    local chrono=profile.history.chrono1.attempts[1]
+    assert(chrono.clock=="timeline" and chrono.measured==2 and chrono.abs==0)
+    click("Entrenar")
+    choose("Cronológico","Secuencial")
+    click("Empezar práctica")
+    expect(3)
+    seconds=347
+    root.scripts.OnUpdate(root,3)
+    expect(nil)
+    assert(not root.scripts.OnUpdate)
+    click("Saltar")
+    assert(visible("Paso 2 / 2"))
+    click("Terminar")
+    click("Entrenar")
+    click("Inicio")
+    choose("Secuencial","Híbrido")
+    choose("Preparación (3 s)","Sin cuenta atrás")
+    click("Empezar práctica")
+    expect(nil)
+    click("Terminar")
+    choose("Sin cuenta atrás","Preparación (3 s)")
+    click("Empezar práctica")
+    expect(3)
+    root:Hide()
+    expect(nil)
+    assert(not root.scripts.OnUpdate)
+    SlashCmdList.LOGROTATION("")
+    choose("Preparación (3 s)","Prepull 3 s")
+    seconds=400
+    click("Empezar práctica")
     expect(3)
     for i=1,3 do
         seconds=400+i
@@ -647,7 +737,7 @@ do
     assert(history.attempts[1].rows[1].delta==0 and history.attempts[1].clock=="count")
     click("Entrenar")
     choose("Híbrido","Secuencial")
-    choose("3 s","5 s")
+    choose("Prepull 3 s","Prepull 5 s")
     SlashCmdList.LOGROTATION("test")
     expect(5)
     seconds=408
@@ -678,7 +768,7 @@ do
     expect(nil)
     click("Terminar")
     encounter=false
-    choose("5 s","10 s")
+    choose("Prepull 5 s","Prepull 10 s")
     choose("Secuencial","Cronológico")
     click("Empezar práctica")
     expect(10)
@@ -702,7 +792,7 @@ do
     click("Importar rotación")
     inputs[2]:SetText("LR1:256:0123456789abcdef:6:1:2:-5000,101,0,B,R;0,102,0,B,R")
     click("Importar")
-    choose("10 s","3 s")
+    choose("Prepull 10 s","Prepull 3 s")
     seconds=500
     click("Empezar práctica")
     assert(not banner:IsVisible())

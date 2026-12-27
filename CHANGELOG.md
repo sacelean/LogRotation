@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+### 0.5.2 · Preparación del jugador
+
+- Al pulsar **Empezar práctica** con un muñeco seleccionado, verás **3, 2, 1** en privado. La preparación queda fuera de la puntuación y se omite en jefes e inicios automáticos.
+- En **Opciones de práctica → Inicio** puedes empezar al instante o elegir un prepull de 3, 5 o 10 segundos para medir también el primer lanzamiento. Solo aparece una cuenta.
+- Cancelar la preparación, cambiar de objetivo o entrar en un encuentro durante la espera deja el historial intacto.
+
+## Versiones anteriores
+
 ### 0.5.1 · Interfaz de entrenamiento
 
 - Entrenar abre la última rotación y agrupa el inicio, los filtros y el paso inicial en **Opciones de práctica**.

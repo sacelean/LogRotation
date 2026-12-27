@@ -11,10 +11,10 @@ La referencia actual es **0.4.2**. Las casillas marcadas indican funciones prese
 | 0.4.0 | Interfaz y avisos | Ver con claridad qué lanzar, cuándo hacerlo y si se ha acertado. |
 | 0.4.1 y 0.4.2 | Minimapa | Abrir los paneles y gestionar el intento desde un botón móvil. |
 | 0.5.0 | Evaluación e historial | Identificar errores y medir la mejora entre intentos. |
-| 0.6.0 | Entrenamiento avanzado | Repetir un opener o una fase y recuperar el ritmo tras un error. |
+| 0.6.0 | Entrenamiento avanzado | Grabar y practicar un opener propio, repetir una fase y recuperar el ritmo tras un error. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
-| 0.9.0 | Gestión e intercambio | Organizar, editar y compartir rotaciones y elegir el perfil adecuado. |
+| 0.9.0 | Gestión e intercambio | Compartir rotaciones grabadas o importadas mediante un código, editarlas y organizar perfiles. |
 | 1.0.0 | Estabilización y publicación | Validar el flujo completo y publicar en CurseForge. |
 
 La prioridad inicial es que el jugador pueda interpretar el desfase y comparar sus intentos. Las versiones indican el orden propuesto y pueden cambiar según las pruebas en WoW.
@@ -71,6 +71,8 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 ### 0.6.0 · Entrenamiento avanzado
 
+- [ ] [Grabar un opener propio](REQUISITOS.md#rf-17) en el muñeco sin depender de Warcraft Logs. Revisar las habilidades y sus tiempos antes de guardarlo.
+- [ ] Usar la grabación como referencia para practicar, ver el adelanto o retraso de cada lanzamiento y comparar intentos.
 - [ ] [Practicar el opener](REQUISITOS.md#rf-13) y repetir en bucle los primeros 30, 60 o 90 segundos.
 - [ ] Seleccionar una fase del jefe o un tramo concreto.
 - [ ] Ajustar la velocidad, pausar y reanudar.
@@ -91,7 +93,9 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 ### 0.9.0 · Gestión e intercambio
 
-- [ ] [Exportar, compartir, duplicar y editar rotaciones](REQUISITOS.md#rf-14).
+- [ ] [Exportar una rotación](REQUISITOS.md#rf-14) a un código que otro jugador pueda importar y practicar con sus propios atajos.
+- [ ] Verificar el recorrido completo con un [opener grabado](REQUISITOS.md#rf-17) y dos personajes distintos.
+- [ ] Duplicar y editar rotaciones.
 - [ ] Mostrar jefe, dificultad, jugador y fecha. Organizar por clase y especialización.
 - [ ] [Seleccionar perfiles automáticamente](REQUISITOS.md#rf-02) según especialización y encuentro.
 - [ ] Comprimir los códigos y conservar la lectura de LR1.

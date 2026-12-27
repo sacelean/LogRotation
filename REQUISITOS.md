@@ -240,12 +240,15 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 
 ### Edición, organización e intercambio
 
-**Propuesto · 0.9.0.** Duplicar, editar, exportar y compartir rotaciones. Organizarlas por clase y especialización. Mostrar jefe, dificultad, jugador y fecha cuando estén disponibles. Añadir un formato comprimido manteniendo la lectura de LR1.
+**Propuesto · 0.9.0.** Duplicar, editar, exportar y compartir rotaciones importadas o [grabadas en el juego](#rf-17). Organizarlas por clase y especialización. Mostrar jefe, dificultad, jugador y fecha cuando estén disponibles. Añadir un formato comprimido manteniendo la lectura de LR1.
+
+Desde **Rotaciones**, el jugador elige **Exportar**, revisa el contenido y copia el código para pasarlo, por ejemplo, por Discord. El destinatario lo pega en **Importar** fuera de combate y puede guardarlo y practicarlo con sus propios atajos. El código de una grabación local debe identificar su origen sin exigir un informe, un combate ni un jugador de Warcraft Logs.
 
 **Aceptación**
 
 - [ ] Editar un duplicado conserva el original. Si cambia la secuencia, sus resultados quedan separados.
-- [ ] Exportar e importar conserva el orden, los tiempos, los hechizos y los objetivos. Los atajos se resuelven en el personaje receptor.
+- [ ] Exportar e importar conserva la especialización, el orden, los tiempos relativos, los hechizos, los grupos y los tipos de objetivo disponibles. Los atajos se resuelven en el personaje receptor.
+- [ ] Un segundo jugador puede practicar el opener grabado por el primero sin acceder a su cuenta ni a Warcraft Logs. El código excluye los atajos, los nombres de personajes y el historial de intentos de la grabación local.
 - [ ] Antes de compartir se puede revisar qué metadatos viajan en el código. Los intentos personales y las credenciales se excluyen.
 - [ ] Un código antiguo sigue siendo válido y un código comprimido dañado se rechaza sin perder datos.
 
@@ -277,3 +280,23 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 - [ ] Abrir Comparar intentos sin historial y comprobar que se explica cómo obtener el primer resultado.
 - [ ] En el muñeco, comprobar que el clic izquierdo conserva el paso y el reloj. Terminar desde el menú después de un acierto y revisar el resumen.
 - [ ] Arrastrar el botón sin abrir paneles, recargar la interfaz, verificar su posición y recuperarla con `/logrot minimap`.
+
+## RF-17
+
+### Grabar y practicar un opener propio
+
+**Propuesto · 0.6.0 para grabación y práctica · 0.9.0 para intercambio.** El jugador puede convertir su propia apertura de combate en una rotación de referencia desde el juego, incluso si todavía no ha importado ninguna rotación.
+
+1. Fuera de combate, elegir **Grabar opener** en Rotaciones y preparar la grabación junto al muñeco.
+2. Lanzar la apertura. El primer lanzamiento propio confirmado marca el tiempo cero. El addon conserva el orden y los tiempos relativos de los siguientes lanzamientos identificables.
+3. Pulsar **Detener**. Revisar las habilidades, los intervalos y los avisos de captura incompleta. Darle un nombre y guardar la secuencia o descartarla.
+4. Pulsar **Practicar** para repetir la apertura en modo secuencial, cronológico o híbrido. En los modos con reloj se muestra el [desfase](#rf-08). Cada repetición genera un [intento comparable](#rf-09) y conserva la grabación original.
+5. Cuando esté disponible el [intercambio](#rf-14), seleccionar la grabación y usar **Exportar** para compartirla con otro jugador.
+
+**Aceptación**
+
+- [ ] Preparar una grabación y entrar en combate con el inicio automático activado evita que arranque a la vez la práctica de otra rotación. Al terminar o cancelar se conserva la preferencia anterior.
+- [ ] El tiempo de espera antes del primer lanzamiento queda fuera de la secuencia. Dos usos reales de la misma habilidad se conservan y los eventos duplicados de un lanzamiento cuentan una sola vez.
+- [ ] Si WoW oculta datos necesarios para identificar un lanzamiento, se advierte al revisar la captura. Una grabación vacía o descartada deja intactas las rotaciones guardadas.
+- [ ] Tras recargar la interfaz, se puede seleccionar la grabación, practicarla dos veces y comparar ambos intentos sin alterar los tiempos originales.
+- [ ] Al compartir la grabación, el destinatario obtiene la misma secuencia y empieza con su propio historial vacío.

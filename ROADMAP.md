@@ -1,0 +1,95 @@
+# LogRotation · Funcionalidades y hoja de ruta
+
+[Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
+
+La referencia actual es **0.3.0**. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+
+## Propuesta de desarrollo
+
+| Versión | Objetivo | Resultado esperado |
+|---|---|---|
+| 0.4.0 | Interfaz y avisos | Ver con claridad qué lanzar, cuándo hacerlo y si se ha acertado. |
+| 0.5.0 | Evaluación e historial | Identificar errores y medir la mejora entre intentos. |
+| 0.6.0 | Entrenamiento avanzado | Repetir un opener o una fase y recuperar el ritmo tras un error. |
+| 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
+| 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
+| 0.9.0 | Gestión e intercambio | Organizar, editar y compartir rotaciones y elegir el perfil adecuado. |
+| 1.0.0 | Estabilización y publicación | Validar el flujo completo y publicar en CurseForge. |
+
+La prioridad inicial es que el jugador pueda interpretar el desfase y comparar sus intentos. Las versiones indican el orden propuesto y pueden cambiar según las pruebas en WoW.
+
+## Implementado en 0.3.0
+
+- [x] [Importar y validar códigos LR1](REQUISITOS.md#rf-01) fuera de combate.
+- [x] [Guardar varias rotaciones por personaje](REQUISITOS.md#rf-02), seleccionarlas, nombrarlas y borrarlas.
+- [x] [Mostrar la habilidad actual y las dos siguientes](REQUISITOS.md#rf-03) en una ventana compacta y móvil.
+- [x] [Mostrar las teclas de las barras de Blizzard](REQUISITOS.md#rf-04) cuando se detectan.
+- [x] [Practicar con un muñeco y avanzar en combate](REQUISITOS.md#rf-05) en modo secuencial, cronológico o híbrido.
+- [x] [Iniciar al entrar en combate](REQUISITOS.md#rf-06), reiniciar, saltar pasos y terminar el intento.
+- [x] Usar una cuenta atrás local de 3, 5 o 10 segundos y admitir tiempos de prepull.
+- [x] [Filtrar por grupos](REQUISITOS.md#rf-07) de rotación, utilidades y objetos.
+- [x] [Ver el desfase en directo](REQUISITOS.md#rf-08) y el resumen de aciertos, saltos y omisiones.
+- [x] [Comparar con el intento anterior compatible](REQUISITOS.md#rf-09) y revisar el detalle por habilidad.
+- [x] [Instalar, actualizar y desinstalar localmente](REQUISITOS.md#rf-15) por copia o enlace.
+
+## Funciones parciales
+
+| Área | Disponible hoy | Falta | Versión propuesta |
+|---|---|---|---|
+| Personalización | Ventana móvil y tres iconos | Ajustes de aspecto y posición persistente | 0.4.0 |
+| Comparación | Aciertos y desfases por paso | Habilidad ejecutada frente a la esperada cuando hay un error | 0.5.0 |
+| Estadísticas | Resumen y referencia anterior | Historial consultable, puntuación y evolución | 0.5.0 |
+| Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.0 |
+| Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.0 |
+| Atajos | Barras de Blizzard | Macros y barras de terceros | 0.7.0 |
+| Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
+| Perfiles | Selección manual y comprobación de especialización | Selección automática por especialización y encuentro | 0.9.0 |
+
+## Trabajo pendiente por versión
+
+### 0.4.0 · Interfaz y avisos
+
+- [ ] [Personalizar](REQUISITOS.md#rf-03) tamaño, transparencia, orientación y número de iconos. Guardar la posición.
+- [ ] [Indicar](REQUISITOS.md#rf-10) acierto, habilidad incorrecta, adelanto y retraso mediante texto y color.
+- [ ] Mostrar una barra de progreso hasta el siguiente lanzamiento.
+- [ ] Permitir sonidos opcionales e independientes de acierto y error.
+
+### 0.5.0 · Evaluación e historial
+
+- [ ] [Registrar errores](REQUISITOS.md#rf-09) con la habilidad esperada y la ejecutada.
+- [ ] [Calcular](REQUISITOS.md#rf-11) precisión de rotación y temporal, errores, omisiones, racha, mejora y puntuación global sobre 100.
+- [ ] Conservar un historial de intentos y mostrar la evolución del jugador.
+- [ ] Distinguir resultados parciales, completos y pasos que WoW no permita evaluar.
+
+### 0.6.0 · Entrenamiento avanzado
+
+- [ ] [Practicar el opener](REQUISITOS.md#rf-13) y repetir en bucle los primeros 30, 60 o 90 segundos.
+- [ ] Seleccionar una fase del jefe o un tramo concreto.
+- [ ] Ajustar la velocidad, pausar y reanudar.
+- [ ] Reiniciar opcionalmente al cometer un error.
+- [ ] [Recuperar automáticamente la posición](REQUISITOS.md#rf-05) tras varios pasos omitidos.
+- [ ] [Sincronizar el prepull](REQUISITOS.md#rf-06) con la cuenta atrás de banda.
+
+### 0.7.0 · Atajos y filtros avanzados
+
+- [ ] [Detectar teclas](REQUISITOS.md#rf-04) de macros, ElvUI, Bartender y Dominos.
+- [ ] [Excluir hechizos individuales](REQUISITOS.md#rf-07), defensivos, interrupciones, pociones y abalorios.
+
+### 0.8.0 · Importador web
+
+- [ ] [Leer una URL de Warcraft Logs](REQUISITOS.md#rf-12) y seleccionar jefe, pull y jugador.
+- [ ] Elegir el combate completo o un intervalo, filtrar habilidades y previsualizar la secuencia.
+- [ ] Generar y copiar un código compatible con el addon.
+
+### 0.9.0 · Gestión e intercambio
+
+- [ ] [Exportar, compartir, duplicar y editar rotaciones](REQUISITOS.md#rf-14).
+- [ ] Mostrar jefe, dificultad, jugador y fecha. Organizar por clase y especialización.
+- [ ] [Seleccionar perfiles automáticamente](REQUISITOS.md#rf-02) según especialización y encuentro.
+- [ ] Comprimir los códigos y conservar la lectura de LR1.
+
+### 1.0.0 · Estabilización y publicación
+
+- [ ] [Probar el flujo completo](REQUISITOS.md#rf-15) en WoW Retail, incluida la actualización desde versiones anteriores.
+- [ ] Revisar compatibilidad, rendimiento, errores de Lua y restricciones en combate.
+- [ ] Verificar el paquete de distribución y publicar la versión estable en CurseForge.

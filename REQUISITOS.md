@@ -1,0 +1,263 @@
+# LogRotation · Requisitos funcionales y criterios de aceptación
+
+[Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
+
+**Referencia funcional** · LogRotation 0.3.0 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
+
+## Propósito y alcance
+
+LogRotation permite practicar la secuencia de un jugador de referencia y responder a tres preguntas. ¿Qué habilidad toca? ¿Cuánto me adelanto o me retraso? ¿En qué pasos he mejorado desde el intento anterior?
+
+El jugador controla sus hechizos y objetivos. El addon reproduce una secuencia importada. La rotación de referencia puede depender de talentos, recursos, fases y objetivos que no estén disponibles durante la práctica.
+
+| Estado | Significado |
+|---|---|
+| Implementado | El comportamiento existe en el código de la versión de referencia. |
+| Parcial | Existe una función básica y se especifica la ampliación prevista. |
+| Propuesto | El comportamiento se ha definido para una versión futura. |
+
+Cada apartado distingue el comportamiento actual del previsto. Los criterios de aceptación describen cómo verificar el requisito completo. Las decisiones propuestas para métricas y casos ambiguos siguen abiertas a revisión tras las pruebas.
+
+## RF-01
+
+### Importación de una secuencia LR1
+
+**Implementado · 0.3.0.** Fuera de combate, el jugador pega un código y puede darle un nombre. La cabecera identifica la especialización, el informe, el combate, el jugador y la cantidad de pasos. Cada paso guarda tiempo del evento, ID de hechizo, duración registrada, tipo de objetivo y grupo.
+
+El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negativos y conserva el orden de eventos simultáneos. El código se interpreta como datos. Los atajos pertenecen al personaje local.
+
+**Aceptación**
+
+- [ ] Un código válido muestra la secuencia completa y conserva los pasos con la misma marca temporal.
+- [ ] Una versión desconocida, una cantidad incoherente, un ID inválido o tiempos desordenados producen un error legible y conservan la rotación anterior.
+- [ ] La rotación guardada vuelve a estar disponible al recargar la interfaz.
+
+## RF-02
+
+### Rotaciones guardadas y perfiles
+
+**Parcial · 0.3.0 → 0.9.0.** El jugador puede guardar varias rotaciones por personaje, alternar entre ellas y borrarlas con confirmación. Cada una conserva su modo y filtro. Al reimportar el mismo código con otro nombre, se actualiza el nombre. El inicio automático comprueba si la especialización coincide con la rotación seleccionada.
+
+**Ampliación.** Asociar una rotación a una especialización y un encuentro. Seleccionar el perfil al detectar ambos datos. Si hay varias coincidencias, permitir elegir una predeterminada. Si no se identifica el encuentro, conservar la selección manual.
+
+**Aceptación**
+
+- [ ] Cambiar de personaje o rotación mantiene separados los ajustes y resultados.
+- [ ] Dos encuentros de la misma especialización pueden utilizar rotaciones distintas.
+- [ ] Un perfil incompatible no arranca automáticamente y el jugador puede cambiarlo.
+
+## RF-03
+
+### Interfaz de práctica y personalización
+
+**Parcial · 0.3.0 → 0.4.0.** El panel móvil presenta la habilidad actual con un icono mayor y las dos siguientes. Muestra nombre, atajo disponible, tiempo de referencia y tipo de objetivo. En combate se utiliza la vista compacta de práctica.
+
+**Ampliación.** Ajustar el tamaño de los iconos, transparencia, orientación horizontal o vertical y cantidad de habilidades visibles. Guardar la posición y permitir restaurar el diseño inicial.
+
+**Aceptación**
+
+- [ ] La habilidad actual destaca, los atajos son legibles y al final de la secuencia se vacían los espacios sobrantes.
+- [ ] Los cambios de aspecto se ven en la vista previa y persisten tras recargar la interfaz.
+- [ ] El jugador puede recuperar el panel si cambia la resolución o la escala de la interfaz.
+
+## RF-04
+
+### Atajos de teclado y ratón
+
+**Parcial · 0.3.0 → 0.7.0.** El addon busca la tecla del hechizo en las barras de Blizzard antes de entrar en combate. Puede consultar la habilidad base para algunas variantes. Cuando no encuentra un atajo, deja el campo vacío.
+
+**Ampliación.** Resolver macros cuando su acción se pueda identificar de forma fiable y añadir compatibilidad con ElvUI, Bartender y Dominos. Si una macro condicional resulta ambigua, evitar indicar una tecla equivocada.
+
+**Aceptación**
+
+- [ ] Cambiar una tecla fuera de combate actualiza el panel y la tecla se mantiene visible durante la práctica.
+- [ ] Probar cada proveedor con un hechizo directo, una macro sencilla y una habilidad sin tecla.
+- [ ] Ante un proveedor ausente o una acción ambigua, el resto del panel continúa funcionando.
+
+## RF-05
+
+### Modos de reproducción y recuperación de la posición
+
+**Parcial · 0.3.0 → 0.6.0.** El jugador selecciona cómo avanza la secuencia.
+
+| Modo | Qué mueve la cola | Comportamiento ante un paso pendiente |
+|---|---|---|
+| Secuencial | El lanzamiento correcto o un salto manual | Espera al jugador. |
+| Cronológico | El reloj de la secuencia | Registra una omisión si vence la ventana del paso sin acierto. |
+| Híbrido | El lanzamiento correcto o un salto manual | Espera al jugador y muestra la diferencia con el tiempo de referencia. |
+
+**Ampliación.** Ofrecer resincronización opcional cuando el jugador haya omitido varios pasos. Buscar una coincidencia posterior inequívoca y dejar constancia de las omisiones. Si la misma habilidad aparece varias veces y no hay contexto suficiente, ofrecer el salto manual.
+
+**Aceptación**
+
+- [ ] Lanzar una habilidad distinta en secuencial o híbrido mantiene el paso actual con la recuperación automática desactivada.
+- [ ] En cronológico la secuencia avanza sin pulsaciones. Dos hechizos simultáneos pueden registrarse sin duplicar un mismo lanzamiento.
+- [ ] La resincronización identifica el nuevo paso, conserva el historial y distingue los pasos omitidos de los aciertos.
+
+## RF-06
+
+### Inicio, prepull y fin de combate
+
+**Parcial · 0.3.0 → 0.6.0.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
+
+**Ampliación.** Coordinar el reloj con la cuenta atrás de banda cuando el cliente permita leerla. Al cancelar o reiniciar la cuenta, actualizar el intento pendiente. Mantener el inicio manual disponible.
+
+**Aceptación**
+
+- [ ] Entrar en combate mantiene visible el panel y respeta un test ya iniciado.
+- [ ] El inicio automático reconoce una sola vez el lanzamiento que abre el combate. Al iniciar otro pull, la secuencia vuelve al principio aplicable.
+- [ ] Un prepull negativo aparece antes del cero. Cancelar la cuenta de banda no guarda un intento vacío.
+
+## RF-07
+
+### Filtros de habilidades
+
+**Parcial · 0.3.0 → 0.7.0.** Hay cuatro vistas. Rotación principal, rotación con utilidades, rotación con objetos y todos los pasos. El filtro se guarda por rotación.
+
+**Ampliación.** Permitir activar o excluir hechizos por ID y separar defensivos, interrupciones, pociones y abalorios. Aplicar los mismos criterios en la vista previa, la práctica y el informe. Para datos antiguos cuya categoría detallada se desconozca, ofrecer selección manual.
+
+**Aceptación**
+
+- [ ] Excluir un hechizo retira sus apariciones de la cola y del cálculo de omisiones. El resto conserva sus tiempos originales.
+- [ ] El jugador puede restaurar la secuencia completa sin volver a importarla.
+- [ ] Los intentos con selecciones distintas se identifican como tales para evitar comparaciones engañosas.
+
+## RF-08
+
+### Medición del adelanto y el retraso
+
+**Implementado · 0.3.0.** El panel indica cuándo empezar el paso y cuánto se desvió el último lanzamiento medido. Usa dos referencias distintas.
+
+| Medida | Cálculo |
+|---|---|
+| Inicio estimado | Tiempo del evento del log menos la duración registrada. |
+| Desfase del lanzamiento | Tiempo de éxito del jugador en el reloj del intento menos tiempo del evento del log. |
+| Desfase medio absoluto | Media de los valores absolutos de los desfases medidos. |
+
+Un signo negativo indica adelanto y uno positivo indica retraso. El margen actual de puntualidad incluye desde −0,25 s hasta +0,25 s. Se compara el instante registrado de lanzamiento correcto. La medición no evalúa la duración completa de una canalización.
+
+En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y queda fuera de las medias. Con inicio automático se usa la entrada en combate. Con cuenta atrás se usa el cero programado. El modo cronológico manual toma como referencia el inicio estimado del paso elegido.
+
+**Aceptación**
+
+- [ ] Si el evento de referencia ocurre a los 5,00 s y el jugador lo completa a los 5,40 s, el desfase es +0,40 s aunque el hechizo tenga tiempo de casteo.
+- [ ] Un adelanto de 0,30 s y un retraso de 0,30 s producen una media absoluta de 0,30 s.
+- [ ] Los saltos y los pasos sin medición no se convierten en aciertos de 0,00 s.
+
+## RF-09
+
+### Informe y comparación de intentos
+
+**Parcial · 0.3.0 → 0.5.0.** El informe distingue intentos completos y parciales. Muestra aciertos, saltos, omisiones, puntualidad, desfase medio absoluto y detalle por paso. Para comparar, utiliza la misma rotación, modo, filtro, tipo de inicio y primer paso. La variación se calcula sobre pasos medidos en los dos intentos.
+
+**Ampliación.** Mostrar la habilidad esperada y la ejecutada cuando difieran. Registrar el momento de la desviación y conservar el acierto posterior. Separar errores identificables, acciones excluidas y lanzamientos que WoW no permita evaluar.
+
+**Aceptación**
+
+- [ ] En un intento parcial, la mejora se calcula únicamente sobre pasos comunes medidos. Si no los hay se explica por qué.
+- [ ] Un paso omitido o saltado permanece identificado aunque el jugador acierte el siguiente.
+- [ ] Lanzar una habilidad incorrecta y después la correcta deja visibles ambas acciones sin contar dos aciertos.
+- [ ] Si la media absoluta de los pasos comunes baja de 0,35 s a 0,10 s, el informe muestra una mejora de 0,25 s.
+
+## RF-10
+
+### Indicadores visuales y sonoros
+
+**Parcial · 0.3.0 → 0.4.0.** El panel actual muestra el tiempo restante y marca el desfase con texto y color. Se propone ampliar la información con avisos diferenciados y una barra de progreso.
+
+| Situación | Aviso propuesto |
+|---|---|
+| Hechizo correcto a tiempo | Verde y texto «A tiempo». |
+| Habilidad incorrecta | Rojo e identificación de la habilidad esperada. |
+| Acierto adelantado | Amarillo y segundos de adelanto. |
+| Acierto retrasado | Naranja y segundos de retraso. |
+
+**Aceptación**
+
+- [ ] La barra progresa hasta el inicio previsto del siguiente lanzamiento y se reinicia al cambiar de paso.
+- [ ] El resultado puede interpretarse sin depender del color.
+- [ ] Los sonidos de acierto y error se pueden activar por separado y se reproducen una sola vez por evento evaluado.
+
+## RF-11
+
+### Evaluación, puntuación e historial
+
+**Parcial · 0.3.0 → 0.5.0.** El resumen actual cubre cantidades y desfase. Se propone añadir un historial navegable y métricas de rendimiento para cada rotación.
+
+| Métrica | Definición propuesta |
+|---|---|
+| Precisión de rotación | Porcentaje de pasos evaluables acertados a la primera. |
+| Precisión temporal | Porcentaje de lanzamientos medidos dentro del margen de puntualidad. |
+| Desfase medio absoluto | Distancia media al tiempo de referencia, en segundos. |
+| Habilidades incorrectas | Acciones identificadas que difieren de la esperada, tras aplicar los filtros. |
+| Omisiones y saltos | Pasos vencidos o ignorados por el jugador, en recuentos separados. |
+| Racha | Mayor número de pasos consecutivos acertados a la primera. |
+| Mejora | Variación frente al intento compatible anterior en los pasos comunes. |
+| Puntuación global | Resultado sobre 100. Queda por acordar el peso de precisión, tiempo y omisiones. |
+
+**Aceptación**
+
+- [ ] Consultar intentos anteriores por fecha, rotación y modo, distinguir parciales y completos, y ver la evolución de las métricas.
+- [ ] Mostrar la cantidad de pasos evaluados. Los pasos excluidos, protegidos o posteriores al final de un intento parcial no generan penalizaciones.
+- [ ] Cuando falten datos, indicar «Sin datos». Antes de activar la puntuación global, documentar la fórmula y comprobar que el mismo intento genera el mismo resultado.
+
+## RF-12
+
+### Importador web de Warcraft Logs
+
+**Propuesto · 0.8.0.** Una herramienta externa al juego transforma los eventos del informe en una secuencia que el jugador puede revisar antes de pegarla en WoW.
+
+1. Pegar una URL de Warcraft Logs y recuperar el informe accesible.
+2. Elegir jefe, pull y jugador. Aprovechar los valores ya indicados por el enlace.
+3. Elegir el combate completo o un intervalo y configurar el prepull.
+4. Filtrar habilidades y revisar efectos automáticos, duplicados y lanzamientos simultáneos.
+5. Previsualizar tiempos, objetivos, habilidades y número de pasos.
+6. Generar y copiar el código de importación.
+
+**Aceptación**
+
+- [ ] Recuperar todas las páginas del intervalo elegido sin perder ni duplicar el último evento de cada página.
+- [ ] Conservar los tiempos relativos al pull, indicar el origen temporal de un recorte y evitar que el inicio y el éxito de un mismo lanzamiento cuenten dos veces.
+- [ ] La vista previa y el addon muestran los mismos pasos al aplicar los mismos filtros.
+- [ ] Informar de enlaces inválidos, falta de acceso, intervalos vacíos o códigos demasiado grandes. Las credenciales quedan fuera de los códigos y del repositorio.
+
+## RF-13
+
+### Entrenamiento avanzado
+
+**Propuesto · 0.6.0.** Permitir practicar solo el opener, repetir los primeros 30, 60 o 90 segundos, seleccionar una fase del jefe o un tramo manual, variar la velocidad, pausar, reanudar y reiniciar opcionalmente al cometer un error.
+
+**Aceptación**
+
+- [ ] El bucle contiene únicamente los pasos del tramo elegido y cada repetición tiene su propio resultado.
+- [ ] Pausar congela el reloj de práctica. Reanudar conserva el paso y descuenta el tiempo en pausa.
+- [ ] La velocidad adapta los avisos y la referencia de evaluación. El informe indica la velocidad utilizada.
+- [ ] El reinicio por error es opcional. Si faltan marcas de fase, el jugador puede indicar un intervalo manual.
+
+## RF-14
+
+### Edición, organización e intercambio
+
+**Propuesto · 0.9.0.** Duplicar, editar, exportar y compartir rotaciones. Organizarlas por clase y especialización. Mostrar jefe, dificultad, jugador y fecha cuando estén disponibles. Añadir un formato comprimido manteniendo la lectura de LR1.
+
+**Aceptación**
+
+- [ ] Editar un duplicado conserva el original. Si cambia la secuencia, sus resultados quedan separados.
+- [ ] Exportar e importar conserva el orden, los tiempos, los hechizos y los objetivos. Los atajos se resuelven en el personaje receptor.
+- [ ] Antes de compartir se puede revisar qué metadatos viajan en el código. Los intentos personales y las credenciales se excluyen.
+- [ ] Un código antiguo sigue siendo válido y un código comprimido dañado se rechaza sin perder datos.
+
+## RF-15
+
+### Instalación, compatibilidad y publicación
+
+**Parcial · 0.3.0 → 1.0.0.** El [instalador local](scripts/install-local.sh) admite copia, enlace de desarrollo, consulta de ubicación y desinstalación. La versión estable requiere comprobar el flujo completo dentro de WoW Retail y preparar la distribución en CurseForge.
+
+**Aceptación**
+
+- [ ] Probar instalación limpia, actualización, recuperación ante fallo y desinstalación. Al retirar un enlace se conserva el código fuente.
+- [ ] Verificar que la actualización conserva rotaciones y resultados compatibles.
+- [ ] Probar con muñeco y en banda, en los tres modos, con entrada y salida de combate, recarga de interfaz y cambios de especialización.
+- [ ] Comprobar la respuesta ante valores protegidos, los tiempos de actualización y el consumo de recursos en combates largos.
+- [ ] Revisar el ZIP con una instalación limpia, incluir los archivos declarados en el TOC y excluir datos personales, ejemplos privados y credenciales.
+- [ ] Confirmar que la versión publicada en CurseForge se puede descargar e instalar.

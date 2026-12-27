@@ -80,9 +80,10 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [x] Restaurar el botón nativo de la 0.4.1 y respetar su anclaje si un agrupador lo mueve a su barra.
 - [x] Distinguir JEFE en dorado y ADD en azul con etiquetas y bordes por habilidad en las vistas previas y durante la práctica.
 - [x] Anticipar los cambios directos entre JEFE y ADD con un separador y avisar al llegar al paso.
+- [x] Mostrar una cuenta atrás grande y privada con la duración elegida al practicar manualmente con un muñeco reconocido.
 - [x] Controles de combate reducidos, resumen al terminar, tiempos y errores por separado e historial por fecha.
 
-**Validación pendiente en WoW** · Probar el cambio de vista al entrar en combate, los menús, el teclado y el arrastre a distintas escalas. Revisar la lectura de JEFE y ADD al cambiar de objetivo. Investigar la desaparición del botón tras `/reload` comparando el arranque con y sin agrupador antes de usar `/logrot minimap`.
+**Validación pendiente en WoW** · Probar el cambio de vista al entrar en combate, los menús, el teclado y el arrastre a distintas escalas. Revisar la lectura de JEFE y ADD al cambiar de objetivo y la cuenta atrás con un muñeco seleccionado. Investigar la desaparición del botón tras `/reload` comparando el arranque con y sin agrupador antes de usar `/logrot minimap`.
 
 ### 0.5.2 · Preparación del jugador
 

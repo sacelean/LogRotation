@@ -600,3 +600,119 @@ assert(visible("CAMBIA AL ADD"))
 cast(302,101,"crono-add")
 assert(not visible("CAMBIA"))
 print("OK: el aviso cronológico se retira al registrar el paso")
+
+-- Cuenta atrás privada. Usar pasos marcados como JEFE para comprobar que
+-- el aviso depende del objetivo del jugador y no del tipo importado.
+do
+    local guid,encounter
+    local dummy="Creature-0-123-456-789-243207-ABCDEF"
+    local boss="Creature-0-123-456-789-999999-ABCDEF"
+    function UnitGUID(unit) assert(unit=="target") return guid end
+    C_InstanceEncounter={IsEncounterInProgress=function() return encounter end}
+    C_PartyInfo={DoCountdown=function() error("No enviar una cuenta atrás de grupo") end}
+    local registered={}
+    function methods:RegisterEvent(key) registered[key]=true end
+    function methods:UnregisterEvent(key) registered[key]=nil end
+    LogRotationDB,LogRotationCode=nil,nil
+    login()
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    inputs[2]:SetText("LR1:256:0123456789abcdef:5:1:2:0,101,0,B,R;1000,101,0,A,R")
+    click("Importar")
+    click("Opciones de práctica")
+    guid=dummy
+    click("Empezar práctica")
+    assert(not registered.PLAYER_TARGET_CHANGED)
+    click("Terminar")
+    choose("Sin cuenta atrás","3 s")
+    seconds=400
+    click("Empezar práctica")
+    local banner
+    for _,w in ipairs(widgets) do if w.number then banner=w end end
+    local function expect(n)
+        assert(banner and banner:IsVisible()==(n~=nil))
+        assert((registered.PLAYER_TARGET_CHANGED or false)==(n~=nil))
+        assert((registered.ENCOUNTER_START or false)==(n~=nil))
+        if n then assert(banner.number:GetText()==tostring(n)) end
+    end
+    expect(3)
+    for i=1,3 do
+        seconds=400+i
+        root.scripts.OnUpdate(root,1)
+        expect(i<3 and 3-i or nil)
+    end
+    cast(403,101,"cero")
+    click("Terminar")
+    local history=LogRotationDB.list[1].history.hybrid1
+    assert(history.attempts[1].rows[1].delta==0 and history.attempts[1].clock=="count")
+    click("Entrenar")
+    choose("Híbrido","Secuencial")
+    choose("3 s","5 s")
+    SlashCmdList.LOGROTATION("test")
+    expect(5)
+    seconds=408
+    root.scripts.OnUpdate(root,5)
+    expect(nil)
+    assert(not root.scripts.OnUpdate)
+    click("Terminar")
+    click("Empezar práctica")
+    expect(5)
+    guid=boss
+    event("PLAYER_TARGET_CHANGED")
+    expect(nil)
+    assert(not root.scripts.OnUpdate)
+    click("Terminar")
+    for _,target in ipairs({boss,"Player-123-243207","",hidden}) do
+        guid=target
+        click("Empezar práctica")
+        expect(nil)
+        click("Terminar")
+    end
+    guid=nil
+    SlashCmdList.LOGROTATION("pre")
+    expect(nil)
+    click("Terminar")
+    guid=dummy
+    encounter=true
+    click("Empezar práctica")
+    expect(nil)
+    click("Terminar")
+    encounter=false
+    choose("5 s","10 s")
+    choose("Secuencial","Cronológico")
+    click("Empezar práctica")
+    expect(10)
+    event("ENCOUNTER_START")
+    expect(nil)
+    click("Terminar")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    assert(visible("Terminar"))
+    expect(nil)
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    SlashCmdList.LOGROTATION("pre")
+    expect(10)
+    root:Hide()
+    expect(nil)
+    assert(not root.scripts.OnUpdate)
+    -- Con cinco segundos de prepull y tres elegidos se avisa en los tres finales.
+    SlashCmdList.LOGROTATION("")
+    click("Rotaciones")
+    click("Importar rotación")
+    inputs[2]:SetText("LR1:256:0123456789abcdef:6:1:2:-5000,101,0,B,R;0,102,0,B,R")
+    click("Importar")
+    choose("10 s","3 s")
+    seconds=500
+    click("Empezar práctica")
+    assert(not banner:IsVisible())
+    cast(500,101,"antes")
+    seconds=502
+    root.scripts.OnUpdate(root,2)
+    expect(3)
+    cast(505,102,"después")
+    expect(nil)
+    local result=LogRotationDB.list[2].history.hybrid1.attempts[1]
+    assert(result.rows[1].delta==0 and result.rows[2].delta==0)
+    print("OK: cuenta local de 3/5/10 s, cero, jefe, inicio automático, cancelación y prepull")
+end

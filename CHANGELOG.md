@@ -11,6 +11,7 @@
 - `/logrot minimap` conserva la recuperación manual del botón independiente. La causa del fallo tras `/reload` sigue pendiente de confirmación en WoW.
 - JEFE en dorado y ADD en azul aparecen en letras grandes, con el borde del icono a juego. El paso actual tiene un borde más grueso. El tiempo se muestra por separado.
 - Una línea del color del nuevo objetivo anticipa los cambios directos entre JEFE y ADD. Al llegar al paso, un aviso de texto indica a qué objetivo cambiar.
+- El test manual en un muñeco reconocido muestra la cuenta atrás elegida en números grandes. El aviso es privado, se sincroniza con el prepull y se omite en jefes e inicios automáticos.
 - Durante la práctica, el menú **...** reúne reinicio y salida. Al terminar aparece el resumen con acceso al detalle de tiempos, errores y repetición. Historial permite volver a intentos anteriores.
 - El TOC carga `Panels.lua` y declara 0.5.1. Se conservan las variables guardadas y el cálculo de las notas.
 - Pruebas locales con `texlua` y simulación de la interfaz. Pendiente de validación dentro de WoW Retail.

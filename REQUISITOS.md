@@ -110,12 +110,15 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 **Parcial · 0.3.0 → 0.6.0.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
 
+**Implementado · 0.5.1.** En el test manual con cuenta atrás y un muñeco seleccionado, mostrar sobre el panel los segundos restantes hasta el cero del intento. Se respeta la selección de 3, 5 o 10 segundos y el prepull negativo. El aviso solo es visible para el jugador. El addon reconoce al muñeco por el ID de criatura de un GUID accesible, independientemente de que el paso LR1 indique JEFE o ADD. Si el ID no está registrado, la identidad está restringida, hay un encuentro en curso o el inicio es automático, se omite el aviso grande. Al cambiar de objetivo o empezar un encuentro se retira el aviso sin interrumpir la práctica.
+
 **Pendiente · 0.5.2.** Al pulsar **Empezar práctica**, mostrar una cuenta atrás local de 3 segundos para dar tiempo al jugador a prepararse antes de iniciar el intento. Evitar dos cuentas consecutivas si ya hay un prepull configurado. En la 0.5.1 la cuenta atrás sigue siendo opcional.
 
 **Ampliación.** Coordinar el reloj con la cuenta atrás de banda cuando el cliente permita leerla. Al cancelar o reiniciar la cuenta, actualizar el intento pendiente. Mantener el inicio manual disponible.
 
 **Aceptación**
 
+- [ ] En WoW, probar 3, 5 y 10 segundos con muñeco, incluida una rotación con prepull negativo. Comprobar el cero, la cancelación, la ausencia de mensajes al grupo y que no aparece el aviso grande en jefes o inicios automáticos.
 - [ ] En la 0.5.2, verificar que al pulsar Empezar práctica con el inicio predeterminado se muestran 3, 2 y 1 antes de empezar a evaluar.
 - [ ] Entrar en combate mantiene visible el panel y respeta un test ya iniciado.
 - [ ] El inicio automático reconoce una sola vez el lanzamiento que abre el combate. Al iniciar otro pull, la secuencia vuelve al principio aplicable.

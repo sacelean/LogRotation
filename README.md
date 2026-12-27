@@ -21,6 +21,10 @@ Una línea entre dos habilidades consecutivas anticipa un cambio de objetivo. La
 
 **Opciones de práctica** despliega los filtros, el paso inicial y la cuenta atrás opcional de 3, 5 o 10 segundos. Por defecto, la práctica manual comienza al pulsar el botón. El inicio automático al entrar en combate se configura en **Ajustes** y requiere que coincida tu especialización.
 
+**Cuenta atrás en el muñeco.** Selecciona un muñeco de entrenamiento, elige 3, 5 o 10 segundos en **Opciones de práctica → Inicio** y pulsa **Empezar práctica**. Verás los números en grande sobre el panel. Solo tú los ves. El aviso usa el mismo reloj del test y no envía un pull al grupo. Si la rotación empieza antes de la duración elegida, verás los números durante los últimos segundos antes del cero.
+
+El aviso grande requiere un muñeco reconocido. No aparece al iniciar automáticamente en combate, contra un jefe o si WoW oculta el objetivo. Cambiar de objetivo o empezar un encuentro retira el aviso y mantiene el intento.
+
 ## Gestionar rotaciones
 
 Pulsa **Cambiar** o abre **Rotaciones**. Elige un nombre para volver a Entrenar con esa secuencia. El menú **...** de cada fila permite renombrar o borrar con confirmación. Si entras en combate con una importación a medias, vuelve a **Importar rotación** al terminar para recuperar el borrador durante la misma sesión.

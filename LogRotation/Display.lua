@@ -4,6 +4,34 @@ local opacity={100,85,70,55,40}
 local defaults={size=3,opacity=1,count=3,vertical=false,success=false,error=false}
 local colors={anchor="76e5ac",ontime="76e5ac",early="ffdb59",late="ffab75",wrong="ff7979"}
 
+-- Identificar al muñeco por el ID de criatura, sin depender del idioma ni del
+-- tipo de objetivo del paso LR1. Algunos muñecos simulan el nivel de un jefe.
+local dummies={
+    -- Lunargenta y Dornogal
+    [243166]=true,[243167]=true,[243168]=true,[243205]=true,[243206]=true,
+    [243207]=true,[243208]=true,[243211]=true,[243214]=true,
+    [219250]=true,[225976]=true,[225977]=true,[225978]=true,[225982]=true,
+    [225983]=true,[225984]=true,[225985]=true,
+    -- Valdrakken y otras zonas de entrenamiento
+    [189617]=true,[189632]=true,[194643]=true,[194644]=true,[194648]=true,
+    [194649]=true,[197833]=true,[198594]=true,[216458]=true,
+    [31144]=true,[31146]=true,[32666]=true,[32667]=true,[46647]=true,[67127]=true,
+    [87317]=true,[87318]=true,[87320]=true,[87760]=true,[87761]=true,[87762]=true,
+    [88288]=true,[88289]=true,[88314]=true,[88316]=true,[92164]=true,[92165]=true,
+    [92166]=true,[113964]=true,[113966]=true,[114832]=true,[126781]=true,
+    [131983]=true,[131989]=true,[131992]=true,[144078]=true,[144081]=true,
+    [144082]=true,[144085]=true,[144086]=true,[153285]=true,[153292]=true,
+}
+
+function LR.isTrainingDummy()
+    if C_InstanceEncounter and C_InstanceEncounter.IsEncounterInProgress() then return false end
+    local guid=UnitGUID and UnitGUID("target")
+    if issecretvalue and issecretvalue(guid) then return false end
+    if type(guid)~="string" then return false end
+    local id=guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-")
+    return id~=nil and dummies[tonumber(id)]==true
+end
+
 function LR.displayOptions(saved)
     local opts=type(saved)=="table" and saved or {}
     for key,default in pairs(defaults) do

@@ -120,11 +120,49 @@ local function history()
     profile.history[key]=profile.history[key] or {other={}}
     return profile.history[key]
 end
+-- Aviso privado. Usa el cero del propio intento, sin enviar un pull al grupo.
+local pull,pullSeconds,lastNumber
+local function stopPull()
+    if not pullSeconds then return end
+    pullSeconds,lastNumber=nil,nil
+    pull:Hide()
+    f:UnregisterEvent("PLAYER_TARGET_CHANGED")
+    f:UnregisterEvent("ENCOUNTER_START")
+    if run and run.mode=="step" then f:SetScript("OnUpdate",nil) end
+end
+local function preparePull(seconds)
+    if not pull then
+        pull=CreateFrame("Frame",nil,f)
+        pull:SetSize(160,84)
+        pull:SetPoint("BOTTOM",f,"TOP",0,6)
+        pull:SetClampedToScreen(true)
+        pull:Hide()
+        local number=pull:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+        number:SetPoint("CENTER")
+        number:SetScale(3.5)
+        number:SetShadowColor(0,0,0,1)
+        number:SetShadowOffset(1,-1)
+        pull.number=number
+    end
+    pullSeconds=seconds
+    f:RegisterEvent("PLAYER_TARGET_CHANGED")
+    f:RegisterEvent("ENCOUNTER_START")
+end
+
 local function clockText()
     if not run then return end
     local e=events[pos]
     local at=now()
     local elapsed=run:elapsed(at)
+    if pullSeconds then
+        local remaining=math.ceil(-elapsed/1000)
+        if remaining<=0 then stopPull()
+        elseif remaining<=pullSeconds and remaining~=lastNumber then
+            lastNumber=remaining
+            pull.number:SetText(remaining)
+            pull:Show()
+        end
+    end
     local fraction,index=run:progress(at)
     display.bar:SetShown(fraction~=nil)
     if fraction then
@@ -149,6 +187,8 @@ local function clockText()
         feedback:SetText(what.."   "..delta(t))
     elseif run.data.hits>0 then
         feedback:SetText(LR.feedbackColor("anchor","Acierto   ·   Reloj sincronizado"))
+    elseif pullSeconds and elapsed<events[pos].start then
+        feedback:SetText("Prepárate para la primera habilidad.")
     else feedback:SetText("Lanza la primera habilidad.") end
 end
 local start,finish,skip,go
@@ -343,6 +383,7 @@ local function showReport(historyList)
 end
 finish=function(message,summaryView)
     if not run then return end
+    stopPull()
     f:SetScript("OnUpdate",nil)
     local d=run.data
     if d.last then LR.saveAttempt(history(),run,GetServerTime()) end
@@ -378,22 +419,24 @@ start=function(kind,where)
     end
     if run then finish("Reiniciado.",false) end
     local clock="first"
+    local showPull=(kind=="pre" or (kind=="test" and delay>0)) and LR.isTrainingDummy()
     pos=where or 1
     if kind=="auto" then
         clock="pull"
         while events[pos] and events[pos].time<0 do pos=pos+1 end
         if not events[pos] then pos=1 return end
-    elseif kind=="pre" then clock="count"
+    elseif kind=="pre" or showPull then clock="count"
     elseif profile.mode=="chrono" then clock="timeline" end
     local lead=math.max(db.lead*1000,-events[pos].start)
     run=LR.newAttempt(events,profile.mode,pos,now(),clock,lead)
+    if showPull then preparePull(db.lead) end
     autoRun=kind=="auto"
     notice,finished,pending,ticker=nil,false,nil,0
     view="live"
     liveWidth=nil
     f:Show()
     render()
-    if run.mode~="step" then f:SetScript("OnUpdate",tick) end
+    if run.mode~="step" or pullSeconds then f:SetScript("OnUpdate",tick) end
 end
 local function move(index)
     pos=math.max(1,math.min(#events,index))
@@ -625,6 +668,11 @@ local function ensureMinimap()
 end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
+    if event=="PLAYER_TARGET_CHANGED" or event=="ENCOUNTER_START" then
+        stopPull()
+        clockText()
+        return
+    end
     if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then
         if options then restorePosition() end
         return

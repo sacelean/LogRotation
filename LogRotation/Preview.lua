@@ -9,7 +9,7 @@ f:SetMovable(true)
 f:EnableMouse(true)
 f:RegisterForDrag("LeftButton")
 f:SetScript("OnDragStart",function(self) self:StartMoving() end)
-f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
+
 f:SetBackdrop({bgFile="Interface/Buttons/WHITE8X8",edgeFile="Interface/Buttons/WHITE8X8",edgeSize=1})
 f:SetBackdropColor(.045,.047,.085,.96)
 f:SetBackdropBorderColor(.38,.34,.61)
@@ -21,7 +21,7 @@ local function panel()
     p:SetAllPoints(f)
     return p
 end
-local setup,live,report=panel(),panel(),panel()
+local setup,live,report,editor=panel(),panel(),panel(),panel()
 local function label(parent,x,y,w,font)
     local l=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlight")
     l:SetPoint("TOPLEFT",x,-y)
@@ -48,7 +48,7 @@ local function input(x,y,w,max)
     b:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
     return b
 end
-local function cards(parent,top,spacing)
+local function previewSlots(parent,top,spacing)
     local out={}
     for i=1,3 do
         local x=16+(i-1)*spacing
@@ -67,10 +67,14 @@ local nameBox,edit=input(23,46,130,38),input(170,46,344,65537)
 local status=label(setup,17,79,615,"GameFontHighlightSmall")
 local saved=label(setup,17,111,381,"GameFontNormal")
 local controls={}
-local previewCards=cards(setup,215,207)
+local previewCards=previewSlots(setup,215,207)
 local counter=label(setup,18,332,105)
 local hint=label(setup,17,403,620,"GameFontHighlightSmall")
-local liveCards=cards(live,43,149)
+local display=LR.newDisplay(live,label)
+local liveCards=display.cards
+local liveButtons,settingsButtons={},{}
+local settingsKeys={"size","opacity","count","vertical","success","error"}
+local activeIDs,excludedIDs,sent={},{},{}
 local timing=label(live,16,146,431,"GameFontNormal")
 local feedback=label(live,16,168,432)
 local summary=label(report,17,48,616,"GameFontNormal")
@@ -87,7 +91,7 @@ for i,t in ipairs({"Paso","Habilidad","Log","Tú","Desfase","Anterior"}) do head
 local lines={}
 for i=1,10 do lines[i]=row(131+i*21,"GameFontHighlightSmall") end
 local pageLabel=label(report,17,380,95)
-local db,profile,current,run
+local db,profile,current,run,options
 local events,keys={},{}
 local pos,page,view=1,1,"setup"
 local autoRun,pending,finished,notice=false,nil,false,nil
@@ -97,14 +101,38 @@ local groups={"Rotación","Con utilidades","Con objetos","Todo"}
 local targets={B="Jefe",A="Add",F="Aliado",S="Propio",X=""}
 local timeSource=GetTimePreciseSec or GetTime
 local function now() return math.floor(timeSource()*1000+.5) end
+local function savePosition()
+    if not options then return end
+    local x,y=f:GetCenter()
+    if x and y then
+        options.x=x/UIParent:GetWidth()
+        options.y=y/UIParent:GetHeight()
+    end
+end
+local function restorePosition()
+    f:ClearAllPoints()
+    if options and type(options.x)=="number" and type(options.y)=="number" then
+        local x=math.max(0,math.min(1,options.x))
+        local y=math.max(0,math.min(1,options.y))
+        f:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x*UIParent:GetWidth(),y*UIParent:GetHeight())
+    else f:SetPoint("CENTER",UIParent,"CENTER") end
+end
+f:SetScript("OnDragStop",function(self)
+    self:StopMovingOrSizing()
+    savePosition()
+end)
+local function center()
+    options.x,options.y=nil,nil
+    restorePosition()
+end
 local function stamp(t)
     local m=math.abs(t)
     return string.format("%s%d:%02d.%02d",t<0 and "-" or "",math.floor(m/60000),math.floor(m/1000)%60,math.floor(m/10)%100)
 end
 local function delta(t)
     if not t then return "—" end
-    local color=math.abs(t)<=250 and "76e5ac" or t<0 and "82ccff" or "ffab75"
-    return string.format("|cff%s%+.2f s|r",color,t/1000)
+    local kind=math.abs(t)<=250 and "ontime" or t<0 and "early" or "late"
+    return LR.feedbackColor(kind,string.format("%+.2f s",t/1000))
 end
 local function spellName(id)
     local spell=C_Spell.GetSpellInfo(id)
@@ -113,11 +141,19 @@ end
 local function showCards(list)
     for i,c in ipairs(list) do
         local e=events[pos+i-1]
+        if c.slot then
+            if i>options.count then e=nil end
+            c.slot:SetShown(e~=nil or (view=="design" and not current and i<=options.count))
+        end
         local spell=e and C_Spell.GetSpellInfo(e.spellID)
         c.icon:SetTexture(e and (spell and spell.iconID or 134400) or nil)
         c.key:SetText(e and keys[e.spellID] or "")
         c.name:SetText(e and (spell and spell.name or ("ID "..e.spellID)) or "")
         c.detail:SetText(e and (stamp(e.start).."  "..targets[e.target]) or "")
+        if c.slot and view=="design" and not current and i<=options.count then
+            c.icon:SetTexture(134400)
+            c.name:SetText(i==1 and "Actual" or "Paso "..i)
+        end
     end
 end
 local function cacheBindings()
@@ -172,7 +208,14 @@ end
 local function clockText()
     if not run then return end
     local e=events[pos]
-    local elapsed=run:elapsed(now())
+    local at=now()
+    local elapsed=run:elapsed(at)
+    local fraction,index=run:progress(at)
+    display.bar:SetShown(fraction~=nil)
+    if fraction then
+        display.bar:SetValue(fraction)
+        e=events[index]
+    end
     if not elapsed then
         timing:SetText("El primer acierto inicia el reloj del intento.")
     elseif run.mode=="step" then
@@ -180,25 +223,73 @@ local function clockText()
     else
         local untilStart=e.start-elapsed
         local text=untilStart>0 and string.format("En %.2f s",untilStart/1000) or string.format("Ahora   ·   +%.2f s",-untilStart/1000)
-        if run.data.rows[pos] then text="Registrado" end
+        if not index and run.data.rows[pos] then text="Registrado" end
         timing:SetText(stamp(elapsed).."   ·   "..text.."   ·   Objetivo "..stamp(e.start))
     end
-    if notice then feedback:SetText(notice)
+    if notice then
+        feedback:SetText(notice)
     elseif run.lastDelta then
         local t=run.lastDelta
-        local what=math.abs(t)<=250 and "a tiempo" or t<0 and "adelantado" or "retrasado"
-        feedback:SetText("Último lanzamiento   "..delta(t).."   ·   "..what)
-    else feedback:SetText(run.data.hits>0 and "Primera habilidad sincronizada." or "Lanza la primera habilidad.") end
+        local what=math.abs(t)<=250 and "A tiempo" or t<0 and "Adelantado" or "Retrasado"
+        feedback:SetText(what.."   "..delta(t))
+    elseif run.data.hits>0 then
+        feedback:SetText(LR.feedbackColor("anchor","Acierto   ·   Reloj sincronizado"))
+    else feedback:SetText("Lanza la primera habilidad.") end
+end
+local function place(obj,x,y,width)
+    obj:ClearAllPoints()
+    obj:SetPoint("TOPLEFT",x,-y)
+    obj:SetWidth(width)
+end
+local layoutID
+local function layout()
+    local editing=view=="design"
+    local id=table.concat({view,options.size,options.count,tostring(options.vertical),options.opacity},"/")
+    if id==layoutID then return end
+    layoutID=id
+    local compact=view=="live" or editing
+    local w,h=650,436
+    if compact then
+        local y
+        w,y=display:layout(options)
+        h=y+(editing and 166 or 96)
+        place(timing,16,y+14,w-32)
+        place(feedback,16,y+35,w-32)
+        local cell=(w-20)/4
+        for i,b in ipairs(liveButtons) do
+            place(b,10+(i-1)*cell,y+60,cell-4)
+        end
+        local half=(w-20)/2
+        for i,b in ipairs(settingsButtons) do
+            if i<=4 then place(b,10+(i-1)*cell,y+60,cell-4)
+            else place(b,10+((i-5)%2)*half,y+(i<=6 and 91 or 122),half-4) end
+        end
+    end
+    f:SetSize(w,h)
+    f:SetAlpha(view=="live" and LR.displayAlpha(options) or 1)
+    live:SetAlpha(editing and LR.displayAlpha(options) or 1)
+    restorePosition()
 end
 local function render()
     if not f:IsShown() then return end
     local active=view=="live"
+    local editing=view=="design"
     if view~="setup" or InCombatLockdown() then edit:ClearFocus() nameBox:ClearFocus() end
-    f:SetSize(active and 465 or 650,active and 227 or 436)
+    layout()
     setup:SetShown(view=="setup")
-    live:SetShown(active)
+    live:SetShown(active or editing)
+    editor:SetShown(editing)
     report:SetShown(view=="report")
-    if active then
+    for _,b in ipairs(liveButtons) do b:SetShown(active) end
+    if editing then
+        title:SetText("Diseño y avisos   /   Vista previa")
+        showCards(liveCards)
+        display.bar:Show()
+        display.bar:SetValue(.6)
+        timing:SetText(current and "Arrastra la ventana para guardar la posición." or "Importa una rotación para previsualizar sus iconos.")
+        feedback:SetText("|cff76e5acA tiempo|r   ·   |cffffdb59Adelantado|r   ·   |cffffab75Retrasado|r   ·   |cffff7979Error|r")
+        for i,t in ipairs(LR.optionText(options)) do settingsButtons[i]:SetText(t) end
+    elseif active then
         title:SetText(modes[run.mode].."   ·   "..pos.." / "..#events.."   ·   "..run.data.hits.." aciertos")
         showCards(liveCards)
         clockText()
@@ -219,11 +310,15 @@ local function render()
 end
 local function rebuild()
     events={}
+    activeIDs,excludedIDs={},{}
     if current then
         local filter=profile.filter
         for _,e in ipairs(current.events) do
             if e.group=="R" or filter==4 or (e.group=="U" and filter==2) or (e.group=="I" and filter==3) then
                 events[#events+1]=e
+                activeIDs[e.spellID]=true
+            else
+                excludedIDs[e.spellID]=true
             end
         end
     end
@@ -250,6 +345,8 @@ local function init()
     if db then return end
     LogRotationDB=LogRotationDB or {list={},selected=1,auto=true,lead=5}
     db=LogRotationDB
+    options=LR.displayOptions(db.display)
+    db.display=options
     if #db.list==0 and LogRotationCode then
         local old=LR.decode(LogRotationCode)
         if old then
@@ -303,6 +400,7 @@ local function finish(message,summaryView)
     end
     finished=run.done or false
     run,autoRun,pending=nil,false,nil
+    sent={}
     view="setup"
     status:SetText(message)
     if summaryView and d.last then showReport() else render() end
@@ -321,10 +419,12 @@ local function tick(_,elapsed)
     ticker=ticker+elapsed
     if ticker<.05 then return end
     ticker=0
-    if run:tick(now()) then updatePosition() else clockText() end
+    if run:tick(now()) then notice=nil updatePosition() else clockText() end
 end
 local function start(kind,where)
     if #events==0 then
+        view="setup"
+        render()
         status:SetText(current and "El filtro no deja pasos. Prueba con Todo." or "Importa un código LR1 antes del test.")
         return
     end
@@ -374,8 +474,19 @@ local function onCast(unit,guid,id,recorded)
         end
         return
     end
-    local matched=run:cast(recorded or now(),id,guid)
-    if matched then notice=nil end
+    if not id then return end
+    local fromPlayer=guid and sent[guid]==id
+    if guid then sent[guid]=nil end
+    local matched,expected=run:cast(recorded or now(),id,guid)
+    if matched then
+        notice=nil
+        LR.playCue(options,false)
+    elseif expected and (activeIDs[id] or (fromPlayer and not excludedIDs[id])) then
+        -- Ignorar efectos automáticos ajenos a la rotación y acciones filtradas.
+        notice=LR.feedbackColor("wrong","Error   ·   Se esperaba "..spellName(expected))
+        LR.playCue(options,true)
+        clockText()
+    elseif run.pos~=pos then notice=nil end
     if matched or run.done or run.pos~=pos then updatePosition() end
 end
 local function changeProfile(step)
@@ -429,12 +540,28 @@ button(setup,125,325,70,"Inicio",function() move(1) end)
 button(setup,201,325,100,"Anterior",function() move(pos-1) end)
 button(setup,307,325,100,"Siguiente",skip)
 button(setup,413,325,220,"Comparar intentos",showReport)
-button(setup,16,363,300,"Iniciar test",function() start("test",finished and 1 or pos) end)
-button(setup,324,363,309,"Cuenta atrás",function() start("pre") end)
-button(live,12,192,95,"Saltar",skip)
-button(live,112,192,102,"Reiniciar",function() start("test") end)
-button(live,219,192,120,"Terminar",function() finish("Intento terminado.",true) end)
-button(live,344,192,109,"Opciones",function() finish("Test detenido.",false) end)
+button(setup,16,363,196,"Iniciar test",function() start("test",finished and 1 or pos) end)
+button(setup,220,363,197,"Cuenta atrás",function() start("pre") end)
+button(setup,425,363,208,"Diseño y avisos",function() view="design" render() end)
+for i,key in ipairs(settingsKeys) do
+    local field=key
+    settingsButtons[i]=button(editor,0,0,100,"",function()
+        if type(options[field])=="boolean" then options[field]=not options[field]
+        else options[field]=options[field]%5+1 end
+        render()
+    end)
+end
+settingsButtons[7]=button(editor,0,0,100,"Restaurar diseño",function()
+    options=LR.displayOptions({success=options.success,error=options.error})
+    db.display=options
+    center()
+    render()
+end)
+settingsButtons[8]=button(editor,0,0,100,"Volver a rotaciones",function() view="setup" render() end)
+liveButtons[1]=button(live,12,192,95,"Saltar",skip)
+liveButtons[2]=button(live,112,192,102,"Reiniciar",function() start("test") end)
+liveButtons[3]=button(live,219,192,120,"Terminar",function() finish("Intento terminado.",true) end)
+liveButtons[4]=button(live,344,192,109,"Opciones",function() finish("Test detenido.",false) end)
 button(report,105,373,63,"<",function() page=page-1 drawReport() end)
 button(report,173,373,63,">",function() page=page+1 drawReport() end)
 button(report,243,373,174,"Rotaciones",function() view="setup" render() end)
@@ -460,6 +587,9 @@ for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISA
     f:RegisterEvent(event)
 end
 f:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED","player")
+f:RegisterUnitEvent("UNIT_SPELLCAST_SENT","player")
+f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+f:RegisterEvent("UI_SCALE_CHANGED")
 local function specMatches()
     local spec=C_SpecializationInfo
     local index=spec.GetSpecialization()
@@ -469,6 +599,16 @@ local function specMatches()
 end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
+    if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then
+        if options then restorePosition() end
+        return
+    end
+    if event=="UNIT_SPELLCAST_SENT" then
+        local unit,_,guid,id=...
+        if run and not (issecretvalue and (issecretvalue(unit) or issecretvalue(guid) or issecretvalue(id)))
+            and unit=="player" and guid and id then sent[guid]=id end
+        return
+    end
     if event=="UNIT_SPELLCAST_SUCCEEDED" then
         local unit,guid,id=...
         onCast(unit,guid,id)
@@ -504,6 +644,14 @@ SlashCmdList.LOGROTATION=function(msg)
     elseif cmd=="next" then if f:IsShown() then skip() end
     elseif cmd=="reset" then f:Show() if run then start("test") else view="setup" move(1) end
     elseif cmd=="stats" then f:Show() if run then finish("Test detenido.",false) end showReport()
+    elseif cmd=="center" then
+        center()
+        f:Show()
+    elseif cmd=="design" then
+        if run then print("LogRotation: termina el intento para cambiar el diseño.") return end
+        view="design"
+        f:Show()
+        render()
     elseif cmd=="auto" then
         db.auto=not db.auto
         pending=nil

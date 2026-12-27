@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.3.0 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
+**Referencia funcional** · LogRotation 0.4.0 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
 
 ## Propósito y alcance
 
@@ -50,9 +50,9 @@ El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negat
 
 ### Interfaz de práctica y personalización
 
-**Parcial · 0.3.0 → 0.4.0.** El panel móvil presenta la habilidad actual con un icono mayor y las dos siguientes. Muestra nombre, atajo disponible, tiempo de referencia y tipo de objetivo. En combate se utiliza la vista compacta de práctica.
+**Implementado · 0.4.0.** Por defecto, el panel móvil presenta la habilidad actual con un icono mayor y las dos siguientes. Muestra nombre, atajo disponible, tiempo de referencia y tipo de objetivo. En combate se utiliza la vista compacta de práctica.
 
-**Ampliación.** Ajustar el tamaño de los iconos, transparencia, orientación horizontal o vertical y cantidad de habilidades visibles. Guardar la posición y permitir restaurar el diseño inicial.
+**Diseño y avisos** ofrece cinco tamaños de icono principal (36, 48, 60, 72 y 84 px), cinco niveles de opacidad (40, 55, 70, 85 y 100 %), orientación horizontal o vertical y entre una y cinco habilidades. La vista previa se actualiza al cambiar cada ajuste. La posición se guarda por personaje, relativa a la pantalla. `/logrot center` la centra. Restaurar el diseño conserva los sonidos y las rotaciones.
 
 **Aceptación**
 
@@ -163,9 +163,11 @@ En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y
 
 ### Indicadores visuales y sonoros
 
-**Parcial · 0.3.0 → 0.4.0.** El panel actual muestra el tiempo restante y marca el desfase con texto y color. Se propone ampliar la información con avisos diferenciados y una barra de progreso.
+**Implementado · 0.4.0.** En híbrido y cronológico, la barra indica el progreso hasta el inicio estimado del siguiente paso pendiente. Se oculta en secuencial y mientras se espera la primera referencia. Los avisos de acierto y error tienen interruptores de sonido independientes, desactivados inicialmente.
 
-| Situación | Aviso propuesto |
+El aviso de error se aplica a hechizos fuera de orden que están en la secuencia activa o se han podido asociar a un lanzamiento del jugador. Las acciones filtradas y los eventos duplicados con el mismo identificador se ignoran. Un valor oculto por el juego no se considera un error de ejecución. El registro de errores en el historial pertenece a [RF-09](#rf-09).
+
+| Situación | Aviso en la práctica |
 |---|---|
 | Hechizo correcto a tiempo | Verde y texto «A tiempo». |
 | Habilidad incorrecta | Rojo e identificación de la habilidad esperada. |

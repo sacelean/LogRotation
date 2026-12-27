@@ -86,9 +86,10 @@ function P:cast(now,id,guid)
                     return true
                 end
             end
+            if not self.data.rows[self.pos] then return false,e.spellID end
             return
         end
-    elseif e.spellID~=id then return end
+    elseif e.spellID~=id then return false,e.spellID end
     if not self.zero then
         self.zero=now-e.time
         self:record("anchor")
@@ -114,4 +115,23 @@ function LR.compare(a,b)
         end
     end
     if count>0 then return total/count,count end
+end
+
+-- Progreso hacia el inicio estimado del próximo paso aún sin ejecutar.
+-- Una actualización de la interfaz no debe reiniciar el intervalo.
+function P:progress(now)
+    if self.mode=="step" or self.done or not self.zero then return end
+    local i=self.pos
+    while self.data.rows[i] do i=i+1 end
+    local e=self.steps[i]
+    if not e then return end
+    local time=self:elapsed(now)
+    if self.cueIndex~=i then
+        self.cueIndex=i
+        self.cueFrom=time
+    end
+    if time>=e.start then return 1,i end
+    local span=e.start-self.cueFrom
+    if span<=0 then return 0,i end
+    return math.max(0,math.min(1,(time-self.cueFrom)/span)),i
 end

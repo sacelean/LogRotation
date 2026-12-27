@@ -2,7 +2,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate.
 
-**Versión 0.3.0** · [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
+**Versión 0.4.0** · [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
 ## Primera práctica
 
@@ -13,11 +13,21 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 
 Si prefieres iniciar cada intento manualmente, desactiva **Auto**. Con el inicio automático activo, la rotación seleccionada arranca al entrar en combate si coincide con tu especialización.
 
+## Diseño y avisos
+
+Abre **Diseño y avisos** o escribe `/logrot design` fuera de un intento. Pulsa cada ajuste para recorrer las opciones y ver el resultado. Puedes mostrar de uno a cinco iconos, cambiar su tamaño, alternar entre horizontal y vertical y ajustar la opacidad. Arrastra la ventana para guardar la posición por personaje. **Restaurar diseño** conserva tus preferencias de sonido.
+
+En los modos híbrido y cronológico, la barra se llena hasta el inicio estimado de la próxima habilidad pendiente. En secuencial se oculta. El aviso de tiempo evalúa el final del lanzamiento. Verde indica un acierto dentro del margen de ±0,25 s, amarillo indica adelanto y naranja indica retraso. Ante una habilidad incorrecta, el aviso rojo muestra cuál se esperaba.
+
+Los sonidos de acierto y error se activan por separado y empiezan desactivados. Usan el canal de efectos de WoW. Un lanzamiento correcto fuera del margen mantiene el sonido de acierto y muestra la desviación en pantalla.
+
 ## Comandos
 
 | Comando | Acción |
 |---|---|
 | `/logrot` o `/logrotation` | Abre o cierra la ventana. Cerrar detiene el intento activo. |
+| `/logrot design` | Abre la vista previa de diseño y los ajustes de sonido. |
+| `/logrot center` | Centra la ventana y guarda esa posición. |
 | `/logrot test` | Empieza desde el primer paso con el modo seleccionado. |
 | `/logrot pre` | Inicia la cuenta atrás de prepull. |
 | `/logrot next` | Salta el paso actual o avanza en la vista previa. |

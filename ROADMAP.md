@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La referencia actual es **0.3.0**. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La referencia actual es **0.4.0**. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -36,8 +36,7 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
-| Personalización | Ventana móvil y tres iconos | Ajustes de aspecto y posición persistente | 0.4.0 |
-| Comparación | Aciertos y desfases por paso | Habilidad ejecutada frente a la esperada cuando hay un error | 0.5.0 |
+| Comparación | Aviso inmediato de error y desfases por paso | Historial de habilidad ejecutada frente a la esperada | 0.5.0 |
 | Estadísticas | Resumen y referencia anterior | Historial consultable, puntuación y evolución | 0.5.0 |
 | Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.0 |
 | Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.0 |
@@ -45,14 +44,16 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 | Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
 | Perfiles | Selección manual y comprobación de especialización | Selección automática por especialización y encuentro | 0.9.0 |
 
-## Trabajo pendiente por versión
+## Seguimiento por versión
 
 ### 0.4.0 · Interfaz y avisos
 
-- [ ] [Personalizar](REQUISITOS.md#rf-03) tamaño, transparencia, orientación y número de iconos. Guardar la posición.
-- [ ] [Indicar](REQUISITOS.md#rf-10) acierto, habilidad incorrecta, adelanto y retraso mediante texto y color.
-- [ ] Mostrar una barra de progreso hasta el siguiente lanzamiento.
-- [ ] Permitir sonidos opcionales e independientes de acierto y error.
+- [x] [Personalizar](REQUISITOS.md#rf-03) tamaño, transparencia, orientación y número de iconos. Guardar la posición.
+- [x] [Indicar](REQUISITOS.md#rf-10) acierto, habilidad incorrecta, adelanto y retraso mediante texto y color.
+- [x] Mostrar una barra de progreso hasta el siguiente lanzamiento.
+- [x] Permitir sonidos opcionales e independientes de acierto y error.
+
+**Validación pendiente en WoW** · Comprobar la legibilidad a distintas escalas de interfaz, el arrastre tras recargar, el volumen de los avisos y la detección de habilidades incorrectas en el muñeco.
 
 ### 0.5.0 · Evaluación e historial
 

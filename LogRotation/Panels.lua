@@ -120,29 +120,24 @@ function UI.training(p,actions,groups)
     local spec=label(ready,26,22,475,"GameFontHighlightSmall")
     local name=label(ready,26,44,480,"GameFontNormalLarge")
     button(ready,520,38,108,"Cambiar",actions.library,"link")
-    fill(ready,24,80,602,130,.1,.09,.16)
+    fill(ready,24,71,602,148,.1,.09,.16)
     local cards={}
     for i=1,5 do
-        local slot=CreateFrame("Frame",nil,ready)
-        local icon=slot:CreateTexture(nil,"ARTWORK")
-        icon:SetPoint("TOP")
+        local c=LR.newCard(ready,label,i,true)
         local size=i==1 and 54 or 42
-        icon:SetSize(size,size)
-        icon:SetTexCoord(.07,.93,.07,.93)
-        if i==1 then
-            local edge=slot:CreateTexture(nil,"BACKGROUND")
-            edge:SetPoint("CENTER",icon,"CENTER")
-            edge:SetSize(size+4,size+4)
-            edge:SetColorTexture(.74,.59,1,1)
+        c.slot:SetSize(114,136)
+        c.target:SetWidth(114)
+        c.icon:SetPoint("TOP",0,-25)
+        c.icon:SetSize(size,size)
+        for _,text in ipairs({c.key,c.name,c.detail}) do
+            text:ClearAllPoints()
+            text:SetWidth(114)
+            text:SetJustifyH("CENTER")
         end
-        local key=label(slot,0,60,114,"GameFontNormal")
-        local spell=label(slot,0,79,114,"GameFontHighlightSmall")
-        key:SetJustifyH("CENTER")
-        spell:SetJustifyH("CENTER")
-        local detail=label(slot,0,96,114,"GameFontHighlightSmall")
-        detail:SetJustifyH("CENTER")
-        slot:SetSize(114,112)
-        cards[i]={slot=slot,icon=icon,key=key,name=spell,detail=detail}
+        c.key:SetPoint("TOP",0,-85)
+        c.name:SetPoint("TOP",0,-104)
+        c.detail:SetPoint("TOP",0,-121)
+        cards[i]=c
     end
     self.cards=cards
     label(ready,26,231,220,"GameFontNormal"):SetText("Modo de práctica")
@@ -192,7 +187,7 @@ function UI.training(p,actions,groups)
         local n=math.max(0,math.min(s.count,s.total-s.pos+1))
         for i,c in ipairs(cards) do
             c.slot:ClearAllPoints()
-            c.slot:SetPoint("TOPLEFT",325+(i-1-n/2)*118+2,-91)
+            c.slot:SetPoint("TOPLEFT",325+(i-1-n/2)*118+2,-78)
         end
         return s.expanded and 482 or 398
     end

@@ -77,9 +77,10 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [x] Rotaciones paginadas, importación independiente, renombrado y borrado con confirmación.
 - [x] Ajustes con deslizadores, casillas y vista previa. Acceso directo desde el minimapa.
 - [x] Recuperar el botón del minimapa con `/logrot minimap` aunque no se haya creado al iniciar.
+- [x] Distinguir JEFE en dorado y ADD en azul con etiquetas y bordes por habilidad en las vistas previas y durante la práctica.
 - [x] Controles de combate reducidos, resumen al terminar, tiempos y errores por separado e historial por fecha.
 
-**Validación pendiente en WoW** · Probar el cambio de vista al entrar en combate, los menús, el teclado y el arrastre a distintas escalas. Comprobar la persistencia y la recuperación del icono del minimapa tras actualizar y recargar la interfaz.
+**Validación pendiente en WoW** · Probar el cambio de vista al entrar en combate, los menús, el teclado y el arrastre a distintas escalas. Revisar la lectura de JEFE y ADD al cambiar de objetivo. Comprobar la persistencia y la recuperación del icono del minimapa tras actualizar y recargar la interfaz.
 
 ### 0.5.2 · Preparación del jugador
 

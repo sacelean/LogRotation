@@ -8,6 +8,7 @@
 - Rotaciones separa la importación del listado y permite renombrar y confirmar el borrado desde cada fila.
 - Ajustes incluye deslizadores, casillas y vista previa. El minimapa permite abrir cada sección.
 - `/logrot minimap` vuelve a crear el botón si faltaba, recupera su visibilidad y avisa si hay problemas con el minimapa o la textura.
+- JEFE en dorado y ADD en azul aparecen en letras grandes, con el borde del icono a juego. El paso actual tiene un borde más grueso. El tiempo se muestra por separado.
 - Durante la práctica, el menú **...** reúne reinicio y salida. Al terminar aparece el resumen con acceso al detalle de tiempos, errores y repetición. Historial permite volver a intentos anteriores.
 - El TOC carga `Panels.lua` y declara 0.5.1. Se conservan las variables guardadas y el cálculo de las notas.
 - Pruebas locales con `texlua` y simulación de la interfaz. Pendiente de validación dentro de WoW Retail.

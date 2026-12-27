@@ -35,22 +35,50 @@ local function place(obj,x,y,width)
     if width then obj:SetWidth(width) end
 end
 
--- El editor y el intento comparten las mismas tarjetas y medidas.
+-- El objetivo procede del paso LR1, incluso si se repite el mismo hechizo.
+local targets={
+    B={"JEFE",1,.8,.29},
+    A={"ADD",.35,.76,1},
+    F={"Aliado"},S={"Propio"},X={""},
+}
+
+-- Entrenar, Ajustes y el intento comparten las señales de cada habilidad.
+function LR.newCard(parent,label,index,compact)
+    local slot=CreateFrame("Frame",nil,parent)
+    local icon=slot:CreateTexture(nil,"ARTWORK")
+    icon:SetTexCoord(.07,.93,.07,.93)
+    local edge=slot:CreateTexture(nil,"BACKGROUND")
+    local thickness=index==1 and 3 or 2
+    edge:SetPoint("TOPLEFT",icon,"TOPLEFT",-thickness,thickness)
+    edge:SetPoint("BOTTOMRIGHT",icon,"BOTTOMRIGHT",thickness,-thickness)
+    local target=label(slot,0,0,100,"GameFontNormalLarge")
+    target:SetJustifyH("CENTER")
+    return {slot=slot,icon=icon,edge=edge,target=target,current=index==1,
+        key=label(slot,0,0,100,compact and "GameFontNormal" or "GameFontNormalLarge"),
+        name=label(slot,0,0,100,compact and "GameFontHighlightSmall" or "GameFontHighlight"),
+        detail=label(slot,0,0,100,"GameFontHighlightSmall")}
+end
+
+function LR.setCardTarget(card,kind)
+    local style=targets[kind] or targets.X
+    if card.style==style then return end
+    card.style=style
+    card.target:SetText(style[1])
+    if style[2] then
+        card.target:SetTextColor(style[2],style[3],style[4])
+        card.edge:SetColorTexture(style[2],style[3],style[4],1)
+        card.edge:Show()
+    else
+        card.target:SetTextColor(.85,.84,.93)
+        card.edge:SetColorTexture(.74,.59,1,.95)
+        card.edge:SetShown(card.current)
+    end
+end
+
 function LR.newDisplay(parent,label)
     local display={cards={}}
     for i=1,5 do
-        local slot=CreateFrame("Frame",nil,parent)
-        local icon=slot:CreateTexture(nil,"ARTWORK")
-        icon:SetTexCoord(.07,.93,.07,.93)
-        local edge=slot:CreateTexture(nil,"BACKGROUND")
-        edge:SetPoint("TOPLEFT",icon,"TOPLEFT",-2,2)
-        edge:SetPoint("BOTTOMRIGHT",icon,"BOTTOMRIGHT",2,-2)
-        edge:SetColorTexture(.74,.59,1,.95)
-        local card={slot=slot,icon=icon,edge=edge,
-            key=label(slot,0,0,100,"GameFontNormalLarge"),
-            name=label(slot,0,0,100,"GameFontHighlight"),
-            detail=label(slot,0,0,100,"GameFontHighlightSmall")}
-        display.cards[i]=card
+        display.cards[i]=LR.newCard(parent,label,i)
     end
     local bar=CreateFrame("StatusBar",nil,parent)
     bar:SetStatusBarTexture("Interface/Buttons/WHITE8X8")
@@ -67,35 +95,39 @@ function LR.newDisplay(parent,label)
         local width=math.max(500,vertical and 500 or 30+n*math.max(132,size+62))
         local cell=(width-30)/n
         local y=43
+        local targetHeight=25
+        local rowHeight=size+70+targetHeight
         for i,c in ipairs(self.cards) do
             c.slot:SetShown(i<=n)
             if i<=n then
                 local side=i==1 and size or math.floor(size*.76)
                 local x=vertical and 16 or 16+(i-1)*cell
-                local h=vertical and math.max(45,side)+8 or size+70
+                local h=vertical and math.max(45,side)+8 or rowHeight
                 c.slot:SetSize(vertical and width-32 or cell,h)
                 place(c.slot,x,y)
                 c.icon:SetSize(side,side)
-                c.edge:SetShown(i==1)
                 if vertical then
                     place(c.icon,0,0)
-                    place(c.name,size+12,3,width-size-160)
-                    place(c.detail,size+12,23,width-size-160)
+                    place(c.target,size+8,math.floor((math.max(45,side)-18)/2),76)
+                    place(c.name,size+92,3,width-size-240)
+                    place(c.detail,size+92,23,width-size-240)
                     place(c.key,width-140,7,105)
                     y=y+h
                 else
                     local pad=math.floor((cell-side)/2)
-                    place(c.icon,pad,math.floor((size-side)/2))
-                    place(c.key,0,size+5,cell-4)
-                    place(c.name,0,size+28,cell-4)
-                    place(c.detail,0,size+45,cell-4)
+                    place(c.target,0,0,cell-4)
+                    place(c.icon,pad,targetHeight+math.floor((size-side)/2))
+                    local bottom=targetHeight+size
+                    place(c.key,0,bottom+6,cell-4)
+                    place(c.name,0,bottom+28,cell-4)
+                    place(c.detail,0,bottom+45,cell-4)
                 end
                 for _,l in ipairs({c.name,c.detail,c.key}) do
                     l:SetJustifyH(vertical and "LEFT" or "CENTER")
                 end
             end
         end
-        if not vertical then y=y+size+70 end
+        if not vertical then y=y+rowHeight end
         place(bar,16,y,width-32)
         return width,y
     end

@@ -43,7 +43,6 @@ local pos,view=1,"setup"
 local autoRun,pending,finished,notice=false,nil,false,nil
 local modes={hybrid="Híbrido",step="Secuencial",chrono="Cronológico"}
 local groups={"Rotación principal","Con utilidades","Con objetos","Todo"}
-local targets={B="Jefe",A="Add",F="Aliado",S="Propio",X=""}
 local timeSource=GetTimePreciseSec or GetTime
 local function now() return math.floor(timeSource()*1000+.5) end
 local function savePosition()
@@ -94,7 +93,8 @@ local function showCards(list,first)
         c.icon:SetTexture(e and (spell and spell.iconID or 134400) or nil)
         c.key:SetText(e and keys[e.spellID] or "")
         c.name:SetText(e and (spell and spell.name or ("ID "..e.spellID)) or "")
-        if c.detail then c.detail:SetText(e and (stamp(e.start).."  "..targets[e.target]) or "") end
+        c.detail:SetText(e and stamp(e.start) or "")
+        LR.setCardTarget(c,e and e.target)
         if c.slot and view=="design" and #events==0 and i<=options.count then
             c.icon:SetTexture(134400)
             c.name:SetText(i==1 and "Actual" or "Paso "..i)
@@ -133,7 +133,7 @@ local function clockText()
         local untilStart=e.start-elapsed
         local text=untilStart>0 and string.format("En %.2f s",untilStart/1000) or string.format("Ahora   ·   +%.2f s",-untilStart/1000)
         if not index and run.data.rows[pos] then text="Registrado" end
-        timing:SetText(stamp(elapsed).."   ·   "..text.."   ·   Objetivo "..stamp(e.start))
+        timing:SetText(stamp(elapsed).."   ·   "..text.."   ·   Inicio "..stamp(e.start))
     end
     if notice then
         feedback:SetText(notice)

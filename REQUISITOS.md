@@ -56,11 +56,14 @@ Con una rotación seleccionada, Entrenar ofrece una vista previa, un selector de
 
 Por defecto, el panel móvil presenta la habilidad actual con un icono mayor y las dos siguientes. Muestra nombre, atajo disponible, tiempo de referencia y tipo de objetivo. En combate se utiliza la vista compacta de práctica.
 
+En Entrenar, en la vista previa de Ajustes y durante la práctica, cada habilidad muestra el objetivo del paso LR1 separado del tiempo. **JEFE** (B) usa una etiqueta grande y un borde dorados. **ADD** (A) usa los mismos elementos en azul. El paso actual conserva el icono más grande y tiene el borde más grueso. Aliado (F) y Propio (S) se muestran en tono neutro. Un paso sin objetivo conocido (X) deja la etiqueta vacía. La indicación es informativa y no interviene en la puntuación.
+
 **Ajustes** utiliza deslizadores y casillas con vista previa. Ofrece cinco tamaños de icono principal (36, 48, 60, 72 y 84 px), cinco niveles de opacidad (40, 55, 70, 85 y 100 %), orientación horizontal o vertical y entre una y cinco habilidades. La vista previa se actualiza al cambiar cada ajuste. La posición se guarda por personaje, relativa a la pantalla. `/logrot center` la centra. Restaurar el diseño conserva los sonidos y las rotaciones.
 
 **Aceptación**
 
 - [ ] La habilidad actual destaca, los atajos son legibles y al final de la secuencia se vacían los espacios sobrantes.
+- [ ] Alternar JEFE y ADD con el mismo hechizo. Comprobar en WoW la legibilidad de etiquetas, bordes y atajos en ambas orientaciones, con uno y cinco iconos y con los tamaños mínimo y máximo.
 - [ ] Los cambios de aspecto se ven en la vista previa y persisten tras recargar la interfaz.
 - [ ] El jugador puede recuperar el panel si cambia la resolución o la escala de la interfaz.
 

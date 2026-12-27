@@ -15,6 +15,8 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 3. En **Entrenar**, revisa las habilidades y elige el modo. Para practicar en el muñeco, prueba **Híbrido**. La secuencia espera a que aciertes y mide tu desfase desde el primer acierto.
 4. Pulsa **Empezar práctica**. Durante el intento puedes **Saltar** o **Terminar**. El menú **...** permite reiniciar o salir del entrenamiento.
 
+**JEFE** aparece en dorado y **ADD** en azul, con el borde del icono a juego. El icono más grande y con el borde más grueso corresponde al paso actual. La etiqueta indica el objetivo de la rotación importada. Si el registro no lo especifica, queda en blanco.
+
 **Opciones de práctica** despliega los filtros, el paso inicial y la cuenta atrás opcional de 3, 5 o 10 segundos. Por defecto, la práctica manual comienza al pulsar el botón. El inicio automático al entrar en combate se configura en **Ajustes** y requiere que coincida tu especialización.
 
 ## Gestionar rotaciones

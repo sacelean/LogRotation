@@ -425,3 +425,68 @@ login("Minimap.lua")
 resetMap("Minimap.lua")
 print=previousPrint
 print("OK: recuperación con /logrot minimap, visibilidad e instalación incompleta")
+
+-- Un mismo hechizo cambia de objetivo. La tarjeta debe seguir el paso del LR1.
+Minimap,LogRotationCode,LogRotationDB=nil,nil,nil
+local addon=login()
+local cards={}
+local newCard=addon.newCard
+function addon.newCard(parent,label,index,compact)
+    local card=newCard(parent,label,index,compact)
+    cards[index]=card
+    return card
+end
+function methods:SetTextColor(r,g,b) self.rgb={r,g,b} end
+methods.SetColorTexture=methods.SetTextColor
+local function checkTarget(index,text,time)
+    local card=cards[index]
+    assert(card.slot:IsVisible() and card.target:GetText()==text)
+    assert(card.detail:GetText()==time)
+    local rgb=card.target.rgb
+    if text=="JEFE" or text=="ADD" then
+        assert(card.edge:IsVisible())
+        for i=1,3 do assert(card.edge.rgb[i]==rgb[i]) end
+        if text=="JEFE" then assert(rgb[1]>rgb[2] and rgb[2]>rgb[3])
+        else assert(rgb[3]>rgb[2] and rgb[2]>rgb[1]) end
+    else
+        assert(card.edge:IsVisible()==(index==1))
+        if index==1 then assert(card.edge.rgb[1]==.74 and card.edge.rgb[3]==1) end
+    end
+end
+SlashCmdList.LOGROTATION("")
+click("Importar rotación")
+inputs[2]:SetText("LR1:256:0123456789abcdef:3:1:5:0,101,0,B,R;1000,101,0,A,R;2000,101,0,X,R;3000,101,0,F,R;4000,101,0,S,R")
+click("Importar")
+checkTarget(1,"JEFE","0:00.00")
+checkTarget(2,"ADD","0:01.00")
+click("Ajustes")
+sliders,checks=controls("Slider"),controls("CheckButton")
+local existing=#widgets
+for _,vertical in ipairs({false,true}) do
+    checks[1]:SetChecked(vertical)
+    checks[1].scripts.OnClick(checks[1],"LeftButton")
+    for size=1,5 do
+        sliders[1]:SetValue(size)
+        for n=1,5 do
+            sliders[3]:SetValue(n)
+            checkTarget(1,"JEFE","0:00.00")
+            if n>1 then checkTarget(2,"ADD","0:01.00") end
+            if n<5 then assert(not cards[n+1].slot:IsVisible()) end
+        end
+    end
+end
+assert(#widgets==existing)
+click("Entrenar")
+click("Empezar práctica")
+checkTarget(1,"JEFE","0:00.00")
+checkTarget(2,"ADD","0:01.00")
+cast(200,101,"jefe")
+checkTarget(1,"ADD","0:01.00")
+checkTarget(2,"","0:02.00")
+assert(not cards[5].slot:IsVisible())
+cast(201,101,"add")
+checkTarget(1,"","0:02.00")
+checkTarget(2,"Aliado","0:03.00")
+checkTarget(3,"Propio","0:04.00")
+assert(not visible("JEFE") and not visible("ADD"))
+print("OK: objetivos por paso, bordes y reutilización en ambas orientaciones")

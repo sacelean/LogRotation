@@ -58,12 +58,15 @@ Por defecto, el panel móvil presenta la habilidad actual con un icono mayor y l
 
 En Entrenar, en la vista previa de Ajustes y durante la práctica, cada habilidad muestra el objetivo del paso LR1 separado del tiempo. **JEFE** (B) usa una etiqueta grande y un borde dorados. **ADD** (A) usa los mismos elementos en azul. El paso actual conserva el icono más grande y tiene el borde más grueso. Aliado (F) y Propio (S) se muestran en tono neutro. Un paso sin objetivo conocido (X) deja la etiqueta vacía. La indicación es informativa y no interviene en la puntuación.
 
+Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la secuencia filtrada se marcan con una línea del color del nuevo objetivo. La línea separa columnas o filas según la orientación. Al llegar al paso durante la práctica se muestra **CAMBIA AL ADD** o **CAMBIA AL JEFE**, incluso con un solo icono. El aviso desaparece al registrar el paso o avanzar. Se excluyen el primer paso del intento y las transiciones con Aliado, Propio o un objetivo desconocido. LR1 no distingue dos adds individuales.
+
 **Ajustes** utiliza deslizadores y casillas con vista previa. Ofrece cinco tamaños de icono principal (36, 48, 60, 72 y 84 px), cinco niveles de opacidad (40, 55, 70, 85 y 100 %), orientación horizontal o vertical y entre una y cinco habilidades. La vista previa se actualiza al cambiar cada ajuste. La posición se guarda por personaje, relativa a la pantalla. `/logrot center` la centra. Restaurar el diseño conserva los sonidos y las rotaciones.
 
 **Aceptación**
 
 - [ ] La habilidad actual destaca, los atajos son legibles y al final de la secuencia se vacían los espacios sobrantes.
 - [ ] Alternar JEFE y ADD con el mismo hechizo. Comprobar en WoW la legibilidad de etiquetas, bordes y atajos en ambas orientaciones, con uno y cinco iconos y con los tamaños mínimo y máximo.
+- [ ] Verificar en WoW ambos sentidos del cambio, el aviso con un único icono y su ausencia al empezar en un paso intermedio o intercalar una habilidad propia.
 - [ ] Los cambios de aspecto se ven en la vista previa y persisten tras recargar la interfaz.
 - [ ] El jugador puede recuperar el panel si cambia la resolución o la escala de la interfaz.
 

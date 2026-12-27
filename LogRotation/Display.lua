@@ -53,18 +53,32 @@ function LR.newCard(parent,label,index,compact)
     edge:SetPoint("BOTTOMRIGHT",icon,"BOTTOMRIGHT",thickness,-thickness)
     local target=label(slot,0,0,100,"GameFontNormalLarge")
     target:SetJustifyH("CENTER")
-    return {slot=slot,icon=icon,edge=edge,target=target,current=index==1,
+    local divider
+    if index>1 then
+        divider=slot:CreateTexture(nil,"ARTWORK")
+        divider:Hide()
+    end
+    return {slot=slot,icon=icon,edge=edge,target=target,current=index==1,divider=divider,
         key=label(slot,0,0,100,compact and "GameFontNormal" or "GameFontNormalLarge"),
         name=label(slot,0,0,100,compact and "GameFontHighlightSmall" or "GameFontHighlight"),
         detail=label(slot,0,0,100,"GameFontHighlightSmall")}
 end
 
-function LR.setCardTarget(card,kind)
+function LR.setCardTarget(card,kind,previous)
     local style=targets[kind] or targets.X
+    local changed=(previous=="B" and kind=="A") or (previous=="A" and kind=="B")
+    -- El paso anterior puede cambiar aunque se repita el objetivo de esta tarjeta.
+    if card.divider then card.divider:SetShown(changed) end
+    if card.notice then card.notice:SetShown(changed) end
     if card.style==style then return end
     card.style=style
     card.target:SetText(style[1])
     if style[2] then
+        if card.divider then card.divider:SetColorTexture(style[2],style[3],style[4],1) end
+        if card.notice then
+            card.notice:SetText(kind=="A" and "CAMBIA AL ADD" or "CAMBIA AL JEFE")
+            card.notice:SetTextColor(style[2],style[3],style[4])
+        end
         card.target:SetTextColor(style[2],style[3],style[4])
         card.edge:SetColorTexture(style[2],style[3],style[4],1)
         card.edge:Show()
@@ -107,6 +121,10 @@ function LR.newDisplay(parent,label)
                 place(c.slot,x,y)
                 c.icon:SetSize(side,side)
                 if vertical then
+                    if c.divider then
+                        place(c.divider,size+8,-5,width-size-44)
+                        c.divider:SetHeight(3)
+                    end
                     place(c.icon,0,0)
                     place(c.target,size+8,math.floor((math.max(45,side)-18)/2),76)
                     place(c.name,size+92,3,width-size-240)
@@ -115,6 +133,10 @@ function LR.newDisplay(parent,label)
                     y=y+h
                 else
                     local pad=math.floor((cell-side)/2)
+                    if c.divider then
+                        place(c.divider,-2,0,3)
+                        c.divider:SetHeight(targetHeight+size)
+                    end
                     place(c.target,0,0,cell-4)
                     place(c.icon,pad,targetHeight+math.floor((size-side)/2))
                     local bottom=targetHeight+size

@@ -127,6 +127,10 @@ function UI.training(p,actions,groups)
         local size=i==1 and 54 or 42
         c.slot:SetSize(114,136)
         c.target:SetWidth(114)
+        if c.divider then
+            c.divider:SetPoint("TOP",c.slot,"TOPLEFT",-2,0)
+            c.divider:SetSize(3,79)
+        end
         c.icon:SetPoint("TOP",0,-25)
         c.icon:SetSize(size,size)
         for _,text in ipairs({c.key,c.name,c.detail}) do

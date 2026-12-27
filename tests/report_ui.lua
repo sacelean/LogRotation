@@ -438,6 +438,15 @@ function addon.newCard(parent,label,index,compact)
 end
 function methods:SetTextColor(r,g,b) self.rgb={r,g,b} end
 methods.SetColorTexture=methods.SetTextColor
+function methods:SetWidth(w) self.width=w end
+function methods:SetHeight(h) self.height=h end
+function methods:SetSize(w,h) self.width,self.height=w,h end
+local function checkDivider(index,vertical)
+    local card=cards[index]
+    local line=card.divider
+    assert(line:IsVisible() and (line.width>line.height)==vertical)
+    for i=1,3 do assert(line.rgb[i]==card.target.rgb[i]) end
+end
 local function checkTarget(index,text,time)
     local card=cards[index]
     assert(card.slot:IsVisible() and card.target:GetText()==text)
@@ -459,6 +468,7 @@ inputs[2]:SetText("LR1:256:0123456789abcdef:3:1:5:0,101,0,B,R;1000,101,0,A,R;200
 click("Importar")
 checkTarget(1,"JEFE","0:00.00")
 checkTarget(2,"ADD","0:01.00")
+checkDivider(2,false)
 click("Ajustes")
 sliders,checks=controls("Slider"),controls("CheckButton")
 local existing=#widgets
@@ -470,7 +480,10 @@ for _,vertical in ipairs({false,true}) do
         for n=1,5 do
             sliders[3]:SetValue(n)
             checkTarget(1,"JEFE","0:00.00")
-            if n>1 then checkTarget(2,"ADD","0:01.00") end
+            if n>1 then
+                checkTarget(2,"ADD","0:01.00")
+                checkDivider(2,vertical)
+            end
             if n<5 then assert(not cards[n+1].slot:IsVisible()) end
         end
     end
@@ -480,13 +493,77 @@ click("Entrenar")
 click("Empezar práctica")
 checkTarget(1,"JEFE","0:00.00")
 checkTarget(2,"ADD","0:01.00")
+checkDivider(2,true)
+assert(not visible("CAMBIA"))
 cast(200,101,"jefe")
 checkTarget(1,"ADD","0:01.00")
 checkTarget(2,"","0:02.00")
+assert(visible("CAMBIA AL ADD") and not cards[2].divider:IsVisible())
 assert(not cards[5].slot:IsVisible())
 cast(201,101,"add")
 checkTarget(1,"","0:02.00")
+assert(not visible("CAMBIA"))
 checkTarget(2,"Aliado","0:03.00")
 checkTarget(3,"Propio","0:04.00")
 assert(not visible("JEFE") and not visible("ADD"))
 print("OK: objetivos por paso, bordes y reutilización en ambas orientaciones")
+
+-- Solo cambios consecutivos del recorrido filtrado. No unir pasos a través de S, F o X.
+click("Terminar")
+click("Rotaciones")
+click("Importar rotación")
+inputs[2]:SetText("LR1:256:0123456789abcdef:4:1:10:0,101,0,B,R;1000,101,0,S,U;2000,101,0,A,R;3000,101,0,A,R;4000,101,0,B,R;5000,101,0,B,R;6000,101,0,F,R;7000,101,0,A,R;8000,101,0,X,R;9000,101,0,B,R")
+click("Importar")
+assert(visible("Empezar práctica"))
+-- Con el filtro principal el paso propio queda fuera y JEFE y ADD son contiguos.
+click("Opciones de práctica")
+choose("Híbrido","Secuencial")
+click("Empezar práctica")
+checkDivider(2,true)
+assert(not cards[3].divider:IsVisible())
+checkDivider(4,true)
+click("Saltar")
+assert(visible("CAMBIA AL ADD"))
+click("Saltar")
+assert(not visible("CAMBIA"))
+checkDivider(2,true)
+click("Saltar")
+assert(visible("CAMBIA AL JEFE") and not cards[2].divider:IsVisible())
+click("Terminar")
+click("Entrenar")
+click("Inicio")
+choose("Rotación principal","Con utilidades")
+click("Ajustes")
+sliders=controls("Slider")
+sliders[3]:SetValue(1)
+click("Entrenar")
+click("Empezar práctica")
+for i=1,10 do
+    assert(not cards[2].slot:IsVisible() and not root.scripts.OnUpdate)
+    if i==5 then assert(visible("CAMBIA AL JEFE"))
+    else assert(not visible("CAMBIA")) end
+    click("Saltar")
+end
+click("Entrenar")
+for i=1,4 do click("Siguiente") end
+click("Empezar práctica")
+checkTarget(1,"JEFE","0:04.00")
+assert(not visible("CAMBIA"))
+print("OK: cambios directos, filtros, avisos con un icono e inicio intermedio")
+
+-- En cronológico el paso puede seguir en pantalla después del acierto.
+click("Saltar")
+click("Terminar")
+click("Entrenar")
+click("Inicio")
+choose("Con utilidades","Rotación principal")
+choose("Secuencial","Cronológico")
+seconds=300
+click("Empezar práctica")
+cast(300,101,"crono-jefe")
+seconds=302
+root.scripts.OnUpdate(root,.1)
+assert(visible("CAMBIA AL ADD"))
+cast(302,101,"crono-add")
+assert(not visible("CAMBIA"))
+print("OK: el aviso cronológico se retira al registrar el paso")

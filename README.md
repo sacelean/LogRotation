@@ -17,6 +17,8 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 
 **JEFE** aparece en dorado y **ADD** en azul, con el borde del icono a juego. El icono más grande y con el borde más grueso corresponde al paso actual. La etiqueta indica el objetivo de la rotación importada. Si el registro no lo especifica, queda en blanco.
 
+Una línea entre dos habilidades consecutivas anticipa un cambio de objetivo. La línea azul indica que vas a pasar al add y la dorada, que vuelves al jefe. Al llegar al paso verás **CAMBIA AL ADD** o **CAMBIA AL JEFE** entre Saltar y Terminar, incluso con un solo icono visible. Solo se comparan los pasos consecutivos del filtro elegido.
+
 **Opciones de práctica** despliega los filtros, el paso inicial y la cuenta atrás opcional de 3, 5 o 10 segundos. Por defecto, la práctica manual comienza al pulsar el botón. El inicio automático al entrar en combate se configura en **Ajustes** y requiere que coincida tu especialización.
 
 ## Gestionar rotaciones

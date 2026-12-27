@@ -83,8 +83,11 @@ local function spellName(id)
     return spell and spell.name or ("ID "..id)
 end
 local function showCards(list,first)
+    first=first or pos
+    local from=run and run.data.first or first
     for i,c in ipairs(list) do
-        local e=events[(first or pos)+i-1]
+        local index=first+i-1
+        local e=events[index]
         if c.slot then
             if i>options.count then e=nil end
             c.slot:SetShown(e~=nil or (view=="design" and #events==0 and i<=options.count))
@@ -94,7 +97,10 @@ local function showCards(list,first)
         c.key:SetText(e and keys[e.spellID] or "")
         c.name:SetText(e and (spell and spell.name or ("ID "..e.spellID)) or "")
         c.detail:SetText(e and stamp(e.start) or "")
-        LR.setCardTarget(c,e and e.target)
+        -- Solo pasos contiguos de la secuencia filtrada, sin retroceder antes del inicio.
+        local previous=index>from and events[index-1]
+        if run and run.data.rows[index] then previous=nil end
+        LR.setCardTarget(c,e and e.target,previous and previous.target)
         if c.slot and view=="design" and #events==0 and i<=options.count then
             c.icon:SetTexture(134400)
             c.name:SetText(i==1 and "Actual" or "Paso "..i)
@@ -161,6 +167,11 @@ local function liveView()
         end
         timing:SetPoint("TOP",display.bar,"BOTTOM",0,-7)
         feedback:SetPoint("TOP",display.bar,"BOTTOM",0,-27)
+        local targetNotice=label(live,0,0,256,"GameFontNormalLarge")
+        targetNotice:ClearAllPoints()
+        targetNotice:SetJustifyH("CENTER")
+        targetNotice:SetPoint("BOTTOM",0,14)
+        display.cards[1].notice=targetNotice
         local jump=button(live,0,0,100,"Saltar",function() skip() end,"link")
         jump:ClearAllPoints()
         jump:SetPoint("BOTTOMLEFT",12,9)

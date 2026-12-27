@@ -19,6 +19,15 @@ function methods:SetScript(event,fn) self.scripts[event]=fn end
 function methods:SetText(text) self.text=tostring(text) end
 function methods:GetText() return self.text end
 function methods:SetEnabled(enabled) self.disabled=not enabled end
+function methods:SetChecked(checked) self.checked=checked end
+function methods:GetChecked() return self.checked end
+function methods:SetValue(value)
+    if self.value==value then return end
+    self.value=value
+    local fn=self.scripts.OnValueChanged
+    if fn then fn(self,value) end
+end
+function methods:GetValue() return self.value end
 function methods:IsShown() return self.shown end
 function methods:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function methods:SetShown(shown)
@@ -46,6 +55,14 @@ C_Spell={GetSpellInfo=function(id)
     return {name="Spell"..id,iconID=id}
 end}
 C_Timer={After=function(_,fn) fn() end}
+local menu
+MenuUtil={CreateContextMenu=function(owner,generate)
+    assert(owner:IsVisible())
+    menu={}
+    local description={CreateTitle=noop,CreateDivider=noop}
+    function description:CreateButton(label,action) menu[label]=action end
+    generate(owner,description)
+end}
 local function event(key,...) root.scripts.OnEvent(root,key,...) end
 local function login()
     local LR={}
@@ -65,10 +82,22 @@ local function click(label)
     end
     error("Botón no visible: "..label)
 end
+local function choose(label,option)
+    menu=nil
+    click(label)
+    assert(menu and menu[option],"Falta la opción "..option)()
+end
 local function visible(text)
     for _,w in ipairs(widgets) do
         if w:IsVisible() and w.text:find(text,1,true) then return true end
     end
+end
+local function controls(kind)
+    local list={}
+    for _,w in ipairs(widgets) do
+        if w.kind==kind and w:IsVisible() then list[#list+1]=w end
+    end
+    return list
 end
 local function cast(t,id,guid)
     seconds=t
@@ -78,17 +107,29 @@ end
 
 login()
 SlashCmdList.LOGROTATION("")
+click("Importar rotación")
+assert(inputs[1]:IsVisible() and inputs[2]:IsVisible())
 inputs[1]:SetText("Prueba")
 inputs[2]:SetText("LR1:256:0123456789abcdef:1:1:4:0,101,0,B,R;500,202,0,S,U;1000,303,0,B,R;2000,404,0,B,R")
 click("Importar")
 local profile=LogRotationDB.list[1]
-assert(profile.name=="Prueba")
+assert(profile.name=="Prueba" and visible("Empezar práctica"))
+click("Rotaciones")
+click("Importar rotación")
 inputs[2]:SetText("LR1:incompleto")
 click("Importar")
 assert(#LogRotationDB.list==1 and LogRotationDB.list[1]==profile)
+click("Entrenar")
+choose("Híbrido","Secuencial")
+assert(profile.mode=="step")
+choose("Secuencial","Cronológico")
+assert(profile.mode=="chrono")
+choose("Cronológico","Híbrido")
+assert(profile.mode=="hybrid")
 
 -- Una utilidad filtrada, un evento ajeno y un GUID repetido no deben sumar errores.
-SlashCmdList.LOGROTATION("test")
+click("Empezar práctica")
+assert(not visible("Empezar práctica") and visible("Terminar"))
 cast(1,101,"a")
 cast(1.5,202,"utilidad")
 event("UNIT_SPELLCAST_SUCCEEDED","party1","otro",404)
@@ -98,15 +139,18 @@ cast(2,303,"b")
 cast(3.5,404,"c")
 local attempts=profile.history.hybrid1.attempts
 local first=attempts[1]
-assert(first.complete and first.hits==3 and first.measured==2)
+assert(first.clock=="first" and first.complete and first.hits==3 and first.measured==2)
 assert(#first.errors==1 and first.errors[1].step==2)
 assert(first.errors[1].actual==505 and first.errors[1].expected==303)
 assert(first.errors[1].at==1750 and first.endedAt==GetServerTime())
 assert(first.metrics.firstTry==2 and first.metrics.score==60)
 assert(not root.scripts.OnUpdate)
-click("Errores")
-assert(visible("Spell505") and visible("Spell303"))
-click("Pasos")
+assert(visible("Nota 60/100") and not visible("Spell505"))
+local summaryCount=#widgets
+click("Ver errores")
+assert(#widgets>summaryCount and visible("Spell505") and visible("Spell303"))
+click("Volver al resumen")
+click("Ver tiempos")
 assert(visible("Spell303") and not visible("Spell505"))
 seconds=64
 click("Repetir intento")
@@ -116,6 +160,8 @@ cast(67,404,"f")
 assert(#attempts==2 and attempts[2]==first and attempts[1].metrics.score==100)
 assert(attempts[1].metrics.streak==3)
 assert(visible("0.25 s más cerca") and visible("100/100"))
+click("Ver errores")
+assert(visible("Sin errores identificados") and not visible("Spell505"))
 
 -- Recargar los módulos conserva los datos y permite volver al intento anterior.
 login()
@@ -125,7 +171,7 @@ local format="%d/%m/%y %H:%M:%S"
 assert(visible(date(format,attempts[1].endedAt)))
 click(date(format,first.endedAt))
 assert(visible("60/100"))
-click("Errores")
+click("Ver errores")
 assert(visible("Spell505"))
 
 -- ID oculto con salto y unidad oculta sin confirmar. Ningún paso protegido penaliza.
@@ -140,11 +186,15 @@ local partial=attempts[1]
 assert(not partial.complete and partial.metrics.unknown==2 and partial.hits==1)
 assert(partial.metrics.evaluable==1 and partial.metrics.firstTry==1)
 assert(#partial.errors==0 and not root.scripts.OnUpdate)
-assert(visible("Sin evaluar") and visible("Nota Sin datos"))
+assert(visible("Nota Sin datos"))
+click("Ver tiempos")
+assert(visible("Sin evaluar"))
 
 -- La misma rotación con utilidades conserva un historial separado.
-click("Rotaciones")
-click("Rotación")
+click("Entrenar")
+click("Opciones de práctica")
+choose("Rotación principal","Con utilidades")
+assert(profile.filter==2)
 SlashCmdList.LOGROTATION("test")
 cast(75,101,"h")
 cast(75.5,202,"i")
@@ -169,13 +219,14 @@ assert(not root.scripts.OnUpdate)
 click("Repetir intento")
 for i=1,11 do cast(81+i,500+i,"error"..i) end
 click("Terminar")
-click("Errores")
+click("Ver errores")
 assert(visible("Spell501") and not visible("Spell511"))
 click(">")
 assert(visible("Spell511") and not visible("Spell501"))
 root.scripts.OnMouseWheel(root,1)
 assert(visible("Spell501") and not visible("Spell511"))
-click("Pasos")
+click("Volver al resumen")
+click("Ver tiempos")
 assert(visible("Spell101") and not visible("Spell501"))
 
 -- Cerrar y volver a abrir no duplica el registro ni recrea el panel.
@@ -183,7 +234,7 @@ local n=#widgets
 SlashCmdList.LOGROTATION("")
 assert(not root:IsShown())
 SlashCmdList.LOGROTATION("stats")
-click("Errores")
+click("Ver errores")
 assert(#widgets==n and visible("Spell501") and #profile.history.hybrid2.attempts==3)
 -- Un primer lanzamiento oculto anterior al pull tampoco puede penalizar un salto.
 seconds=95
@@ -213,12 +264,123 @@ login()
 SlashCmdList.LOGROTATION("stats")
 click("Historial")
 click("Sin fecha")
-assert(visible("Nota Sin datos") and visible("Referencia"))
-click("Errores")
+assert(visible("Nota Sin datos"))
+click("Ver tiempos")
+assert(visible("Referencia"))
+click("Volver al resumen")
+click("Ver errores")
 assert(visible("Sin datos de errores"))
 click("Repetir intento")
 cast(110,202,"antiguo")
 click("Terminar")
 assert(saved.attempts[1].first==2 and saved.attempts[1].clock=="first")
 assert(saved.latest==old and old.metrics==nil)
-print("OK: importación, errores, informe, historial, filtros y datos ocultos")
+
+-- Una cuenta atrás elegida explícitamente debe cambiar la referencia del reloj.
+SlashCmdList.LOGROTATION("reset")
+click("Opciones de práctica")
+choose("Sin cuenta atrás","3 s")
+seconds=120
+click("Empezar práctica")
+cast(123,101,"pre")
+click("Terminar")
+local prepull=saved.attempts[1]
+assert(prepull.clock=="count" and prepull.measured==1 and prepull.rows[1].delta==0)
+
+-- Reiniciar y salir sin lanzamientos no debe guardar intentos vacíos.
+SlashCmdList.LOGROTATION("test")
+choose("...","Reiniciar intento")
+assert(visible("Saltar") and visible("Terminar"))
+choose("...","Salir del entrenamiento")
+assert(saved.attempts[1]==prepull and not root.scripts.OnUpdate)
+
+-- Renombrar y cancelar un borrado deben conservar el perfil y su historial.
+click("Rotaciones")
+choose("...","Renombrar")
+local fields=controls("EditBox")
+assert(#fields==1 and fields[1]:GetText()=="Prueba")
+fields[1]:SetText("Mi rotación")
+click("Guardar nombre")
+assert(profile.name=="Mi rotación")
+choose("...","Borrar")
+assert(visible("Confirmar borrado"))
+click("Cancelar")
+assert(LogRotationDB.list[1]==profile and profile.history.hybrid2==saved)
+click("Mi rotación")
+assert(visible("Empezar práctica"))
+
+-- Cambiar tamaño, opacidad, número de iconos y orientación desde Ajustes.
+click("Ajustes")
+local sliders,checks=controls("Slider"),controls("CheckButton")
+assert(#sliders==3 and #checks==4)
+sliders[1]:SetValue(4)
+sliders[2]:SetValue(2)
+sliders[3]:SetValue(1)
+checks[1]:SetChecked(true)
+checks[1].scripts.OnClick(checks[1],"LeftButton")
+local display=LogRotationDB.display
+assert(display.size==4 and display.opacity==4 and display.count==1 and display.vertical)
+login()
+SlashCmdList.LOGROTATION("design")
+sliders,checks=controls("Slider"),controls("CheckButton")
+assert(sliders[1]:GetValue()==4 and sliders[2]:GetValue()==2 and sliders[3]:GetValue()==1)
+assert(checks[1]:GetChecked())
+-- Un cambio de pantalla por combate no debe perder un código en edición.
+click("Rotaciones")
+click("Importar rotación")
+local draft="LR1:256:0123456789abcdef:2:1:1:0,505,0,B,R"
+inputs[1]:SetText("Borrador")
+inputs[2]:SetText(draft)
+combat=true
+event("PLAYER_REGEN_DISABLED")
+assert(not inputs[2]:IsVisible() and visible("Terminar"))
+combat=false
+event("PLAYER_REGEN_ENABLED")
+click("Rotaciones")
+click("Importar rotación")
+assert(inputs[1]:GetText()=="Borrador" and inputs[2]:GetText()==draft)
+click("Importar")
+local second=LogRotationDB.list[2]
+assert(second and second.code==draft and LogRotationDB.selected==2)
+click("Historial")
+assert(visible("Aún no hay intentos"))
+click("Ir a entrenar")
+click("Cambiar")
+choose("...","Borrar")
+click("Confirmar borrado")
+assert(#LogRotationDB.list==1 and LogRotationDB.selected==1)
+assert(LogRotationDB.list[1]==second and LogRotationCode==draft)
+
+-- Lista paginada, cambio de perfil, historial de la activa y reutilización de vistas.
+for i=3,9 do
+    click("Rotaciones")
+    click("Importar rotación")
+    inputs[1]:SetText("Ejemplo "..i)
+    inputs[2]:SetText((draft:gsub(":2:1:1:",":"..i..":1:1:")))
+    click("Importar")
+end
+click("Rotaciones")
+assert(visible("Ejemplo 3") and not visible("Ejemplo 9"))
+click(">")
+click("Ejemplo 9")
+click("Empezar práctica")
+cast(150,505,"último")
+local active=LogRotationDB.list[8]
+assert(active.history.hybrid1.attempts[1].hits==1)
+click("Rotaciones")
+click("<")
+choose("...","Borrar")
+click("Confirmar borrado")
+assert(LogRotationDB.selected==7 and LogRotationDB.list[7]==active)
+click("Historial")
+assert(visible(date(format,active.history.hybrid1.attempts[1].endedAt)))
+click("Entrenar")
+local widgetsBefore=#widgets
+for i=1,25 do
+    click("Rotaciones")
+    click("Ajustes")
+    click("Historial")
+    click("Entrenar")
+end
+assert(#widgets==widgetsBefore and not root.scripts.OnUpdate)
+print("OK: rotaciones, práctica, informe, historial, datos ocultos y ajustes")

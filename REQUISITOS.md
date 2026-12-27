@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · El TOC mantiene la versión 0.4.2 para WoW Retail. El código de desarrollo incorpora el hito 0.5.0 de evaluación e historial, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.5.1 para WoW Retail, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -36,7 +36,7 @@ El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negat
 
 ### Rotaciones guardadas y perfiles
 
-**Parcial · 0.3.0 → 0.9.0.** El jugador puede guardar varias rotaciones por personaje, alternar entre ellas y borrarlas con confirmación. Cada una conserva su modo y filtro. Al reimportar el mismo código con otro nombre, se actualiza el nombre. El inicio automático comprueba si la especialización coincide con la rotación seleccionada.
+**Parcial · 0.3.0 → 0.9.0.** La lista paginada de **Rotaciones** permite elegir entre las secuencias del personaje. El menú de cada fila permite renombrar o borrar con confirmación. Renombrar conserva los intentos y borrar una rotación distinta a la activa mantiene la selección. Cada una conserva su modo y filtro. Al reimportar el mismo código con otro nombre, se actualiza el nombre. El inicio automático comprueba si la especialización coincide con la rotación seleccionada.
 
 **Ampliación.** Asociar una rotación a una especialización y un encuentro. Seleccionar el perfil al detectar ambos datos. Si hay varias coincidencias, permitir elegir una predeterminada. Si no se identifica el encuentro, conservar la selección manual.
 
@@ -50,9 +50,13 @@ El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negat
 
 ### Interfaz de práctica y personalización
 
-**Implementado · 0.4.0.** Por defecto, el panel móvil presenta la habilidad actual con un icono mayor y las dos siguientes. Muestra nombre, atajo disponible, tiempo de referencia y tipo de objetivo. En combate se utiliza la vista compacta de práctica.
+**Implementado · 0.5.1.** La ventana principal separa **Entrenar**, **Rotaciones**, **Historial** y **Ajustes**. Cada vista se crea en su primer uso y se reutiliza. Sin rotaciones, Entrenar ofrece importar un código LR1 fuera de combate. La importación usa una pantalla independiente y recupera el borrador en memoria si la interrumpe el combate.
 
-**Diseño y avisos** ofrece cinco tamaños de icono principal (36, 48, 60, 72 y 84 px), cinco niveles de opacidad (40, 55, 70, 85 y 100 %), orientación horizontal o vertical y entre una y cinco habilidades. La vista previa se actualiza al cambiar cada ajuste. La posición se guarda por personaje, relativa a la pantalla. `/logrot center` la centra. Restaurar el diseño conserva los sonidos y las rotaciones.
+Con una rotación seleccionada, Entrenar ofrece una vista previa, un selector de modo con explicación y **Empezar práctica**. **Opciones de práctica** agrupa el inicio, el filtro y la selección del paso. Durante el intento solo se muestran los controles **Saltar**, **Terminar** y el menú **...** para reiniciar o salir.
+
+Por defecto, el panel móvil presenta la habilidad actual con un icono mayor y las dos siguientes. Muestra nombre, atajo disponible, tiempo de referencia y tipo de objetivo. En combate se utiliza la vista compacta de práctica.
+
+**Ajustes** utiliza deslizadores y casillas con vista previa. Ofrece cinco tamaños de icono principal (36, 48, 60, 72 y 84 px), cinco niveles de opacidad (40, 55, 70, 85 y 100 %), orientación horizontal o vertical y entre una y cinco habilidades. La vista previa se actualiza al cambiar cada ajuste. La posición se guarda por personaje, relativa a la pantalla. `/logrot center` la centra. Restaurar el diseño conserva los sonidos y las rotaciones.
 
 **Aceptación**
 
@@ -100,10 +104,13 @@ El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negat
 
 **Parcial · 0.3.0 → 0.6.0.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
 
+**Pendiente · 0.5.2.** Al pulsar **Empezar práctica**, mostrar una cuenta atrás local de 3 segundos para dar tiempo al jugador a prepararse antes de iniciar el intento. Evitar dos cuentas consecutivas si ya hay un prepull configurado. En la 0.5.1 la cuenta atrás sigue siendo opcional.
+
 **Ampliación.** Coordinar el reloj con la cuenta atrás de banda cuando el cliente permita leerla. Al cancelar o reiniciar la cuenta, actualizar el intento pendiente. Mantener el inicio manual disponible.
 
 **Aceptación**
 
+- [ ] En la 0.5.2, verificar que al pulsar Empezar práctica con el inicio predeterminado se muestran 3, 2 y 1 antes de empezar a evaluar.
 - [ ] Entrar en combate mantiene visible el panel y respeta un test ya iniciado.
 - [ ] El inicio automático reconoce una sola vez el lanzamiento que abre el combate. Al iniciar otro pull, la secuencia vuelve al principio aplicable.
 - [ ] Un prepull negativo aparece antes del cero. Cancelar la cuenta de banda no guarda un intento vacío.
@@ -148,9 +155,9 @@ En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y
 
 ### Informe y comparación de intentos
 
-**Implementado · Hito 0.5.0 en desarrollo.** El informe distingue intentos completos y parciales. **Pasos** compara el intento seleccionado con el anterior que coincida en rotación, modo, filtro, tipo de inicio y primer paso. La mejora se calcula solo con los tiempos medidos en ambos. El informe indica si falta un intento compatible o si no hay pasos medidos en común.
+**Implementado · 0.5.1.** El resumen distingue intentos completos y parciales. Desde él se accede a los detalles o se repite el intento. **Ver tiempos** compara el intento seleccionado con el anterior que coincida en rotación, modo, filtro, tipo de inicio y primer paso. La mejora se calcula solo con los tiempos medidos en ambos. El informe indica si falta un intento compatible o si no hay pasos medidos en común.
 
-**Errores** guarda el paso, la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluida la cuenta atrás si la hay. Cada error identificado según [RF-10](#rf-10) queda registrado aunque el jugador corrija el paso. La corrección cuenta como un único acierto en **Pasos**. Si el intento termina con un error pendiente, el paso figura como «Error».
+**Ver errores** muestra el paso, la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluida la cuenta atrás si la hay. Cada error identificado según [RF-10](#rf-10) queda registrado aunque el jugador corrija el paso. La corrección cuenta como un único acierto en **Ver tiempos**. Si el intento termina con un error pendiente, el paso figura como «Error».
 
 **Datos ocultos.** Si WoW oculta la unidad o el hechizo, el evento por sí solo no avanza la secuencia ni suma un error. En cronológico se actualiza primero el reloj y se ignoran los eventos ocultos anteriores a la ventana del paso, que empieza 0,25 s antes de su inicio estimado. Si el paso pendiente recibe un acierto identificable, se registra normalmente. Si sigue sin confirmar al saltarlo, vencer su ventana o cerrar el intento, queda «Sin evaluar» y se excluye de la nota.
 
@@ -186,7 +193,7 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 
 ### Evaluación, puntuación e historial
 
-**Implementado · Hito 0.5.0 en desarrollo.** Cada personaje guarda los últimos 10 intentos nuevos por combinación de rotación, modo y filtro. Al guardar el undécimo se sustituye el más antiguo de esos 10. Los intentos vacíos no ocupan espacio. Los informes de la 0.4.2 se conservan aparte, sin atribuirles fechas, errores, rachas ni notas que no se registraron.
+**Implementado · 0.5.0.** Cada personaje guarda los últimos 10 intentos nuevos por combinación de rotación, modo y filtro. Al guardar el undécimo se sustituye el más antiguo de esos 10. Los intentos vacíos no ocupan espacio. Los informes de la 0.4.2 se conservan aparte, sin atribuirles fechas, errores, rachas ni notas que no se registraron.
 
 **Historial** permite elegir un intento por su fecha de finalización, consultar sus pasos y errores o repetirlo desde su primer paso. Muestra el estado, el tipo de inicio, ambos porcentajes y la nota. La rueda del ratón y las flechas cambian de página.
 
@@ -279,15 +286,15 @@ Desde **Rotaciones**, el jugador elige **Exportar**, revisa el contenido y copia
 
 ### Acceso desde el minimapa
 
-**Implementado · 0.4.1.** El botón del minimapa da acceso a los paneles y al inicio de la práctica. Durante un intento, el menú permite volver a la práctica o terminarla de forma explícita.
+**Implementado · 0.5.1.** El clic izquierdo abre o cierra Entrenar. El derecho permite acceder a Entrenar, Rotaciones, Historial, Ajustes, Iniciar test y Cuenta atrás. Durante un intento, el menú permite volver a la práctica o terminarla de forma explícita.
 
 El repositorio conserva el [icono original](assets/LogRotation.png) en PNG de 1254 × 1254 px. El README muestra una vista previa de 256 × 256 px. El minimapa y la lista de addons comparten la textura `LogRotation/Icon.tga` de 128 × 128 px. Solo esta última se instala con el addon.
 
 **Aceptación en WoW**
 
 - [ ] Comprobar que la lista de addons y el minimapa muestran el mismo icono de LogRotation tras instalar por copia o enlace.
-- [ ] Abrir y cerrar Rotaciones con clic izquierdo. Usar clic derecho para acceder a cada panel, al test y a la cuenta atrás.
-- [ ] Abrir Comparar intentos sin historial y comprobar que se explica cómo obtener el primer resultado.
+- [ ] Abrir y cerrar Entrenar con clic izquierdo. Usar clic derecho para acceder a cada panel, al test y a la cuenta atrás.
+- [ ] Abrir Historial sin intentos y comprobar que se explica cómo obtener el primer resultado.
 - [ ] En el muñeco, comprobar que el clic izquierdo conserva el paso y el reloj. Terminar desde el menú después de un acierto y revisar el resumen.
 - [ ] Arrastrar el botón sin abrir paneles, recargar la interfaz, verificar su posición y recuperarla con `/logrot minimap`.
 

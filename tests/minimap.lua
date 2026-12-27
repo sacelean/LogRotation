@@ -63,14 +63,16 @@ end
 click("LeftButton")
 assert(action=="toggle")
 click("RightButton")
-for label,route in pairs({Rotaciones="setup",["Diseño y avisos"]="design",
-    ["Comparar intentos"]="report",["Iniciar test"]="test",["Cuenta atrás"]="pre"}) do
+local routes={Entrenar="setup",Rotaciones="library",Historial="history",Ajustes="design",
+    ["Iniciar test"]="test",["Cuenta atrás"]="pre"}
+for label,route in pairs(routes) do
+    action=nil
     menu[label]()
     assert(action==route)
 end
 attempt={}
 click("RightButton")
-assert(not menu["Iniciar test"] and not menu["Diseño y avisos"])
+for label in pairs(routes) do assert(not menu[label]) end
 menu["Volver al intento"]()
 assert(action=="resume")
 attempt={} -- El menú anterior no debe terminar un intento nuevo.

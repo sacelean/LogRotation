@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-El TOC mantiene la versión **0.4.2**. El código de desarrollo incluye el hito **0.5.0**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La versión de desarrollo es **0.5.1**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -11,6 +11,8 @@ El TOC mantiene la versión **0.4.2**. El código de desarrollo incluye el hito 
 | 0.4.0 | Interfaz y avisos | Ver con claridad qué lanzar, cuándo hacerlo y si se ha acertado. |
 | 0.4.1 y 0.4.2 | Minimapa | Abrir los paneles y gestionar el intento desde un botón móvil. |
 | 0.5.0 | Evaluación e historial | Identificar errores y medir la mejora entre intentos. |
+| 0.5.1 | Interfaz por tareas | Preparar, entrenar y revisar los resultados en vistas separadas. |
+| 0.5.2 | Preparación antes del intento | Dar 3 segundos al jugador al pulsar Empezar práctica. |
 | 0.6.0 | Entrenamiento avanzado | Grabar y practicar un opener propio, repetir una fase y recuperar el ritmo tras un error. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
@@ -68,6 +70,19 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [x] Distinguir resultados parciales, completos y pasos que WoW no permita evaluar.
 
 **Validación pendiente en WoW** · Probar los tres modos en el muñeco, el prepull y el inicio automático. Revisar la lectura de las pestañas a distintas escalas, los lanzamientos ocultos en combate y la conservación del historial al actualizar y usar `/reload`.
+
+### 0.5.1 · Interfaz por tareas
+
+- [x] [Entrenar](REQUISITOS.md#rf-03) con vista previa, selector de modo, opciones plegables e inicio destacado.
+- [x] Rotaciones paginadas, importación independiente, renombrado y borrado con confirmación.
+- [x] Ajustes con deslizadores, casillas y vista previa. Acceso directo desde el minimapa.
+- [x] Controles de combate reducidos, resumen al terminar, tiempos y errores por separado e historial por fecha.
+
+**Validación pendiente en WoW** · Probar el cambio de vista al entrar en combate, los menús, el teclado y el arrastre a distintas escalas. Comprobar la persistencia tras actualizar y recargar la interfaz.
+
+### 0.5.2 · Preparación del jugador
+
+- [ ] [Cuenta atrás de 3 segundos](REQUISITOS.md#rf-06) al pulsar **Empezar práctica**. Dar tiempo a prepararse antes de evaluar y evitar duplicar una cuenta atrás ya elegida.
 
 ### 0.6.0 · Entrenamiento avanzado
 

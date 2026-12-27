@@ -2,12 +2,21 @@
 
 ## Sin publicar
 
-### Evaluación e historial · Hito 0.5.0 en desarrollo
+### 0.5.1 · Interfaz de entrenamiento
+
+- Entrenar abre la última rotación y agrupa el inicio, los filtros y el paso inicial en **Opciones de práctica**.
+- Rotaciones separa la importación del listado y permite renombrar y confirmar el borrado desde cada fila.
+- Ajustes incluye deslizadores, casillas y vista previa. El minimapa permite abrir cada sección.
+- Durante la práctica, el menú **...** reúne reinicio y salida. Al terminar aparece el resumen con acceso al detalle de tiempos, errores y repetición. Historial permite volver a intentos anteriores.
+- El TOC carga `Panels.lua` y declara 0.5.1. Se conservan las variables guardadas y el cálculo de las notas.
+- Pruebas locales con `texlua` y simulación de la interfaz. Pendiente de validación dentro de WoW Retail.
+
+### Evaluación e historial · Hito 0.5.0
 
 - El informe incluye **Pasos**, **Errores** e **Historial**. Permite revisar la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluso si luego se corrige el error.
 - La nota sobre 100 combina aciertos a la primera (60 %) y puntualidad (40 %). El informe muestra la mejor racha, los pasos evaluados y los que no se pudieron evaluar.
 - Cada personaje conserva los últimos 10 intentos nuevos por rotación, modo y filtro. Los informes de la 0.4.2 se mantienen aparte. Se puede seleccionar y repetir un intento por fecha.
-- El TOC carga `Evaluation.lua` y `Report.lua` y mantiene la versión 0.4.2. No se ha publicado una versión nueva.
+- En este hito se incorporaron `Evaluation.lua` y `Report.lua` con el TOC aún en 0.4.2. No se ha publicado una versión nueva.
 - Han pasado con `texlua` las pruebas de [avisos](tests/display.lua), [minimapa](tests/minimap.lua), [evaluación](tests/evaluation.lua) e [integración del informe](tests/report_ui.lua). Quedan pendientes las [pruebas en WoW Retail](ROADMAP.md#050--evaluación-e-historial).
 
 ### Desarrollo y documentación

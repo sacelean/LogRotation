@@ -1,0 +1,384 @@
+local _,LR=...
+local UI={}
+LR.ui=UI
+
+-- Controles compartidos. Cada página crea sus propios widgets una sola vez.
+local function fill(parent,x,y,w,h,r,g,b,a)
+    local t=parent:CreateTexture(nil,"BACKGROUND")
+    t:SetPoint("TOPLEFT",x,-y)
+    t:SetSize(w,h)
+    t:SetColorTexture(r,g,b,a or 1)
+    return t
+end
+local function label(parent,x,y,w,font)
+    local l=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlight")
+    l:SetPoint("TOPLEFT",x,-y)
+    l:SetWidth(w)
+    l:SetJustifyH("LEFT")
+    l:SetWordWrap(false)
+    return l
+end
+UI.label=label
+
+local function button(parent,x,y,w,text,fn,style)
+    local b=CreateFrame("Button",nil,parent)
+    b:SetPoint("TOPLEFT",x,-y)
+    b:SetSize(w,style=="primary" and 40 or 26)
+    local font=style=="primary" and "GameFontNormalLarge" or "GameFontHighlight"
+    local l=b:CreateFontString(nil,"OVERLAY",font)
+    l:SetPoint("CENTER")
+    l:SetWidth(w-8)
+    l:SetWordWrap(false)
+    b:SetFontString(l)
+    b:SetNormalFontObject(font)
+    b:SetDisabledFontObject("GameFontDisable")
+    b:SetHighlightFontObject("GameFontNormal")
+    if style~="link" then
+        local bg=b:CreateTexture(nil,"BACKGROUND")
+        bg:SetAllPoints()
+        if style=="primary" then bg:SetColorTexture(.38,.24,.66,1)
+        else bg:SetColorTexture(.17,.16,.26,.95) end
+    end
+    local glow=b:CreateTexture(nil,"HIGHLIGHT")
+    glow:SetAllPoints()
+    glow:SetColorTexture(.7,.57,1,.16)
+    b:SetText(text)
+    b:SetScript("OnClick",fn)
+    return b
+end
+UI.button=button
+
+local function panel(parent)
+    local p=CreateFrame("Frame",nil,parent)
+    p:SetAllPoints(parent)
+    return p
+end
+UI.panel=panel
+
+function UI.header(parent,go)
+    local bar=CreateFrame("Frame",nil,parent)
+    bar:SetPoint("TOPLEFT")
+    bar:SetSize(650,80)
+    local icon=bar:CreateTexture(nil,"ARTWORK")
+    icon:SetTexture([[Interface\AddOns\LogRotation\Icon.tga]])
+    icon:SetSize(32,32)
+    icon:SetPoint("TOPLEFT",18,-9)
+    label(bar,62,15,320,"GameFontNormalLarge"):SetText("LogRotation")
+    local tabs={}
+    fill(bar,16,78,618,1,.24,.22,.33)
+    for i,tab in ipairs({{"setup","Entrenar"},{"library","Rotaciones"},{"history","Historial"},{"design","Ajustes"}}) do
+        local route=tab[1]
+        local x,y=(i==4 and 506 or 16+(i-1)*122),i==4 and 12 or 47
+        local b=button(bar,x,y,112,tab[2],function() go(route) end,"link")
+        if i==4 then
+            local gear=b:CreateTexture(nil,"ARTWORK")
+            gear:SetTexture("Interface/Icons/INV_Misc_Gear_01")
+            gear:SetSize(16,16)
+            gear:SetPoint("LEFT",6,0)
+        end
+        tabs[route]=fill(bar,x+6,y+30,100,2,.75,.6,1)
+    end
+    function bar:select(route)
+        for key,line in pairs(tabs) do line:SetShown(key==route) end
+    end
+    return bar
+end
+
+local function dropdown(parent,x,y,w,items,choose)
+    local b=button(parent,x,y,w,"",function(owner)
+        MenuUtil.CreateContextMenu(owner,function(_,root)
+            for _,item in ipairs(items) do
+                local value=item[1]
+                root:CreateButton(item[2],function() choose(value) end)
+            end
+        end)
+    end)
+    local arrow=b:CreateTexture(nil,"ARTWORK")
+    arrow:SetTexture("Interface/ChatFrame/UI-ChatIcon-ScrollDown-Up")
+    arrow:SetSize(16,16)
+    arrow:SetPoint("RIGHT",-5,0)
+    return b
+end
+local modes={{"hybrid","Híbrido"},{"step","Secuencial"},{"chrono","Cronológico"}}
+local descriptions={
+    hybrid="Espera tu acierto y mide cuánto te adelantas o te retrasas.",
+    step="Espera a que aciertes para pasar a la siguiente habilidad.",
+    chrono="Avanza al ritmo del registro, aunque omitas una habilidad.",
+}
+local delays={{0,"Sin cuenta atrás"},{3,"3 s"},{5,"5 s"},{10,"10 s"}}
+
+function UI.training(p,actions,groups)
+    local self={}
+    local empty,ready=panel(p),panel(p)
+    local title=label(empty,25,84,600,"GameFontNormalLarge")
+    title:SetJustifyH("CENTER")
+    title:SetText("Tu primera rotación")
+    local first=label(empty,25,122,600)
+    first:SetJustifyH("CENTER")
+    local add=button(empty,175,168,300,"Importar rotación",actions.importPage,"primary")
+
+    local spec=label(ready,26,22,475,"GameFontHighlightSmall")
+    local name=label(ready,26,44,480,"GameFontNormalLarge")
+    button(ready,520,38,108,"Cambiar",actions.library,"link")
+    fill(ready,24,80,602,130,.1,.09,.16)
+    local cards={}
+    for i=1,5 do
+        local slot=CreateFrame("Frame",nil,ready)
+        local icon=slot:CreateTexture(nil,"ARTWORK")
+        icon:SetPoint("TOP")
+        local size=i==1 and 54 or 42
+        icon:SetSize(size,size)
+        icon:SetTexCoord(.07,.93,.07,.93)
+        if i==1 then
+            local edge=slot:CreateTexture(nil,"BACKGROUND")
+            edge:SetPoint("CENTER",icon,"CENTER")
+            edge:SetSize(size+4,size+4)
+            edge:SetColorTexture(.74,.59,1,1)
+        end
+        local key=label(slot,0,60,114,"GameFontNormal")
+        local spell=label(slot,0,79,114,"GameFontHighlightSmall")
+        key:SetJustifyH("CENTER")
+        spell:SetJustifyH("CENTER")
+        local detail=label(slot,0,96,114,"GameFontHighlightSmall")
+        detail:SetJustifyH("CENTER")
+        slot:SetSize(114,112)
+        cards[i]={slot=slot,icon=icon,key=key,name=spell,detail=detail}
+    end
+    self.cards=cards
+    label(ready,26,231,220,"GameFontNormal"):SetText("Modo de práctica")
+    local mode=dropdown(ready,390,224,234,modes,actions.mode)
+    local explanation=label(ready,26,258,600)
+    button(ready,23,279,178,"Opciones de práctica",actions.expand,"link")
+    local mark=label(ready,204,286,30,"GameFontNormal")
+    local brief=label(ready,245,286,379,"GameFontHighlightSmall")
+    brief:SetJustifyH("RIGHT")
+    local advanced=panel(ready)
+    local filters={}
+    for i,t in ipairs(groups) do filters[i]={i,t} end
+    label(advanced,26,323,116):SetText("Habilidades")
+    local filter=dropdown(advanced,129,316,189,filters,actions.filter)
+    label(advanced,347,323,70):SetText("Inicio")
+    local delay=dropdown(advanced,435,316,189,delays,actions.delay)
+    local step=label(advanced,26,366,244)
+    local reset=button(advanced,283,359,105,"Inicio",actions.reset)
+    local prev=button(advanced,396,359,110,"Anterior",actions.prev)
+    local nextStep=button(advanced,514,359,110,"Siguiente",actions.next)
+    local start=button(ready,25,320,600,"Empezar práctica",actions.start,"primary")
+    function self:draw(s)
+        empty:SetShown(not s.profile)
+        ready:SetShown(s.profile~=nil)
+        if not s.profile then
+            first:SetText(InCombatLockdown() and "Sal de combate para importar." or "Importa un código LR1 para empezar a practicar.")
+            add:SetEnabled(not InCombatLockdown())
+            return 285
+        end
+        spec:SetText(s.spec.."   ·   Pull "..s.pull.."   ·   "..s.total.." pasos")
+        name:SetText(s.profile.name)
+        mode:SetText(s.mode)
+        explanation:SetText(descriptions[s.profile.mode])
+        advanced:SetShown(s.expanded)
+        mark:SetText(s.expanded and "−" or "+")
+        local countdown=s.delay>0 and s.delay.." s" or "Sin cuenta atrás"
+        brief:SetText(s.total==0 and "Sin pasos. Cambia el filtro." or (groups[s.profile.filter].."   ·   "..countdown.."   ·   Paso "..s.pos))
+        filter:SetText(groups[s.profile.filter])
+        delay:SetText(countdown)
+        step:SetText(s.total>0 and ("Empezar en el paso "..s.pos.." de "..s.total) or "Sin pasos para este filtro")
+        reset:SetEnabled(s.pos>1)
+        prev:SetEnabled(s.pos>1)
+        nextStep:SetEnabled(s.pos<s.total)
+        start:SetEnabled(s.total>0)
+        start:ClearAllPoints()
+        start:SetPoint("TOPLEFT",25,s.expanded and -405 or -321)
+        local n=math.max(0,math.min(s.count,s.total-s.pos+1))
+        for i,c in ipairs(cards) do
+            c.slot:ClearAllPoints()
+            c.slot:SetPoint("TOPLEFT",325+(i-1-n/2)*118+2,-91)
+        end
+        return s.expanded and 482 or 398
+    end
+    return self
+end
+
+function UI.library(p,actions)
+    local self={page=1}
+    label(p,24,25,355,"GameFontNormalLarge"):SetText("Mis rotaciones")
+    local add=button(p,424,17,202,"Importar rotación",actions.importPage)
+    local hint=label(p,24,58,602,"GameFontHighlightSmall")
+    local rows={}
+    for i=1,6 do
+        local y=90+45*(i-1)
+        local row={}
+        local choose=button(p,24,y,469,"",function() actions.select(row.item) end)
+        local active=label(p,505,y+6,63,"GameFontNormalSmall")
+        local more=button(p,577,y,49,"...",function(owner)
+            local target=row.item
+            MenuUtil.CreateContextMenu(owner,function(_,root)
+                root:CreateButton("Renombrar",function() actions.manage(target,"rename") end)
+                root:CreateButton("Borrar",function() actions.manage(target,"delete") end)
+            end)
+        end)
+        row.choose,row.active,row.more=choose,active,more
+        rows[i]=row
+    end
+    local previous=button(p,210,368,60,"<",function() actions.scroll(-1) end)
+    local page=label(p,275,375,100)
+    page:SetJustifyH("CENTER")
+    local following=button(p,380,368,60,">",function() actions.scroll(1) end)
+    function self:draw(list,selected)
+        local pages=math.max(1,math.ceil(#list/#rows))
+        self.page=math.max(1,math.min(self.page,pages))
+        local canEdit=not InCombatLockdown()
+        add:SetEnabled(canEdit)
+        hint:SetText(not canEdit and "Sal de combate para gestionar las rotaciones."
+            or #list==0 and "Importa tu primera rotación para practicar."
+            or "Elige una rotación para entrenar. Usa ... para renombrarla o borrarla.")
+        for i,row in ipairs(rows) do
+            local index=(self.page-1)*#rows+i
+            local item=list[index]
+            row.item=item
+            row.choose:SetShown(item~=nil)
+            row.more:SetShown(item~=nil)
+            row.active:SetShown(item~=nil and selected==index)
+            if item then
+                row.choose:SetText(item.name)
+                row.choose:SetEnabled(canEdit)
+                row.more:SetEnabled(canEdit)
+                row.active:SetText("Activa")
+            end
+        end
+        page:SetText(self.page.." / "..pages)
+        page:SetShown(pages>1)
+        previous:SetShown(pages>1)
+        following:SetShown(pages>1)
+        previous:SetEnabled(self.page>1)
+        following:SetEnabled(self.page<pages)
+    end
+    return self
+end
+
+local function input(parent,y,max)
+    local b=CreateFrame("EditBox",nil,parent,"InputBoxTemplate")
+    b:SetPoint("TOPLEFT",34,-y)
+    b:SetSize(580,28)
+    b:SetMaxLetters(max)
+    b:SetAutoFocus(false)
+    b:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
+    b:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
+    return b
+end
+
+function UI.form(p,submit,cancel)
+    local title=label(p,26,26,596,"GameFontNormalLarge")
+    local prompt=label(p,26,82,596)
+    local name=input(p,109,38)
+    local lr=label(p,26,162,595)
+    lr:SetText("Código LR1")
+    local code=input(p,188,65537)
+    local message=label(p,26,236,600,"GameFontHighlightSmall")
+    local save=button(p,320,280,300,"Importar",submit,"primary")
+    button(p,25,287,156,"Cancelar",cancel,"link")
+    local self={name=name,code=code,message=message}
+    local titles={import="Importar rotación",rename="Renombrar rotación",delete="Borrar rotación"}
+    local actions={import="Importar",rename="Guardar nombre",delete="Confirmar borrado"}
+    function self:open(kind,item)
+        self.kind,self.item=kind,item
+        title:SetText(titles[kind])
+        save:SetText(actions[kind])
+        prompt:SetText(kind=="delete" and ("¿Borrar «"..item.name.."» y todos sus intentos?")
+            or kind=="import" and "Nombre de la rotación (opcional)" or "Nuevo nombre")
+        name:SetShown(kind~="delete")
+        name:SetText(kind=="rename" and item.name or kind=="import" and self.draftName or "")
+        lr:SetShown(kind=="import")
+        code:SetShown(kind=="import")
+        code:SetText(kind=="import" and self.draftCode or "")
+        message:SetText(kind=="delete" and "Esta acción no se puede deshacer." or "")
+    end
+    function self:saveDraft()
+        if self.kind=="import" then self.draftName,self.draftCode=name:GetText(),code:GetText() end
+    end
+    function self:clear()
+        name:ClearFocus()
+        code:ClearFocus()
+        name:SetText("")
+        code:SetText("")
+        self.item=nil
+    end
+    name:SetScript("OnEnterPressed",function()
+        if self.kind=="import" then code:SetFocus() else submit() end
+    end)
+    code:SetScript("OnEnterPressed",submit)
+    return self
+end
+
+local function slider(p,x,y,onChange)
+    local s=CreateFrame("Slider",nil,p)
+    s:EnableMouse(true)
+    s:SetPoint("TOPLEFT",x,-y)
+    s:SetSize(168,22)
+    s:SetOrientation("HORIZONTAL")
+    s:SetMinMaxValues(1,5)
+    s:SetValueStep(1)
+    s:SetObeyStepOnDrag(true)
+    fill(s,0,9,168,4,.37,.31,.52)
+    local thumb=s:CreateTexture(nil,"ARTWORK")
+    thumb:SetSize(14,18)
+    thumb:SetColorTexture(.8,.68,1,1)
+    s:SetThumbTexture(thumb)
+    s:SetScript("OnValueChanged",function(_,v) onChange(math.floor(v+.5)) end)
+    return s
+end
+
+local function check(p,x,y,text,fn)
+    local b=CreateFrame("CheckButton",nil,p,"UICheckButtonTemplate")
+    b:SetPoint("TOPLEFT",x,-y)
+    b:SetSize(26,26)
+    label(p,x+35,y+6,250):SetText(text)
+    b:SetHitRectInsets(0,-230,0,0)
+    b:SetScript("OnClick",function(self) fn(self:GetChecked() and true or false) end)
+    return b
+end
+
+function UI.settings(p,actions)
+    local self={}
+    local sliders,labels,checks={},{},{}
+    for i,field in ipairs({"size","opacity","count"}) do
+        local key,x=field,28+(i-1)*207
+        labels[i]=label(p,x,18,190,"GameFontNormal")
+        sliders[i]=slider(p,x,43,function(v)
+            if not self.syncing then actions.set(key,key=="opacity" and 6-v or v) end
+        end)
+    end
+    for i,t in ipairs({{"vertical","Orientación vertical"},{"auto","Iniciar al entrar en combate"},
+        {"success","Sonido de acierto"},{"error","Sonido de error"}}) do
+        local field=t[1]
+        checks[field]=check(p,25+(i-1)%2*306,79+math.floor((i-1)/2)*35,t[2],
+            function(value) actions.set(field,value) end)
+    end
+    fill(p,26,152,598,1,.28,.24,.4)
+    label(p,26,173,300,"GameFontNormal"):SetText("Vista previa")
+    button(p,445,165,175,"Restaurar diseño",actions.restore,"link")
+    local sample=CreateFrame("Frame",nil,p)
+    self.display=LR.newDisplay(sample,label)
+    function self:draw(o,auto)
+        self.syncing=true
+        local text=LR.optionText(o)
+        for i,v in ipairs({o.size,6-o.opacity,o.count}) do
+            labels[i]:SetText(text[i])
+            sliders[i]:SetValue(v)
+        end
+        for key,b in pairs(checks) do
+            if key=="auto" then b:SetChecked(auto) else b:SetChecked(o[key]) end
+        end
+        self.syncing=false
+        local w,h=self.display:layout(o)
+        local scale=math.min(1,606/w,308/(h+10))
+        sample:ClearAllPoints()
+        sample:SetSize(w,h+10)
+        sample:SetScale(scale)
+        sample:SetPoint("TOP",p,"TOP",0,-174/scale)
+        sample:SetAlpha(LR.displayAlpha(o))
+        self.display.bar:SetValue(.6)
+        return math.max(357,math.ceil(198+(h+10)*scale))
+    end
+    return self
+end

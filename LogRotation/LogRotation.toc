@@ -1,0 +1,7 @@
+## Interface: 120107
+## Title: LogRotation
+## Notes: Importación LR1 y vista previa manual con atajos locales. /logrotation
+## Version: 0.1.0
+## SavedVariablesPerCharacter: LogRotationCode
+Import.lua
+Preview.lua

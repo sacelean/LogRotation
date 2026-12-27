@@ -623,6 +623,14 @@ local function activeAttempt() return run end
 local function ensureMinimap()
     if LR.installMinimap then LR.installMinimap(db,openFromMap,activeAttempt) end
 end
+-- Una sola comprobación al terminar la carga, también tras /reload.
+local firstWorld,refreshPending=true,false
+local function finishMinimapLoad()
+    refreshPending=InCombatLockdown()
+    if refreshPending then return end
+    if not LR.minimapButton then ensureMinimap()
+    elseif LR.refreshMinimap then LR.refreshMinimap() end
+end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
     if event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED" then
@@ -643,6 +651,10 @@ f:SetScript("OnEvent",function(_,event,...)
     init()
     if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then
         ensureMinimap()
+        if event=="PLAYER_ENTERING_WORLD" and firstWorld then
+            firstWorld=false
+            C_Timer.After(1,finishMinimapLoad)
+        end
     end
     if event=="PLAYER_REGEN_DISABLED" then
         if view=="form" then form:saveDraft() go("library") end
@@ -659,6 +671,7 @@ f:SetScript("OnEvent",function(_,event,...)
         pending=nil
         render()
     elseif event=="PLAYER_REGEN_ENABLED" then
+        if refreshPending then finishMinimapLoad() end
         if run and (autoRun or run.data.last) then finish("Fin del combate.",true) end
         cacheBindings()
         render()
@@ -690,7 +703,9 @@ SlashCmdList.LOGROTATION=function(msg)
             return
         end
         local result=LR.resetMinimap()
-        if result=="combat" then
+        if result=="grouped" then
+            print("LogRotation: el botón está en el agrupador. Abre su barra para verlo.")
+        elseif result=="combat" then
             print("LogRotation: repite /logrot minimap fuera de combate para devolver el botón al minimapa.")
         elseif result==false then
             print("LogRotation: no se pudo cargar Icon.tga. Revisa la instalación del addon.")

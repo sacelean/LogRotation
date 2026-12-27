@@ -1,5 +1,45 @@
 local _,LR=...
 local default=-math.sqrt(.5)
+local name="LogRotation"
+local texture=[[Interface\AddOns\LogRotation\Icon.tga]]
+
+-- Usar el registro compartido si ya está disponible. El agrupador decide
+-- el anclaje y la visibilidad de su barra. No crear un segundo botón.
+local function registerIcon(db,click,tooltip)
+    if not LibStub then return false end
+    local icons=LibStub("LibDBIcon-1.0",true)
+    local broker=LibStub("LibDataBroker-1.1",true)
+    if not broker then return false end
+    local launcher=broker:NewDataObject(name,{
+        type="launcher",label=name,icon=texture,OnClick=click,OnTooltipShow=tooltip,
+    })
+    -- Las barras que solo usan LibDataBroker leen el lanzador directamente.
+    if not launcher or not Minimap or not icons or not icons.GetMinimapButton
+        or icons:IsRegistered(name) then return false end
+    -- Traducir la dirección al ángulo que usa LibDBIcon sin migrar los datos.
+    local p=db.minimap
+    local settings={minimapPos=225}
+    if type(p)=="table" and type(p.x)=="number" and type(p.y)=="number" and (p.x~=0 or p.y~=0) then
+        settings.minimapPos=math.deg(math.atan2(p.y,p.x))%360
+    end
+    icons:Register(name,launcher,settings)
+    local button=icons:GetMinimapButton(name)
+    LR.minimapButton=button
+    button:HookScript("OnDragStop",function()
+        if button:GetParent()~=Minimap then return end
+        local angle=math.rad(settings.minimapPos)
+        if type(db.minimap)~="table" then db.minimap={} end
+        db.minimap.x,db.minimap.y=math.cos(angle),math.sin(angle)
+    end)
+    function LR.resetMinimap()
+        if button:GetParent()~=Minimap then return "grouped" end
+        db.minimap=nil
+        settings.minimapPos=225
+        icons:Show(name)
+        return true
+    end
+    return true
+end
 
 -- Guardar la dirección y calcular el radio con el tamaño actual del minimapa.
 function LR.installMinimap(db,open,getAttempt)
@@ -7,15 +47,37 @@ function LR.installMinimap(db,open,getAttempt)
     local container=MinimapCluster and MinimapCluster.MinimapContainer
     local map=Minimap or (container and container.Minimap)
     if not map then return end
-    local button=CreateFrame("Button","LogRotationMinimapButton",map)
-    button:SetSize(31,31)
-    local function layer(restore)
-        local strata=map:GetFrameStrata()
-        if strata~="DIALOG" and strata~="HIGH" then strata=restore and "HIGH" or "MEDIUM" end
-        button:SetFrameStrata(strata)
-        button:SetFrameLevel(map:GetFrameLevel()+8)
+    local function menu(_,root)
+        root:CreateTitle("LogRotation")
+        local attempt=getAttempt()
+        if attempt then
+            root:CreateButton("Volver al intento",function() open("resume") end)
+            root:CreateButton("Terminar y ver resumen",function()
+                if getAttempt()==attempt then open("finish") end
+            end)
+        else
+            root:CreateButton("Entrenar",function() open("setup") end)
+            root:CreateButton("Rotaciones",function() open("library") end)
+            root:CreateButton("Historial",function() open("history") end)
+            root:CreateButton("Ajustes",function() open("design") end)
+            root:CreateDivider()
+            root:CreateButton("Iniciar test",function() open("test") end)
+            root:CreateButton("Cuenta atrás",function() open("pre") end)
+        end
     end
-    layer()
+    local function click(self,mouse)
+        if mouse=="RightButton" then MenuUtil.CreateContextMenu(self,menu)
+        elseif mouse=="LeftButton" then open("toggle") end
+    end
+    local function tooltip(tip)
+        tip:SetText(name)
+        tip:AddLine(getAttempt() and "Clic izquierdo para volver al intento"
+            or "Clic izquierdo para abrir o cerrar Entrenar",1,1,1)
+        tip:AddLine("Clic derecho para ver el menú",1,1,1)
+    end
+    if registerIcon(db,click,tooltip) then return end
+
+    local button=CreateFrame("Button","LogRotationMinimapButton",map)
     button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     button:RegisterForDrag("LeftButton")
     button:SetHighlightTexture("Interface/Minimap/UI-Minimap-ZoomButton-Highlight")
@@ -23,7 +85,7 @@ function LR.installMinimap(db,open,getAttempt)
     icon:SetSize(21,21)
     icon:SetPoint("CENTER",0,0)
     local function loadIcon()
-        local ok=icon:SetTexture([[Interface\AddOns\LogRotation\Icon.tga]])
+        local ok=icon:SetTexture(texture)
         if ok==false then icon:SetTexture(134400) end
         return ok~=false
     end
@@ -82,40 +144,15 @@ function LR.installMinimap(db,open,getAttempt)
     button:SetScript("OnEnter",function()
         if dragging then return end
         GameTooltip:SetOwner(button,"ANCHOR_LEFT")
-        GameTooltip:SetText("LogRotation")
-        GameTooltip:AddLine(getAttempt() and "Clic izquierdo para volver al intento"
-            or "Clic izquierdo para abrir o cerrar Entrenar",1,1,1)
-        GameTooltip:AddLine("Clic derecho para ver el menú",1,1,1)
+        tooltip(GameTooltip)
         GameTooltip:AddLine("Arrastra para mover el botón",.75,.75,.75)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave",hideTooltip)
-    local function menu(_,root)
-        root:CreateTitle("LogRotation")
-        local attempt=getAttempt()
-        if attempt then
-            root:CreateButton("Volver al intento",function() open("resume") end)
-            root:CreateButton("Terminar y ver resumen",function()
-                if getAttempt()==attempt then open("finish") end
-            end)
-        else
-            root:CreateButton("Entrenar",function() open("setup") end)
-            root:CreateButton("Rotaciones",function() open("library") end)
-            root:CreateButton("Historial",function() open("history") end)
-            root:CreateButton("Ajustes",function() open("design") end)
-            root:CreateDivider()
-            root:CreateButton("Iniciar test",function() open("test") end)
-            root:CreateButton("Cuenta atrás",function() open("pre") end)
-        end
-    end
     button:SetScript("OnClick",function(self,mouse)
         if dragging or moved then return end
         hideTooltip()
-        if mouse=="RightButton" then
-            MenuUtil.CreateContextMenu(self,menu)
-        else
-            open("toggle")
-        end
+        click(self,mouse)
     end)
     -- No cambiar el anclaje si un gestor ha trasladado el botón a su propio panel.
     map:HookScript("OnSizeChanged",function()
@@ -129,6 +166,20 @@ function LR.installMinimap(db,open,getAttempt)
     button:SetScript("OnEvent",function()
         if button:GetParent()==map then refresh() end
     end)
+    -- La carga y la recuperación manual usan la misma capa y visibilidad.
+    -- Solo el comando explícito borra la dirección elegida por el jugador.
+    function LR.refreshMinimap()
+        if button:GetParent()~=map or dragging then return end
+        button:SetSize(31,31)
+        button:SetScale(1)
+        button:SetAlpha(1)
+        icon:SetAlpha(1)
+        icon:Show()
+        button:SetFrameStrata(map:GetFrameStrata()=="DIALOG" and "DIALOG" or "HIGH")
+        button:SetFrameLevel(map:GetFrameLevel()+8)
+        refresh()
+        return loadIcon()
+    end
     function LR.resetMinimap()
         if button:GetParent()~=map then
             if InCombatLockdown() then return "combat" end
@@ -136,16 +187,8 @@ function LR.installMinimap(db,open,getAttempt)
             button:SetParent(map)
         end
         db.minimap=nil
-        button:SetSize(31,31)
-        button:SetScale(1)
-        button:SetAlpha(1)
-        icon:SetAlpha(1)
-        icon:Show()
-        layer(true)
-        refresh()
-        return loadIcon()
+        return LR.refreshMinimap()
     end
     LR.minimapButton=button
-    loadIcon()
-    refresh()
+    LR.refreshMinimap()
 end

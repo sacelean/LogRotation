@@ -294,13 +294,16 @@ Desde **Rotaciones**, el jugador elige **Exportar**, revisa el contenido y copia
 
 **Implementado · 0.5.1.** El clic izquierdo abre o cierra Entrenar. El derecho permite acceder a Entrenar, Rotaciones, Historial, Ajustes, Iniciar test y Cuenta atrás. Durante un intento, el menú permite volver a la práctica o terminarla de forma explícita.
 
-El comando `/logrot minimap` vuelve a intentar la creación del botón y recupera su posición, tamaño, opacidad y textura sin duplicarlo ni modificar las rotaciones o el historial. Si un gestor lo ha trasladado, el comando lo devuelve al minimapa fuera de combate. Si la textura falla, se usa un icono de reserva. El chat informa del resultado.
+LogRotation publica un lanzador en LibDataBroker y registra el botón en LibDBIcon cuando esas librerías están cargadas. Respeta la ubicación del agrupador tras `/reload`. Si LibDBIcon no está disponible, utiliza el botón propio, detectable por los gestores que inspeccionan el minimapa. La posición independiente se conserva por personaje. Se comprueba una vez más un segundo después de la primera entrada en el mundo para admitir una carga tardía del minimapa. Si esa comprobación coincide con combate, se aplaza hasta salir de él. No hay sondeo periódico.
+
+El comando `/logrot minimap` vuelve a intentar la creación del botón y recupera su posición, tamaño, opacidad y textura sin duplicarlo ni modificar las rotaciones o el historial. Si el botón de LibDBIcon está en otro contenedor, el comando indica dónde buscarlo y conserva su ubicación. El botón propio se puede devolver al minimapa fuera de combate y tiene una textura de reserva. El chat informa del resultado.
 
 El repositorio conserva el [icono original](assets/LogRotation.png) en PNG de 1254 × 1254 px. El README muestra una vista previa de 256 × 256 px. El minimapa y la lista de addons comparten la textura `LogRotation/Icon.tga` de 128 × 128 px. Solo esta última se instala con el addon.
 
 **Aceptación en WoW**
 
 - [ ] Comprobar que la lista de addons y el minimapa muestran el mismo icono de LogRotation tras instalar por copia o enlace.
+- [ ] Tras `/reload`, verificar que el icono aparece una sola vez en la posición guardada sin ejecutar `/logrot minimap`. Con un agrupador activo, abrir su barra y comprobar que el botón sigue dentro, responde a ambos clics y no se duplica al recargar.
 - [ ] Ocultar el botón o moverlo con un gestor, ejecutar `/logrot minimap` fuera de combate y verificar que aparece una sola vez y responde a ambos clics.
 - [ ] Abrir y cerrar Entrenar con clic izquierdo. Usar clic derecho para acceder a cada panel, al test y a la cuenta atrás.
 - [ ] Abrir Historial sin intentos y comprobar que se explica cómo obtener el primer resultado.

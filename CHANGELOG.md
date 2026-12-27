@@ -8,6 +8,7 @@
 - Rotaciones separa la importación del listado y permite renombrar y confirmar el borrado desde cada fila.
 - Ajustes incluye deslizadores, casillas y vista previa. El minimapa permite abrir cada sección.
 - `/logrot minimap` vuelve a crear el botón si faltaba, recupera su visibilidad y avisa si hay problemas con el minimapa o la textura.
+- LogRotation se registra en LibDataBroker y LibDBIcon si están disponibles para que los agrupadores detecten el icono. El botón propio recupera su visibilidad tras `/reload` y conserva la posición del personaje.
 - JEFE en dorado y ADD en azul aparecen en letras grandes, con el borde del icono a juego. El paso actual tiene un borde más grueso. El tiempo se muestra por separado.
 - Una línea del color del nuevo objetivo anticipa los cambios directos entre JEFE y ADD. Al llegar al paso, un aviso de texto indica a qué objetivo cambiar.
 - Durante la práctica, el menú **...** reúne reinicio y salida. Al terminar aparece el resumen con acceso al detalle de tiempos, errores y repetición. Historial permite volver a intentos anteriores.

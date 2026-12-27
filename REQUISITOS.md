@@ -306,3 +306,5 @@ El repositorio conserva el [icono original](assets/LogRotation.png) en PNG de 12
 ## Requisitos del proceso de desarrollo
 
 **Configurado en el repositorio (no es una funcionalidad del addon).** Las reglas de trabajo y la coordinación de los siete especialistas se mantienen en [AGENTS.md](AGENTS.md) y [.codex/agents](.codex/agents). Los cambios se revisan contra los RF afectados y deben registrar por separado la evidencia de pruebas automatizadas y las comprobaciones pendientes en WoW. Las decisiones relevantes de diseño o riesgo de pérdida de información requieren autorización del propietario, igual que publicar en CurseForge. La configuración de agentes no modifica la versión de referencia ni el estado de aceptación de los RF anteriores.
+
+El coordinador debe evitar análisis duplicados y limitarse por defecto a dos subagentes simultáneos. Selecciona el modelo por subtarea cuando el cliente lo permita y conserva las comprobaciones de calidad. La entrega identifica los agentes utilizados y sus modelos cuando sean verificables.

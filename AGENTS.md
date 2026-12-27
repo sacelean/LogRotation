@@ -32,28 +32,42 @@ Comprueba este mapa contra el árbol actual si cambia la estructura.
 
 ## Coordinación de agentes
 
-El agente principal es el coordinador. Los siete perfiles de Codex están definidos en `.codex/agents/`. Delega activamente las tareas independientes y relevantes en los especialistas indicados en esta tabla cuando el cliente permita subagentes; no hace falta que el propietario vuelva a pedir delegación en cada tarea. Si la ejecución no expone subagentes personalizados, el coordinador aplica las instrucciones del perfil correspondiente y explica esta limitación.
+El coordinador resuelve directamente las tareas pequeñas, como corregir un texto o ajustar el tamaño de un icono. Delega en los perfiles de `.codex/agents/` solo cuando el trabajo independiente o una revisión especializada aporten valor. Si el cliente no admite esos perfiles, aplica las instrucciones pertinentes desde el hilo principal e indica la limitación.
 
-| Perfil | Cuándo debe intervenir | Alcance habitual |
-|---|---|---|
-| `arquitectura` | Cambios de varios módulos, contratos, migraciones o diseño relevante | Análisis y plan sin editar por defecto |
-| `desarrollo_lua` | Funcionalidad o correcciones Lua | Archivos de implementación asignados |
-| `blizzard_api` | Uso o cambio de API, eventos, información restringida o comportamiento en combate | Revisión de compatibilidad sin editar |
-| `rendimiento` | Cambios de eventos, temporizadores, refresco, datos guardados o rutas calientes | Auditoría; optimización asignada |
-| `ui_ux` | Cambios visibles, interacción, minimapa, avisos o informes | Archivos de interfaz asignados |
-| `qa_testing` | Cambios de código, regresiones o validación de requisitos | Pruebas y revisión; edición de tests asignados |
-| `documentacion_releases` | Implementaciones, documentación o preparación de versiones | Documentación asignada y lista de control de release |
+### Selección dinámica de modelos
 
-### Flujo obligatorio ajustado al alcance
+Elige para cada subtarea el modelo disponible de menor consumo que pueda resolverla con calidad. Respeta las preferencias explícitas del propietario y las capacidades del cliente. Usa esta tabla como guía al delegar, sin fijar modelos ni niveles de razonamiento en los TOML.
 
-1. **Contexto:** comprobar repositorio, rama, estado/diff, requisitos y archivos implicados. Identificar decisiones que requieren al propietario y pedirlas antes de implementar esa parte.
-2. **Diseño:** para tareas complejas, delegar análisis a arquitectura y, si procede, a Blizzard API o rendimiento; los análisis independientes pueden ejecutarse en paralelo.
-3. **Implementación:** asignar Lua y/o UI según el cambio, con archivos no solapados si trabajan en paralelo. Para cambios pequeños, el coordinador puede resolver directamente con las reglas del perfil y las revisiones relevantes.
-4. **Revisión:** entregar cambios a QA y a los revisores de API/rendimiento/UI que correspondan. Consolidar hallazgos y corregir regresiones; si queda un bloqueo, comunicarlo.
-5. **Documentación:** una vez integrados los cambios y resultados de pruebas, actualizar la documentación con el perfil correspondiente.
-6. **Entrega:** el coordinador verifica los cambios integrados, ejecuta pruebas, revisa el diff y entrega un commit descriptivo a GitHub según las instrucciones del propietario. Comprueba si hay workflows de publicación antes del push; si publicarían en CurseForge, no los dispares sin autorización. Usa una rama/PR segura si la rama de destino está protegida o tiene publicación automática.
+| Perfil | Encargo | Habitual | Complejo |
+|---|---|---|---|
+| Coordinador | Planificación, integración y entrega | Sol | Astra |
+| `arquitectura` | Revisar contratos, diseño entre módulos y migraciones | Sol | Astra |
+| `desarrollo_lua` | Implementar funcionalidad y corregir errores en Lua | Sol | Astra |
+| `blizzard_api` | Revisar eventos, datos restringidos y compatibilidad en combate | Sol | Astra |
+| `rendimiento` | Auditar CPU, memoria y refresco u optimizar el código asignado | Sol | Astra |
+| `ui_ux` | Diseñar e implementar paneles, minimapa, avisos e informes | Sol | Sol |
+| `qa_testing` | Comprobar requisitos, reproducir fallos y añadir pruebas | Sol | Astra |
+| `documentacion_releases` | Mantener documentación y preparar versiones | Luna | Sol |
 
-No activar los siete perfiles por rutina: emplear solo los necesarios según el alcance. Una tarea de documentación no exige involucrar a todos los revisores de código. Los subagentes heredan el modelo y las condiciones de la sesión por defecto; no fijar modelos ni aumentar el consumo sin necesidad. Los subagentes no crean otros subagentes, ni realizan commits/push/release: el coordinador integra y entrega. Si dos agentes requieren el mismo archivo, asignar un único escritor o ejecutar los cambios de forma secuencial.
+- Cuando el cliente permita elegir, usa Luna (`gpt-6-luna`) para tareas acotadas y repetitivas, Sol (`gpt-6.2-sol`) para el desarrollo habitual y Astra (`gpt-6.3-astra`) para problemas complejos que justifiquen el coste adicional.
+- Ajusta el razonamiento al trabajo. Usa un nivel bajo o medio para tareas sencillas si el modelo lo admite. Auméntalo solo cuando sea necesario para analizar dependencias, casos límite o riesgos. Con Luna, parte de `high` si está disponible.
+- Justifica cualquier escalado por un riesgo o bloqueo concreto, como una posible pérdida de datos al migrar perfiles, una regresión entre varios módulos o pruebas contradictorias. Escala solo la parte afectada y aprovecha la evidencia reunida.
+- El coordinador conserva el modelo seleccionado en la sesión. Su fila es una recomendación para elegir sesión. Si el cliente no permite elegir el modelo de un subagente o falta el modelo sugerido, usa uno adecuado disponible o la configuración heredada. No abras otra sesión solo para cambiar de modelo.
+
+### Consumo y delegación
+
+- Mantén por defecto **como máximo dos subagentes simultáneos**, sin contar al coordinador. Si hacen falta más especialistas, organiza turnos y respeta los límites inferiores del cliente. Los subagentes no delegan a su vez.
+- Define para cada encargo una pregunta, los archivos y símbolos relevantes y el resultado esperado. Comparte hallazgos y diffs concretos. Evita repetir búsquedas, leer archivos completos innecesariamente o duplicar análisis, salvo que se requiera una verificación independiente.
+- Asigna un único escritor por archivo. Pide informes internos breves con hallazgos, cambios, pruebas y bloqueos. Incluye registros extensos solo si hacen falta para diagnosticar un fallo.
+- Reutiliza resultados válidos de la misma revisión. Mantén todas las pruebas y controles de calidad aplicables al cambio integrado, aunque el coordinador trabaje solo.
+
+### Flujo de trabajo
+
+1. **Contexto.** Revisa la rama, el diff, los requisitos y el código implicado. Consulta al propietario antes de tomar decisiones importantes.
+2. **Diseño e implementación.** Revisa la viabilidad y los riesgos. En cambios complejos, delega el análisis pertinente. Distribuye la implementación entre Lua e interfaz cuando se pueda separar.
+3. **Revisión.** Verifica los requisitos, la compatibilidad y el rendimiento que afecte el cambio. Corrige regresiones y comunica los bloqueos.
+4. **Documentación.** Actualiza los documentos pertinentes con los cambios integrados y los resultados de las pruebas.
+5. **Entrega.** Solo el coordinador integra, comprueba el diff y las pruebas finales, realiza el commit y lo sube a GitHub. Comprueba los workflows antes del push. Si la rama está protegida o publicaría automáticamente en CurseForge, usa una rama o PR segura sin activar la publicación.
 
 ## Reglas técnicas
 
@@ -86,4 +100,4 @@ Antes de entregar:
 - [ ] README, REQUISITOS, ROADMAP y CHANGELOG revisados/actualizados cuando proceda; sin incrementar la versión si no se ha acordado.
 - [ ] Diff final revisado, commit y push verificados, sin publicar en CurseForge.
 
-Informa al propietario de qué se cambió, qué se probó, qué queda pendiente, decisiones tomadas y enlace al commit o PR.
+Informa al propietario de qué se cambió, qué se probó, qué queda pendiente, decisiones tomadas y enlace al commit o PR. Añade una línea con los agentes que intervinieron y los modelos utilizados cuando se puedan verificar. Si trabajaste sin subagentes, indícalo. Distingue el modelo solicitado del confirmado y evita estimar tokens o ahorros sin mediciones.

@@ -80,3 +80,12 @@ El addon muestra qué habilidad practicar. El jugador decide cuándo lanzarla y 
 ## Desarrollo y agentes de Codex
 
 Las [instrucciones de trabajo](AGENTS.md) definen el flujo de desarrollo, las validaciones y cuándo delegar en los [siete perfiles especializados](.codex/agents): arquitectura, desarrollo Lua, Blizzard API, rendimiento, UI/UX, QA y documentación/releases. El coordinador resuelve las tareas pequeñas directamente y limita la delegación a dos subagentes simultáneos por defecto. La [selección de modelos](AGENTS.md#selección-dinámica-de-modelos) depende de la complejidad y de las opciones del cliente. Estos perfiles solo intervienen durante el desarrollo. Consulta también el [registro de cambios](CHANGELOG.md).
+
+## Publicación en CurseForge
+
+Copia `.env.example` a `.env` y configura `CF_API_KEY` localmente. El proyecto es 1909765 y el canal predeterminado es beta. No subas el token a GitHub.
+
+- `bash scripts/build.sh`: genera el ZIP en `releases/`.
+- `bash scripts/publish.sh --check`: comprueba el paquete y las notas sin red.
+- `bash scripts/publish.sh --preflight`: consulta la API sin publicar.
+- `bash scripts/publish.sh`: publica; requiere autorización previa.

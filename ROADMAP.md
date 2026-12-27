@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La referencia actual es **0.4.2**. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+El TOC mantiene la versión **0.4.2**. El código de desarrollo incluye el hito **0.5.0**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -37,8 +37,6 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
-| Comparación | Aviso inmediato de error y desfases por paso | Historial de habilidad ejecutada frente a la esperada | 0.5.0 |
-| Estadísticas | Resumen y referencia anterior | Historial consultable, puntuación y evolución | 0.5.0 |
 | Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.0 |
 | Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.0 |
 | Atajos | Barras de Blizzard | Macros y barras de terceros | 0.7.0 |
@@ -64,10 +62,12 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 ### 0.5.0 · Evaluación e historial
 
-- [ ] [Registrar errores](REQUISITOS.md#rf-09) con la habilidad esperada y la ejecutada.
-- [ ] [Calcular](REQUISITOS.md#rf-11) precisión de rotación y temporal, errores, omisiones, racha, mejora y puntuación global sobre 100.
-- [ ] Conservar un historial de intentos y mostrar la evolución del jugador.
-- [ ] Distinguir resultados parciales, completos y pasos que WoW no permita evaluar.
+- [x] [Registrar errores](REQUISITOS.md#rf-09) con la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento.
+- [x] [Calcular](REQUISITOS.md#rf-11) precisión, puntualidad, racha, mejora y nota sobre 100 con pesos del 60 % y el 40 % para precisión y puntualidad.
+- [x] Consultar y repetir los últimos 10 intentos nuevos por rotación, modo y filtro. Conservar los informes de la 0.4.2 aparte.
+- [x] Distinguir resultados parciales, completos y pasos que WoW no permita evaluar.
+
+**Validación pendiente en WoW** · Probar los tres modos en el muñeco, el prepull y el inicio automático. Revisar la lectura de las pestañas a distintas escalas, los lanzamientos ocultos en combate y la conservación del historial al actualizar y usar `/reload`.
 
 ### 0.6.0 · Entrenamiento avanzado
 

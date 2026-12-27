@@ -77,23 +77,10 @@ local settingsKeys={"size","opacity","count","vertical","success","error"}
 local activeIDs,excludedIDs,sent={},{},{}
 local timing=label(live,16,146,431,"GameFontNormal")
 local feedback=label(live,16,168,432)
-local summary=label(report,17,48,616,"GameFontNormal")
-local previous=label(report,17,72,616)
-local quality=label(report,17,95,616,"GameFontHighlightSmall")
-local columns={16,64,270,352,438,535,633}
-local function row(y,font)
-    local r={}
-    for i=1,#columns-1 do r[i]=label(report,columns[i],y,columns[i+1]-4,font) end
-    return r
-end
-local header=row(125,"GameFontNormalSmall")
-for i,t in ipairs({"Paso","Habilidad","Log","Tú","Desfase","Anterior"}) do header[i]:SetText(t) end
-local lines={}
-for i=1,10 do lines[i]=row(131+i*21,"GameFontHighlightSmall") end
-local pageLabel=label(report,17,380,95)
+local reportUI
 local db,profile,current,run,options
 local events,keys={},{}
-local pos,page,view=1,1,"setup"
+local pos,view=1,"setup"
 local autoRun,pending,finished,notice=false,nil,false,nil
 local modes={hybrid="Híbrido",step="Secuencial",chrono="Cronológico"}
 local cycle={hybrid="step",step="chrono",chrono="hybrid"}
@@ -169,42 +156,6 @@ local function history()
     profile.history[key]=profile.history[key] or {other={}}
     return profile.history[key]
 end
-local function drawReport()
-    local h=history()
-    local d=h and h.latest
-    if not d then return end
-    local b=h.previous
-    if b and (b.clock~=d.clock or b.first~=d.first) then b=nil end
-    local avg=LR.meanAbs(d)
-    title:SetText("Intento   /   "..modes[d.mode].."   ·   "..(d.complete and "Finalizado" or "Parcial"))
-    summary:SetText(string.format("%d/%d aciertos   ·   %d saltos   ·   %d omitidos   ·   Desfase medio absoluto %s",
-        d.hits,#events-d.first+1,d.skipped,d.missing,avg and string.format("%.2f s",avg/1000) or "—"))
-    local diff,n=LR.compare(d,b)
-    if diff then
-        local change=math.abs(diff)<5 and "Sin cambio" or string.format("%.2f s %s",math.abs(diff)/1000,diff<0 and "más cerca del log" or "más lejos del log")
-        previous:SetText(change.." respecto al anterior en "..n.." pasos comunes.")
-    else
-        previous:SetText("Repite con el mismo inicio, modo y filtro para comparar los pasos comunes.")
-    end
-    quality:SetText(string.format("%d antes   ·   %d a tiempo (±0,25 s)   ·   %d tarde   ·   %s",d.early,d.onTime,d.late,
-        d.clock=="first" and "El primer acierto no puntúa." or "Tiempos relativos al inicio."))
-    local pages=math.max(1,math.ceil((d.last-d.first+1)/10))
-    page=math.max(1,math.min(pages,page))
-    pageLabel:SetText(page.." / "..pages)
-    for i,cells in ipairs(lines) do
-        local index=d.first+(page-1)*10+i-1
-        local r=d.rows[index]
-        local e=events[index]
-        local old=b and b.rows[index]
-        local values={}
-        if e and index<=d.last then
-            local outcome=r and ({skip="Salto",miss="Omitido",anchor="Referencia"})[r.result]
-            values={index,spellName(e.spellID),stamp(e.time),r and r.delta and stamp(e.time+r.delta) or "—",
-                outcome or delta(r and r.delta),delta(old and old.delta)}
-        end
-        for j,c in ipairs(cells) do c:SetText(values[j] or "") end
-    end
-end
 local function clockText()
     if not run then return end
     local e=events[pos]
@@ -248,7 +199,7 @@ local function layout()
     if id==layoutID then return end
     layoutID=id
     local compact=view=="live" or editing
-    local w,h=650,436
+    local w,h=650,view=="report" and 520 or 436
     if compact then
         local y
         w,y=display:layout(options)
@@ -280,6 +231,7 @@ local function render()
     live:SetShown(active or editing)
     editor:SetShown(editing)
     report:SetShown(view=="report")
+    if reportUI and view~="report" then reportUI:clear() end
     for _,b in ipairs(liveButtons) do b:SetShown(active) end
     if editing then
         title:SetText("Diseño y avisos   /   Vista previa")
@@ -293,7 +245,7 @@ local function render()
         title:SetText(modes[run.mode].."   ·   "..pos.." / "..#events.."   ·   "..run.data.hits.." aciertos")
         showCards(liveCards)
         clockText()
-    elseif view=="report" then drawReport()
+    elseif view=="report" then reportUI:draw()
     else
         title:SetText("LogRotation   /   Rotaciones")
         local canEdit=not InCombatLockdown()
@@ -322,7 +274,7 @@ local function rebuild()
             end
         end
     end
-    pending,finished,pos,page=nil,false,1,1
+    pending,finished,pos=nil,false,1
 end
 local function selectProfile(index)
     local p=db.list[index]
@@ -377,27 +329,31 @@ local function import()
     selectProfile(#db.list)
     status:SetText("Rotación guardada. "..#events.." pasos. Inicia el test o entra en combate.")
 end
+local start
 local function showReport()
-    local h=history()
-    if not h or not h.latest then
+    local attempts=LR.attempts(history())
+    if #attempts==0 then
+        view="setup"
+        render()
         status:SetText("Completa un paso con este modo y filtro para comparar intentos.")
         return
     end
-    page,view=1,"report"
+    if not reportUI then
+        reportUI=LR.newReport(report,title,label,button,stamp,delta,spellName,
+            function() view="setup" render() end,
+            function(d)
+                start(d.clock=="count" and "pre" or d.clock=="pull" and "auto" or "test",d.first)
+            end)
+    end
+    reportUI:open(attempts,events,modes[profile.mode].."   ·   "..groups[profile.filter].."   ·   "..profile.name)
+    view="report"
     render()
 end
 local function finish(message,summaryView)
     if not run then return end
     f:SetScript("OnUpdate",nil)
     local d=run.data
-    d.complete=run.done or false
-    if d.last then
-        local h=history()
-        -- Conservar una referencia por reloj sin duplicar tablas en SavedVariables.
-        if h.latest then h.other[h.latest.clock]=h.latest end
-        h.previous,h.latest=h.other[d.clock],d
-        h.other[d.clock]=nil
-    end
+    if d.last then LR.saveAttempt(history(),run,GetServerTime()) end
     finished=run.done or false
     run,autoRun,pending=nil,false,nil
     sent={}
@@ -421,7 +377,7 @@ local function tick(_,elapsed)
     ticker=0
     if run:tick(now()) then notice=nil updatePosition() else clockText() end
 end
-local function start(kind,where)
+start=function(kind,where)
     if #events==0 then
         view="setup"
         render()
@@ -458,13 +414,35 @@ local function skip()
         updatePosition()
     else move(pos+1) end
 end
-local function onCast(unit,guid,id,recorded)
-    if not (issecretvalue and issecretvalue(unit)) and unit~="player" then return end
-    if issecretvalue and issecretvalue(id) then
-        if run then notice="Lanzamiento oculto por WoW. Puedes usar Saltar." clockText() end
+local function hiddenCast(guid)
+    local at=now()
+    if not run then
+        -- Como en un inicio visible, solo enlazar un evento reciente con el pull.
+        if db and db.auto and events[1] and not InCombatLockdown()
+            and (not pending or pending.hidden or at-pending.time>=1000) then
+            pending={time=at,hidden=true}
+        end
         return
     end
+    if guid then
+        if run.seen[guid] then return end
+        run.seen[guid]=true
+        sent[guid]=nil
+    end
+    local unknown=run:unavailable(at)
+    if unknown then notice="Lanzamiento oculto por WoW. Puedes usar Saltar."
+    elseif run.pos~=pos then notice=nil end
+    if run.done or run.pos~=pos then updatePosition()
+    elseif unknown then clockText() end
+end
+local function onCast(unit,guid,id,recorded)
+    local hiddenUnit=issecretvalue and issecretvalue(unit)
+    if not hiddenUnit and unit~="player" then return end
     if issecretvalue and issecretvalue(guid) then guid=nil end
+    if hiddenUnit or (issecretvalue and issecretvalue(id)) then
+        hiddenCast(guid)
+        return
+    end
     if not run then
         -- El golpe que abre el combate puede llegar justo antes de REGEN_DISABLED.
         if db and db.auto and not InCombatLockdown() and events[1] then
@@ -477,12 +455,14 @@ local function onCast(unit,guid,id,recorded)
     if not id then return end
     local fromPlayer=guid and sent[guid]==id
     if guid then sent[guid]=nil end
-    local matched,expected=run:cast(recorded or now(),id,guid)
+    local at=recorded or now()
+    local matched,expected=run:cast(at,id,guid)
     if matched then
         notice=nil
         LR.playCue(options,false)
     elseif expected and (activeIDs[id] or (fromPlayer and not excludedIDs[id])) then
         -- Ignorar efectos automáticos ajenos a la rotación y acciones filtradas.
+        run:wrong(at,expected,id)
         notice=LR.feedbackColor("wrong","Error   ·   Se esperaba "..spellName(expected))
         LR.playCue(options,true)
         clockText()
@@ -582,23 +562,16 @@ liveButtons[1]=button(live,12,192,95,"Saltar",skip)
 liveButtons[2]=button(live,112,192,102,"Reiniciar",function() start("test") end)
 liveButtons[3]=button(live,219,192,120,"Terminar",function() finish("Intento terminado.",true) end)
 liveButtons[4]=button(live,344,192,109,"Opciones",function() finish("Test detenido.",false) end)
-button(report,105,373,63,"<",function() page=page-1 drawReport() end)
-button(report,173,373,63,">",function() page=page+1 drawReport() end)
-button(report,243,373,174,"Rotaciones",function() view="setup" render() end)
-button(report,424,373,208,"Repetir intento",function()
-    local d=history().latest
-    start(d.clock=="count" and "pre" or d.clock=="pull" and "auto" or "test",d.first)
-end)
-label(report,17,410,620,"GameFontHighlightSmall"):SetText("− Antes   ·   + Tarde   ·   Log y Tú indican el momento del lanzamiento completado.")
 f:EnableMouseWheel(true)
 f:SetScript("OnMouseWheel",function(_,d)
     if run then return end
-    if view=="report" then page=page+(d>0 and -1 or 1) drawReport()
+    if view=="report" then reportUI:scroll(d>0 and -1 or 1)
     else move(pos+(d>0 and -1 or 1)) end
 end)
 f:SetScript("OnHide",function()
     edit:ClearFocus() nameBox:ClearFocus()
     if run then finish("Intento detenido al cerrar la ventana.",false) end
+    if reportUI then reportUI:clear() end
     view="setup"
 end)
 f:SetScript("OnShow",function() init() render() end)
@@ -642,7 +615,10 @@ f:SetScript("OnEvent",function(_,event,...)
         if not run and db.auto and current and #events>0 and specMatches() then
             local open=pending
             start("auto")
-            if run and open and now()-open.time<1000 then onCast("player",open.guid,open.id,open.time) end
+            if run and open and now()-open.time<1000 then
+                if open.hidden then hiddenCast()
+                else onCast("player",open.guid,open.id,open.time) end
+            end
         elseif not run and current and db.auto then
             status:SetText("Revisa la especialización y los filtros de la rotación.")
         end

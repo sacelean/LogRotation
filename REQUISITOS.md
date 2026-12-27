@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.4.2 para WoW Retail. Los objetivos posteriores corresponden a la propuesta de desarrollo hasta la 1.0.0.
+**Referencia funcional** · El TOC mantiene la versión 0.4.2 para WoW Retail. El código de desarrollo incorpora el hito 0.5.0 de evaluación e historial, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -16,7 +16,7 @@ El jugador controla sus hechizos y objetivos. El addon reproduce una secuencia i
 | Parcial | Existe una función básica y se especifica la ampliación prevista. |
 | Propuesto | El comportamiento se ha definido para una versión futura. |
 
-Cada apartado distingue el comportamiento actual del previsto. Los criterios de aceptación describen cómo verificar el requisito completo. Las decisiones propuestas para métricas y casos ambiguos siguen abiertas a revisión tras las pruebas.
+Cada apartado distingue el comportamiento actual del previsto. Los criterios de aceptación describen cómo verificar el requisito completo. Las pruebas locales se indican por separado de la validación en WoW.
 
 ## RF-01
 
@@ -83,7 +83,7 @@ El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negat
 | Modo | Qué mueve la cola | Comportamiento ante un paso pendiente |
 |---|---|---|
 | Secuencial | El lanzamiento correcto o un salto manual | Espera al jugador. |
-| Cronológico | El reloj de la secuencia | Registra una omisión si vence la ventana del paso sin acierto. |
+| Cronológico | El reloj de la secuencia | Al vencer la ventana sin acierto, registra una omisión o marca el paso como [sin evaluar](#rf-09) si WoW ocultó un lanzamiento. |
 | Híbrido | El lanzamiento correcto o un salto manual | Espera al jugador y muestra la diferencia con el tiempo de referencia. |
 
 **Ampliación.** Ofrecer resincronización opcional cuando el jugador haya omitido varios pasos. Buscar una coincidencia posterior inequívoca y dejar constancia de las omisiones. Si la misma habilidad aparece varias veces y no hay contexto suficiente, ofrecer el salto manual.
@@ -148,9 +148,11 @@ En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y
 
 ### Informe y comparación de intentos
 
-**Parcial · 0.3.0 → 0.5.0.** El informe distingue intentos completos y parciales. Muestra aciertos, saltos, omisiones, puntualidad, desfase medio absoluto y detalle por paso. Para comparar, utiliza la misma rotación, modo, filtro, tipo de inicio y primer paso. La variación se calcula sobre pasos medidos en los dos intentos.
+**Implementado · Hito 0.5.0 en desarrollo.** El informe distingue intentos completos y parciales. **Pasos** compara el intento seleccionado con el anterior que coincida en rotación, modo, filtro, tipo de inicio y primer paso. La mejora se calcula solo con los tiempos medidos en ambos. El informe indica si falta un intento compatible o si no hay pasos medidos en común.
 
-**Ampliación.** Mostrar la habilidad esperada y la ejecutada cuando difieran. Registrar el momento de la desviación y conservar el acierto posterior. Separar errores identificables, acciones excluidas y lanzamientos que WoW no permita evaluar.
+**Errores** guarda el paso, la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluida la cuenta atrás si la hay. Cada error identificado según [RF-10](#rf-10) queda registrado aunque el jugador corrija el paso. La corrección cuenta como un único acierto en **Pasos**. Si el intento termina con un error pendiente, el paso figura como «Error».
+
+**Datos ocultos.** Si WoW oculta la unidad o el hechizo, el evento por sí solo no avanza la secuencia ni suma un error. En cronológico se actualiza primero el reloj y se ignoran los eventos ocultos anteriores a la ventana del paso, que empieza 0,25 s antes de su inicio estimado. Si el paso pendiente recibe un acierto identificable, se registra normalmente. Si sigue sin confirmar al saltarlo, vencer su ventana o cerrar el intento, queda «Sin evaluar» y se excluye de la nota.
 
 **Aceptación**
 
@@ -184,18 +186,24 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 
 ### Evaluación, puntuación e historial
 
-**Parcial · 0.3.0 → 0.5.0.** El resumen actual cubre cantidades y desfase. Se propone añadir un historial navegable y métricas de rendimiento para cada rotación.
+**Implementado · Hito 0.5.0 en desarrollo.** Cada personaje guarda los últimos 10 intentos nuevos por combinación de rotación, modo y filtro. Al guardar el undécimo se sustituye el más antiguo de esos 10. Los intentos vacíos no ocupan espacio. Los informes de la 0.4.2 se conservan aparte, sin atribuirles fechas, errores, rachas ni notas que no se registraron.
 
-| Métrica | Definición propuesta |
+**Historial** permite elegir un intento por su fecha de finalización, consultar sus pasos y errores o repetirlo desde su primer paso. Muestra el estado, el tipo de inicio, ambos porcentajes y la nota. La rueda del ratón y las flechas cambian de página.
+
+| Métrica | Cálculo |
 |---|---|
 | Precisión de rotación | Porcentaje de pasos evaluables acertados a la primera. |
 | Precisión temporal | Porcentaje de lanzamientos medidos dentro del margen de puntualidad. |
 | Desfase medio absoluto | Distancia media al tiempo de referencia, en segundos. |
 | Habilidades incorrectas | Acciones identificadas que difieren de la esperada, tras aplicar los filtros. |
 | Omisiones y saltos | Pasos vencidos o ignorados por el jugador, en recuentos separados. |
-| Racha | Mayor número de pasos consecutivos acertados a la primera. |
+| Racha | Mayor número de pasos evaluables consecutivos acertados a la primera. |
 | Mejora | Variación frente al intento compatible anterior en los pasos comunes. |
-| Puntuación global | Resultado sobre 100. Queda por acordar el peso de precisión, tiempo y omisiones. |
+| Puntuación global | 0,60 × precisión de rotación + 0,40 × precisión temporal. Se usan los porcentajes sin redondear y se redondea el resultado al entero más cercano, con los empates hacia arriba. |
+
+Un paso con varios errores pierde una sola vez el acierto a la primera. Los saltos y las omisiones también reducen la precisión de rotación. Un acierto corregido puede puntuar en tiempo. El acierto que sincroniza el reloj cuenta para la rotación y queda fuera de la precisión temporal. El cálculo excluye los pasos filtrados, sin evaluar o aún no abordados en un intento parcial. Si faltan pasos evaluables o tiempos medidos, la nota muestra «Sin datos».
+
+**Pruebas locales superadas con `texlua`.** [Evaluación](tests/evaluation.lua) cubre, entre otros casos, 4 aciertos a la primera de 6 pasos y 4 lanzamientos puntuales de 5 medidos, con un resultado reproducible de 72/100. [Integración del informe](tests/report_ui.lua) comprueba la navegación, los filtros, el registro de errores y la recarga simulada. La aceptación en WoW sigue pendiente.
 
 **Aceptación**
 

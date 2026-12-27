@@ -4,7 +4,9 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate.
 
-**Versión 0.4.2** · [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
+**Versión del TOC 0.4.2** · Evaluación e historial del hito 0.5.0 en desarrollo, sin publicar.
+
+[Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
 ## Primera práctica
 
@@ -14,6 +16,16 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 4. Pulsa **Terminar** y después **Repetir intento**. El informe compara los pasos medidos en ambos intentos. Un desfase negativo indica adelanto y uno positivo indica retraso.
 
 Si prefieres iniciar cada intento manualmente, desactiva **Auto**. Con el inicio automático activo, la rotación seleccionada arranca al entrar en combate si coincide con tu especialización.
+
+## Revisar un intento
+
+Abre **Comparar intentos** o escribe `/logrot stats`. Si estás practicando, el comando termina el intento. El informe tiene tres pestañas.
+
+- **Pasos** compara tus tiempos con el registro y con el intento anterior compatible. Para medir la mejora, repite con la misma rotación, modo, filtro, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
+- **Errores** muestra qué habilidad se esperaba, cuál lanzaste y cuánto tiempo había pasado desde el inicio del intento. Si corriges el error, el acierto queda en **Pasos**.
+- **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo y filtro por personaje. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
+
+La **nota sobre 100** combina un 60 % de aciertos a la primera y un 40 % de puntualidad (±0,25 s). Se redondea al entero más cercano. Verás «Sin datos» si faltan pasos evaluables o tiempos medidos. Los saltos y las omisiones reducen los aciertos a la primera. Los pasos sin evaluar y los que aún no habías alcanzado al terminar quedan fuera. Consulta el [cálculo detallado](REQUISITOS.md#rf-11).
 
 ## Botón del minimapa
 

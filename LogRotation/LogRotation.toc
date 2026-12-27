@@ -6,6 +6,8 @@
 ## SavedVariablesPerCharacter: LogRotationCode, LogRotationDB
 Import.lua
 Practice.lua
+Evaluation.lua
 Display.lua
 Minimap.lua
+Report.lua
 Preview.lua

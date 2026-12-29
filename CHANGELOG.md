@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+### 0.6.1 · Compartir rotaciones
+
+- Abre **Rotaciones → ... → Exportar** para revisar y copiar un código LR1 de una grabación o de una rotación importada.
+- La copia conserva todos los pasos y excluye siempre los identificadores de Warcraft Logs, el nombre local, el historial, los atajos y los ajustes.
+- El receptor puede practicar con sus propias teclas. Volver a importar el mismo código compartido conserva sus intentos.
+
 ### 0.6.0 · Grabación de openers
 
 - Graba tu apertura con un muñeco desde **Rotaciones** o desde **Entrenar** si todavía no has importado nada.

@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.6.0**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La versión de desarrollo es **0.6.1**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -14,9 +14,11 @@ La versión de desarrollo es **0.6.0**, sin publicar. Las casillas marcadas indi
 | 0.5.1 | Interfaz por tareas | Preparar, entrenar y revisar los resultados en vistas separadas. |
 | 0.5.2 | Preparación antes del intento | Dar 3 segundos al pulsar Empezar práctica en el muñeco. |
 | 0.6.0 | Grabación | Grabar, revisar y practicar un opener propio. |
+| 0.6.1 | Intercambio | Compartir una grabación o una rotación importada sin identificadores de Warcraft Logs. |
+| 0.6.x | Entrenamiento avanzado | Repetir tramos, ajustar el ritmo y recuperar la posición. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
-| 0.9.0 | Gestión e intercambio | Compartir rotaciones grabadas o importadas mediante un código, editarlas y organizar perfiles. |
+| 0.9.0 | Edición y organización | Duplicar y editar rotaciones, organizar perfiles y comprimir códigos. |
 | 1.0.0 | Estabilización y publicación | Validar el flujo completo y publicar en CurseForge. |
 
 La prioridad inicial es que el jugador pueda interpretar el desfase y comparar sus intentos. Las versiones indican el orden propuesto y pueden cambiar según las pruebas en WoW.
@@ -100,6 +102,13 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Probar con muñeco, habilidades repetidas, instantáneas y canalizadas, cancelación, cambio de especialización, salida de combate, guardado y comparación tras `/reload`.
 
+### 0.6.1 · Intercambio de rotaciones
+
+- [x] [Exportar una rotación](REQUISITOS.md#rf-14) importada o grabada en un código LR1. Omitir siempre los identificadores de Warcraft Logs y los datos personales.
+- [x] Simular dos personajes con un [opener grabado](REQUISITOS.md#rf-17), atajos propios e historiales independientes.
+
+**Validación pendiente en WoW** · Probar la copia e importación real entre dos personajes, incluidos códigos largos y la recarga de la interfaz.
+
 ### Entrenamiento avanzado pendiente · serie 0.6
 
 - [ ] [Practicar el opener](REQUISITOS.md#rf-13) y repetir en bucle los primeros 30, 60 o 90 segundos.
@@ -120,10 +129,8 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [ ] Elegir el combate completo o un intervalo, filtrar habilidades y previsualizar la secuencia.
 - [ ] Generar y copiar un código compatible con el addon.
 
-### 0.9.0 · Gestión e intercambio
+### 0.9.0 · Edición y organización
 
-- [ ] [Exportar una rotación](REQUISITOS.md#rf-14) a un código que otro jugador pueda importar y practicar con sus propios atajos.
-- [ ] Verificar el recorrido completo con un [opener grabado](REQUISITOS.md#rf-17) y dos personajes distintos.
 - [ ] Duplicar y editar rotaciones.
 - [ ] Mostrar jefe, dificultad, jugador y fecha. Organizar por clase y especialización.
 - [ ] [Seleccionar perfiles automáticamente](REQUISITOS.md#rf-02) según especialización y encuentro.

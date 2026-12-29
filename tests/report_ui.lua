@@ -933,3 +933,106 @@ do
     assert(#LogRotationDB.list==2 and #history==2)
     print("OK: alta sin LR1, borrador, interacción con combate, revisión, recarga y comparación")
 end
+
+-- RF-14. Dos personajes simulados. Solo el texto seleccionado cambia de sesión.
+do
+    Minimap,LogRotationCode,LogRotationDB=nil,nil,nil
+    C_SpecializationInfo.GetSpecializationInfo=function() return 256 end
+    function UnitGUID() return "Creature-0-123-456-789-243207-ABCDEF" end
+    function methods:SetFocus() self.focused=true end
+    function methods:ClearFocus() self.focused=false end
+    function methods:HighlightText() self.highlighted=true end
+    local lr=login()
+    SlashCmdList.LOGROTATION("")
+    click("Grabar opener")
+    cast(609,401,"guid-privado")
+    cast(609.5,402,"guid-privado2")
+    click("Detener")
+    inputs[1]:SetText("Nombre privado")
+    click("Guardar y practicar")
+    SlashCmdList.LOGROTATION("test")
+    cast(610,401,"first")
+    cast(610.5,402,"last")
+    local original=LogRotationDB.list[1]
+    assert(original.history.hybrid1.attempts[1].metrics.score==100)
+    click("Rotaciones")
+    choose("...","Exportar")
+    local field=controls("EditBox")[1]
+    click("Seleccionar código")
+    assert(field.focused and field.highlighted)
+    local code=field:GetText()
+    assert(code==original.code and not code:find("privado") and visible("Sin identificadores"))
+    field:SetText("edición accidental")
+    field.scripts.OnTextChanged(field,true)
+    assert(field:GetText()==code)
+    click("Volver")
+    assert(not field.focused and field:GetText()=="" and visible("Mis rotaciones"))
+    LogRotationCode,LogRotationDB=nil,nil
+    lr=login()
+    lr.binding=function(id) return "F"..id end
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    inputs[2]:SetText(code)
+    click("Importar")
+    local receiver=LogRotationDB.list[1]
+    assert(receiver.code==code and not receiver.recorded and not next(receiver.history))
+    assert(visible("Opener compartido") and not visible("Pull 1") and visible("F401"))
+    SlashCmdList.LOGROTATION("test")
+    cast(620,401,"primera")
+    cast(620.5,402,"segunda")
+    assert(receiver.history.hybrid1.attempts[1].metrics.score==100)
+    assert(#original.history.hybrid1.attempts==1)
+    click("Rotaciones")
+    choose("...","Exportar")
+    assert(controls("EditBox")[1]:GetText()==code)
+    click("Volver")
+    click("Importar rotación")
+    inputs[2]:SetText(code)
+    click("Importar")
+    assert(#LogRotationDB.list==1 and LogRotationDB.list[1]==receiver and #receiver.history.hybrid1.attempts==1)
+    print("OK: exportación de opener, copia manual, segundo personaje, atajos e historial propio")
+end
+
+-- Exportar una fila distinta de la activa conserva ambas aunque empiece un combate.
+do
+    LogRotationCode,LogRotationDB=nil,nil
+    local lr=login()
+    SlashCmdList.LOGROTATION("")
+    local function import(name,code)
+        click("Importar rotación")
+        local fields=controls("EditBox")
+        fields[1]:SetText(name)
+        fields[2]:SetText(code)
+        click("Importar")
+    end
+    local body="-1000,101,300,B,R;0,102,0,A,U;1000,103,0,S,I"
+    local original="LR1:256:ABCDEF0123456789:233:488:3:"..body
+    import("Privada",original)
+    click("Rotaciones")
+    local other="LR1:256:abcde0123456789X:15:16:1:0,111,0,F,R"
+    import("Otra",other)
+    click("Rotaciones")
+    choose("...","Exportar")
+    local field=controls("EditBox")[1]
+    local code=field:GetText()
+    assert(code=="LR1:256:LogRotationShare:1:1:3:"..body and visible("Sin identificadores"))
+    assert(visible("3 pasos") and LogRotationDB.selected==2 and LogRotationCode==other)
+    assert(LogRotationDB.list[1].code==original and not next(LogRotationDB.list[1].history))
+    click("Seleccionar código")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    assert(visible("Terminar") and not field.focused and field:GetText()=="")
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    click("Rotaciones")
+    import("",code)
+    assert(visible("Rotación compartida") and not visible("Pull 1") and not visible("Actor 1"))
+    local dest=LogRotationDB.list[3]
+    assert(not next(dest.history) and dest.code==code)
+    click("Rotaciones")
+    LogRotationDB.list[1].code="dañado"
+    choose("...","Exportar")
+    assert(visible("Cabecera LR1 no válida") and not field:IsVisible() and field:GetText()=="")
+    assert(LogRotationCode==code and LogRotationDB.list[3]==dest)
+    print("OK: exportar otra fila, filtros, privacidad, cierre por combate y error sin pérdida")
+end

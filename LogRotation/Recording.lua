@@ -8,7 +8,7 @@ local function entry(ms,id)
     return ms..","..id..",0,X,R"
 end
 local function header(spec,count)
-    return "LR1:"..spec..":LogRotationLocal:1:1:"..count..":"
+    return "LR1:"..spec..":"..LR.localReport..":1:1:"..count..":"
 end
 function LR.newRecording(spec)
     return setmetatable({spec=spec,steps={},casts={},pending=0,

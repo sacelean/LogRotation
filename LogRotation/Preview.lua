@@ -19,7 +19,7 @@ close:SetPoint("TOPRIGHT",-4,-4)
 local UI=LR.ui
 local label,button=UI.label,UI.button
 local pages,actions={},{}
-local header,training,library,form,settings,reportUI
+local header,training,library,form,settings,reportUI,exportUI
 local title,display,timing,feedback
 local recording,recorder
 -- nil prepara al jugador, 0 inicia directamente y un valor positivo mide el prepull.
@@ -276,13 +276,14 @@ local function render()
         if lastView and pages[lastView] then pages[lastView]:Hide() end
         if lastView=="report" then reportUI:clear() end
         if lastView=="form" then form:clear() end
+        if lastView=="export" then exportUI:clear() end
         local showHeader=view~="live" and view~="record"
         if showHeader and not header then header=UI.header(f,go) end
         if header then header:SetShown(showHeader) end
         status:SetShown(view=="setup" or view=="library")
         f:SetAlpha(view=="live" and LR.displayAlpha(options) or 1)
         if showHeader then
-            local route=({form="library",report="history",emptyHistory="history"})[view] or view
+            local route=({form="library",export="library",report="history",emptyHistory="history"})[view] or view
             header:select(route)
         end
         lastView=view
@@ -295,7 +296,7 @@ local function render()
         if not training then training=UI.training(page(view),actions,groups) end
         local first=finished and 1 or pos
         local content=training:draw({profile=profile,draft=recording,spec=profile and specialization(),pull=current and current.fight,
-            mode=profile and modes[profile.mode],total=#events,pos=first,expanded=expanded,count=options.count,delay=delay})
+            origin=current and current.origin,mode=profile and modes[profile.mode],total=#events,pos=first,expanded=expanded,count=options.count,delay=delay})
         if profile then showCards(training.cards,first) end
         h=80+content
     elseif view=="library" then
@@ -318,6 +319,7 @@ local function render()
             button(p,185,173,280,"Ir a entrenar",function() go("setup") end,"primary")
         end
         h=344
+    elseif view=="export" then h=462
     elseif view=="form" then h=436 end
     if width~=w or height~=h then
         width,height=w,h
@@ -615,9 +617,13 @@ local function submit()
                 return
             end
         end
-        if name=="" then name="Spec "..r.spec.." · Actor "..r.source end
+        if name=="" then
+            if r.origin=="opener" then name="Opener compartido · "..r.spec
+            elseif r.origin=="shared" then name="Rotación compartida · "..r.spec
+            else name="Spec "..r.spec.." · Actor "..r.source end
+        end
         db.list[#db.list+1]={name=name,code=code,mode="hybrid",filter=1,history={}}
-        selectProfile(#db.list)
+        selectProfile(#db.list,r)
     else
         local i=findItem(form.item)
         if not i then go("library") return end
@@ -641,6 +647,14 @@ end
 function actions.manage(item,kind)
     if run or InCombatLockdown() or not f:IsShown() then return end
     if kind~="import" and (view~="library" or not findItem(item)) then return end
+    if kind=="export" then
+        local code,data=LR.exportCode(item.code)
+        if not code then status:SetText(data) return end
+        if not exportUI then exportUI=UI.export(page("export"),actions.library) end
+        go("export")
+        exportUI:open(item.name,code,data)
+        return
+    end
     if not form then
         form=UI.form(page("form"),submit,function()
             if form.kind=="import" then form.draftName,form.draftCode=nil,nil end
@@ -738,6 +752,7 @@ f:SetScript("OnHide",function()
     if run then finish("Intento detenido al cerrar la ventana.",false) end
     if reportUI then reportUI:clear() end
     if form then form:clear() end
+    if exportUI then exportUI:clear() end
     view="setup"
 end)
 f:SetScript("OnShow",function() init() render() end)
@@ -815,6 +830,7 @@ f:SetScript("OnEvent",function(_,event,...)
     end
     if event=="PLAYER_REGEN_DISABLED" then
         if view=="form" then form:saveDraft() go("library") end
+        if view=="export" then go("library") end
         if not run and db.auto and current and #events>0 and specMatches() then
             local open=pending
             start("auto")

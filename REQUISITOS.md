@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.6.0 para WoW Retail, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.6.1 para WoW Retail, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -22,7 +22,7 @@ Cada apartado distingue el comportamiento actual del previsto. Los criterios de 
 
 ### Importación de una secuencia LR1
 
-**Implementado · 0.3.0.** Fuera de combate, el jugador pega un código y puede darle un nombre. La cabecera identifica la especialización, el informe, el combate, el jugador y la cantidad de pasos. Cada paso guarda tiempo del evento, ID de hechizo, duración registrada, tipo de objetivo y grupo.
+**Implementado · 0.3.0.** Fuera de combate, el jugador pega un código y puede darle un nombre. La cabecera identifica la especialización y el número de pasos. Los originales de Warcraft Logs incluyen informe, combate y jugador. Las copias compartidas usan los marcadores de [RF-14](#rf-14). Cada paso guarda tiempo del evento, ID de hechizo, duración registrada, tipo de objetivo y grupo.
 
 El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negativos y conserva el orden de eventos simultáneos. El código se interpreta como datos. Los atajos pertenecen al personaje local.
 
@@ -36,7 +36,7 @@ El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negat
 
 ### Rotaciones guardadas y perfiles
 
-**Parcial · 0.3.0 → 0.9.0.** La lista paginada de **Rotaciones** permite elegir entre las secuencias del personaje. El menú de cada fila permite renombrar o borrar con confirmación. Renombrar conserva los intentos y borrar una rotación distinta a la activa mantiene la selección. Cada una conserva su modo y filtro. Al reimportar el mismo código con otro nombre, se actualiza el nombre. El inicio automático comprueba si la especialización coincide con la rotación seleccionada.
+**Parcial · 0.3.0 → 0.9.0.** La lista paginada de **Rotaciones** permite elegir entre las secuencias del personaje. El menú de cada fila permite exportar, renombrar o borrar con confirmación. Renombrar conserva los intentos y borrar una rotación distinta a la activa mantiene la selección. Cada una conserva su modo y filtro. Al reimportar el mismo código con otro nombre, se actualiza el nombre del perfil importado. Las grabaciones propias se conservan aparte. El inicio automático comprueba si la especialización coincide con la rotación seleccionada.
 
 **Ampliación.** Asociar una rotación a una especialización y un encuentro. Seleccionar el perfil al detectar ambos datos. Si hay varias coincidencias, permitir elegir una predeterminada. Si no se identifica el encuentro, conservar la selección manual.
 
@@ -267,17 +267,22 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 ### Edición, organización e intercambio
 
-**Propuesto · 0.9.0.** Duplicar, editar, exportar y compartir rotaciones importadas o [grabadas en el juego](#rf-17). Organizarlas por clase y especialización. Mostrar jefe, dificultad, jugador y fecha cuando estén disponibles. Añadir un formato comprimido manteniendo la lectura de LR1.
+**Implementado · 0.6.1.** Fuera de combate, **Rotaciones → ... → Exportar** abre la revisión del perfil elegido. Muestra el tipo de secuencia, la especialización, el número de pasos, los tiempos extremos y los datos excluidos. **Seleccionar código** prepara el texto para que el jugador lo copie manualmente. Cerrar, cambiar de vista o entrar en combate limpia el campo.
 
-Desde **Rotaciones**, el jugador elige **Exportar**, revisa el contenido y copia el código para pasarlo, por ejemplo, por Discord. El destinatario lo pega en **Importar** fuera de combate y puede guardarlo y practicarlo con sus propios atajos. El código de una grabación local debe identificar su origen sin exigir un informe, un combate ni un jugador de Warcraft Logs.
+**Privacidad.** El exportador valida el LR1 y genera una copia completa a partir de la especialización y los pasos. Siempre sustituye los identificadores de informe, combate y jugador por el marcador fijo `LogRotationShare:1:1` o `LogRotationLocal:1:1` para un opener grabado. Los unos son valores de compatibilidad. Quedan fuera el nombre local, los GUID, las credenciales, los atajos, los filtros y los intentos. El original permanece intacto. No se envían datos automáticamente.
 
-**Aceptación**
+**Aceptación en simulación**
 
-- [ ] Editar un duplicado conserva el original. Si cambia la secuencia, sus resultados quedan separados.
-- [ ] Exportar e importar conserva la especialización, el orden, los tiempos relativos, los hechizos, los grupos y los tipos de objetivo disponibles. Los atajos se resuelven en el personaje receptor.
-- [ ] Un segundo jugador puede practicar el opener grabado por el primero sin acceder a su cuenta ni a Warcraft Logs. El código excluye los atajos, los nombres de personajes y el historial de intentos de la grabación local.
-- [ ] Antes de compartir se puede revisar qué metadatos viajan en el código. Los intentos personales y las credenciales se excluyen.
-- [ ] Un código antiguo sigue siendo válido y un código comprimido dañado se rechaza sin perder datos.
+- [x] Conservar los tiempos relativos, incluidos los negativos y simultáneos, el orden, la especialización, las habilidades, las duraciones, los objetivos y los grupos independientemente del filtro.
+- [x] Exportar y volver a exportar sin identificadores de origen. Detectar códigos dañados y preservar la selección y el historial.
+- [x] Recibir un [opener grabado](#rf-17) en otro personaje sin Warcraft Logs. Mostrar sus atajos locales y crear un historial independiente. Reimportarlo conserva los intentos del receptor.
+
+**Pendiente de validación en WoW** · Copiar un código corto y otro largo entre dos personajes. Comprobar la selección de texto, la entrada en combate, los atajos y la conservación del historial tras recargar.
+
+**Propuesto · 0.9.0.** Organizar por clase y especialización y mostrar jefe, dificultad, jugador y fecha cuando estén disponibles en el original.
+
+- [ ] Duplicar y editar sin modificar el original. Si cambia la secuencia, separar los resultados.
+- [ ] Añadir códigos comprimidos y rechazar datos dañados conservando la lectura de LR1.
 
 ## RF-15
 
@@ -326,7 +331,7 @@ El repositorio conserva el [icono original](assets/LogRotation.png) en PNG de 12
 2. Lanzar la apertura. El primer lanzamiento propio confirmado marca el tiempo cero. El addon conserva el orden y los tiempos relativos de los siguientes lanzamientos identificables.
 3. Pulsar **Detener**. Revisar las habilidades, los intervalos y los avisos de captura incompleta. Darle un nombre y guardar la secuencia o descartarla.
 4. Fuera de combate, pulsar **Guardar y practicar** y después **Empezar práctica** para repetir la apertura en modo secuencial, cronológico o híbrido. En los modos con reloj se muestra el [desfase](#rf-08). Cada repetición genera un [intento comparable](#rf-09) y conserva la grabación original.
-5. Cuando esté disponible el [intercambio](#rf-14), seleccionar la grabación y usar **Exportar** para compartirla con otro jugador.
+5. Para [compartir la grabación](#rf-14), abrir su menú en **Rotaciones** y elegir **Exportar**.
 
 **Criterio de captura.** Solo se registran pares de `UNIT_SPELLCAST_SENT` y `UNIT_SPELLCAST_SUCCEEDED` del jugador con el mismo GUID e ID de hechizo legibles. Se usa el instante del éxito. No se deducen identificadores protegidos ni se registra el nombre del objetivo. Si se omiten acciones o quedan envíos pendientes al detener, se avisa al revisar. Un éxito sin envío puede ser un efecto automático o un lanzamiento legítimo sin correlación.
 

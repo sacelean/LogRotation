@@ -180,7 +180,9 @@ function UI.training(p,actions,groups)
             record:SetEnabled(not InCombatLockdown())
             return 302
         end
-        local source=s.profile.recorded and "Opener propio" or "Pull "..s.pull
+        local source=s.profile.recorded and "Opener propio"
+            or s.origin=="opener" and "Opener compartido"
+            or s.origin=="shared" and "Rotación compartida" or "Pull "..s.pull
         spec:SetText(s.spec.."   ·   "..source.."   ·   "..s.total.." pasos")
         name:SetText(s.profile.name)
         mode:SetText(s.mode)
@@ -223,6 +225,7 @@ function UI.library(p,actions)
         local more=button(p,577,y,49,"...",function(owner)
             local target=row.item
             MenuUtil.CreateContextMenu(owner,function(_,root)
+                root:CreateButton("Exportar",function() actions.manage(target,"export") end)
                 root:CreateButton("Renombrar",function() actions.manage(target,"rename") end)
                 root:CreateButton("Borrar",function() actions.manage(target,"delete") end)
             end)
@@ -243,7 +246,7 @@ function UI.library(p,actions)
         record:SetEnabled(canEdit)
         hint:SetText(not canEdit and "Sal de combate para gestionar las rotaciones."
             or #list==0 and "Importa una rotación o selecciona un muñeco y graba tu opener."
-            or "Elige una rotación para entrenar. Usa ... para renombrarla o borrarla.")
+            or "Elige una rotación para entrenar. Usa ... para exportar, renombrar o borrar.")
         for i,row in ipairs(rows) do
             local index=(self.page-1)*#rows+i
             local item=list[index]
@@ -422,6 +425,49 @@ local function check(p,x,y,text,fn)
     b:SetHitRectInsets(0,-230,0,0)
     b:SetScript("OnClick",function(self) fn(self:GetChecked() and true or false) end)
     return b
+end
+
+-- El portapapeles lo maneja el jugador. El campo solo contiene datos LR1.
+function UI.export(p,back)
+    local title=label(p,25,24,598,"GameFontNormalLarge")
+    local summary=label(p,25,58,600)
+    label(p,25,86,600,"GameFontHighlightSmall"):SetText("Secuencia completa con tiempos, habilidades, objetivos y grupos. Se ignoran los filtros.")
+    label(p,25,107,600,"GameFontHighlightSmall"):SetText("Se excluyen nombre, historial, atajos y ajustes personales.")
+    local origin=label(p,25,141,600,"GameFontNormal")
+    label(p,25,166,600,"GameFontHighlightSmall"):SetText("Sin identificadores de informe, combate ni jugador de Warcraft Logs.")
+    local size=label(p,25,209,600,"GameFontNormal")
+    local field=input(p,234,65536)
+    label(p,25,275,600,"GameFontHighlightSmall"):SetText("Usa el atajo de copiar y pega el código en Importar rotación del otro personaje.")
+    local value
+    local function selectAll()
+        if not value or InCombatLockdown() then return end
+        field:SetFocus()
+        field:HighlightText()
+    end
+    button(p,25,313,155,"Volver",back,"link")
+    button(p,326,306,300,"Seleccionar código",selectAll,"primary")
+    field:SetScript("OnTextChanged",function(self,byUser)
+        if byUser and value then self:SetText(value) self:HighlightText() end
+    end)
+    field:SetScript("OnEnterPressed",selectAll)
+    local self={}
+    function self:open(name,code,r)
+        title:SetText("Exportar   ·   "..name)
+        local n=r.count
+        summary:SetText("Especialización "..r.spec.."   ·   "..(n==1 and "1 paso" or n.." pasos")
+            ..string.format("   ·   %.3f s a %.3f s",r.first/1000,r.last/1000))
+        value=code
+        origin:SetText(r.opener and "Opener grabado en el muñeco" or "Rotación compartida")
+        size:SetText("Código LR1   ·   "..#value.." caracteres")
+        field:SetText(value)
+    end
+    function self:clear()
+        value=nil
+        field:ClearFocus()
+        field:SetText("")
+        title:SetText("")
+    end
+    return self
 end
 
 function UI.settings(p,actions)

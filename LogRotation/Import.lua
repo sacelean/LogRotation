@@ -1,5 +1,9 @@
 local _, LR = ...
 
+-- Marcadores LR1 sin referencias a un informe real.
+LR.localReport="LogRotationLocal"
+LR.sharedReport="LogRotationShare"
+
 -- Solo datos. No evaluar nunca el texto recibido como Lua.
 function LR.decode(text)
     if type(text) ~= "string" or #text > 65536 then return nil, "Tamaño no válido" end
@@ -24,7 +28,27 @@ function LR.decode(text)
         last = t
     end
     if #events ~= count then return nil, "Código incompleto" end
-    return { spec=spec, report=report, fight=fight, source=source, events=events }
+    local origin="log"
+    if fight==1 and source==1 then
+        if report==LR.localReport then origin="opener"
+        elseif report==LR.sharedReport then origin="shared" end
+    end
+    return {spec=spec,report=report,fight=fight,source=source,events=events,origin=origin}
+end
+
+-- Exportar solo campos de la secuencia validada. Los dos unos son
+-- marcadores fijos del formato LR1 y nunca se leen del informe original.
+function LR.exportCode(text)
+    local r,err=LR.decode(text)
+    if not r then return nil,err end
+    local tag=r.origin=="opener" and LR.localReport or LR.sharedReport
+    local parts={}
+    for i,e in ipairs(r.events) do
+        parts[i]=string.format("%d,%d,%d,%s,%s",e.time,e.spellID,e.duration,e.target,e.group)
+    end
+    local code="LR1:"..r.spec..":"..tag..":1:1:"..#parts..":"..table.concat(parts,";")
+    return code,{spec=r.spec,opener=r.origin=="opener",count=#parts,
+        first=r.events[1].time,last=r.events[#parts].time}
 end
 
 local base = { [1242173]=228260, [391403]=15407 }

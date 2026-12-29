@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation 0.6.0** · Grabación de openers para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.6.1** · Grabación e intercambio de rotaciones para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -44,7 +44,17 @@ La preparación y los números grandes solo aparecen con un muñeco reconocido. 
 
 ## Gestionar rotaciones
 
-Pulsa **Cambiar** o abre **Rotaciones**. Elige un nombre para volver a Entrenar con esa secuencia. El menú **...** de cada fila permite renombrar o borrar con confirmación. Si entras en combate con una importación a medias, vuelve a **Importar rotación** al terminar para recuperar el borrador durante la misma sesión.
+Pulsa **Cambiar** o abre **Rotaciones**. Elige un nombre para volver a Entrenar con esa secuencia. El menú **...** de cada fila permite exportar, renombrar o borrar con confirmación. Si entras en combate con una importación a medias, vuelve a **Importar rotación** al terminar para recuperar el borrador durante la misma sesión.
+
+## Compartir una rotación
+
+1. Fuera de combate, abre **Rotaciones** y elige **... → Exportar** en la fila que quieras compartir. Puedes exportar una grabación propia o una secuencia importada sin cambiar la selección activa.
+2. Revisa la especialización, la cantidad de pasos y los tiempos inicial y final. Pulsa **Seleccionar código** y usa el atajo de copiar. Si el código es demasiado largo para un mensaje, puedes pasarlo en un archivo de texto.
+3. En el otro personaje, abre **Rotaciones → Importar rotación**, pega el código LR1, elige un nombre y pulsa **Importar**. El receptor practica con sus propios atajos y su propio historial.
+
+Se comparte la **secuencia completa**, incluidos los pasos que tu filtro oculta. Los identificadores de informe, combate y jugador de Warcraft Logs siempre quedan fuera del código. Tampoco viajan el nombre local, los intentos, las teclas ni los ajustes. El original se conserva. El addon no envía mensajes.
+
+Si vuelves a importar un código compartido que ya habías importado, se conserva su historial. Una grabación propia queda separada de las copias importadas.
 
 ## Revisar un intento
 

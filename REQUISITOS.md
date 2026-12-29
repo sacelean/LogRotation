@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.6.3 para WoW Retail, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.6.4 para WoW Retail, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -88,15 +88,17 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 ### Modos de reproducción y recuperación de la posición
 
-**Parcial · 0.3.0 → 0.6.x.** El jugador selecciona cómo avanza la secuencia.
+**Parcial · 0.3.0 → 0.6.4.** El jugador selecciona cómo avanza la secuencia. La recuperación ya se puede probar en el motor. Falta cerrar el criterio de búsqueda y su relación con el reinicio antes de habilitarla en la interfaz.
 
 | Modo | Qué mueve la cola | Comportamiento ante un paso pendiente |
 |---|---|---|
-| Secuencial | El lanzamiento correcto o un salto manual | Espera al jugador. |
+| Secuencial | El lanzamiento correcto, un salto manual o la recuperación opcional | Espera al jugador. |
 | Cronológico | El reloj de la secuencia | Al vencer la ventana sin acierto, registra una omisión o marca el paso como [sin evaluar](#rf-09) si WoW ocultó un lanzamiento. |
-| Híbrido | El lanzamiento correcto o un salto manual | Espera al jugador y muestra la diferencia con el tiempo de referencia. |
+| Híbrido | El lanzamiento correcto, un salto manual o la recuperación opcional | Espera al jugador y muestra la diferencia con el tiempo de referencia. |
 
-**Ampliación.** Ofrecer resincronización opcional cuando el jugador haya omitido varios pasos. Buscar una coincidencia posterior inequívoca y dejar constancia de las omisiones. Si la misma habilidad aparece varias veces y no hay contexto suficiente, ofrecer el salto manual.
+**Recuperación opcional · 0.6.4.** Solo en la práctica manual de Híbrido y Secuencial. El paso actual tiene prioridad. La búsqueda se limita a la secuencia filtrada y termina en el último paso del tramo o vuelta. El modo Cronológico y el inicio automático conservan su avance habitual. La recuperación exige un identificador de lanzamiento visible para poder descartar éxitos duplicados. Si WoW lo oculta, se conserva la comprobación normal del paso actual.
+
+**Evaluación.** Cada paso sin ejecutar hasta la coincidencia se registra como omisión, salvo el paso pendiente si WoW ocultó el lanzamiento, que queda sin evaluar. El paso recuperado cuenta como acierto. Se mantiene la referencia temporal, incluida la velocidad. Si aún no hay reloj, el primer acierto lo sincroniza. Se conserva el historial sin modificar la rotación.
 
 **Aceptación**
 
@@ -171,7 +173,9 @@ En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y
 
 **Ver errores** muestra el paso, la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluido el prepull medido si lo hay y excluidos los tres segundos de preparación. Cada error identificado según [RF-10](#rf-10) queda registrado aunque el jugador corrija el paso. La corrección cuenta como un único acierto en **Ver tiempos**. Si el intento termina con un error pendiente, el paso figura como «Error».
 
-**Datos ocultos.** Si WoW oculta la unidad o el hechizo, el evento por sí solo no avanza la secuencia ni suma un error. En cronológico se actualiza primero el reloj y se ignoran los eventos ocultos anteriores a la ventana del paso, que empieza 0,25 s antes de su inicio estimado. Si el paso pendiente recibe un acierto identificable, se registra normalmente. Si sigue sin confirmar al saltarlo, vencer su ventana o cerrar el intento, queda «Sin evaluar» y se excluye de la nota.
+**Recuperaciones.** El resumen indica cuántas veces se ha retomado la secuencia. En **Ver tiempos**, «Retoma» identifica la habilidad que permitió continuar. Los pasos anteriores conservan su resultado individual.
+
+**Datos ocultos.** Si WoW oculta la unidad o el hechizo, el evento por sí solo no avanza la secuencia ni suma un error. En cronológico se actualiza primero el reloj y se ignoran los eventos ocultos anteriores a la ventana del paso, que empieza 0,25 s antes de su inicio estimado. Si el paso pendiente recibe un acierto identificable, se registra normalmente. Si sigue sin confirmar al saltarlo, recuperar la posición, vencer su ventana o cerrar el intento, queda «Sin evaluar» y se excluye de la nota.
 
 **Aceptación**
 

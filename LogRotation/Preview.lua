@@ -23,7 +23,7 @@ local header,training,library,form,settings,reportUI,exportUI
 local title,display,timing,feedback
 local recording,recorder
 local section,editor,repeatOn
-local speed,restartOnError,pacing=100,false,nil
+local speed,restartOnError,recoveryRange,pacing=100,false
 local function sectionFirst() return section and section.first or 1 end
 -- nil prepara al jugador, 0 inicia directamente y un valor positivo mide el prepull.
 local expanded,delay=false,nil
@@ -333,7 +333,7 @@ local function render()
         local content=training:draw({profile=profile,draft=recording,spec=profile and specialization(),pull=current and current.fight,
             origin=current and current.origin,mode=profile and modes[profile.mode],total=(section and section.limit or #events)-offset,
             pos=first-offset,expanded=expanded,count=options.count,delay=delay,section=section,loop=repeatOn,
-            speed=speed,restart=restartOnError})
+            speed=speed,restart=restartOnError,recover=profile and profile.mode~="chrono" and recoveryRange})
         if profile then showCards(training.cards,first) end
         h=80+content
     elseif view=="library" then
@@ -395,7 +395,7 @@ local function selectProfile(index,r)
     end
     current,profile,db.selected=r,p,index
     section,repeatOn=nil,false
-    speed,restartOnError=100,false
+    speed,restartOnError,recoveryRange=100,false,nil
     keys={}
     rebuild()
     cacheBindings()
@@ -517,7 +517,7 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     elseif kind=="pre" or showPull then clock="count"
     elseif profile.mode=="chrono" then clock="timeline" end
     leadSeconds=leadSeconds or db.lead
-    run=LR.newAttempt(events,profile.mode,pos,now()+warmup*1000,clock,leadSeconds*1000,part,speed)
+    run=LR.newAttempt(events,profile.mode,pos,now()+warmup*1000,clock,leadSeconds*1000,part,speed,recoveryRange)
     if warmup>0 then run.data.warmup=true end
     if clock=="count" then run.data.leadSeconds=leadSeconds end
     run.kind,run.loop=kind,loop
@@ -608,9 +608,14 @@ local function onCast(unit,guid,id,recorded)
     local fromPlayer=guid and sent[guid]==id
     if guid then sent[guid]=nil end
     local at=recorded or now()
-    local matched,expected=run:cast(at,id,guid)
+    local matched,expected,recovered,ambiguous=run:cast(at,id,guid)
     if matched then
         notice=nil
+        if recovered then
+            local step=recovered-(run.data.offset or 0)
+            local result=run.lastDelta and delta(run.lastDelta) or "Reloj sincronizado"
+            notice="Rotación retomada en el paso "..step.."   ·   "..result
+        end
         LR.playCue(options,false)
     elseif expected and not (run.section and activeIDs[id] and not run.section.ids[id])
         and (activeIDs[id] or (fromPlayer and not excludedIDs[id])) then
@@ -618,7 +623,9 @@ local function onCast(unit,guid,id,recorded)
         run:wrong(at,expected,id)
         LR.playCue(options,true)
         if run.restartOnError then restart(expected) return end
-        notice=LR.feedbackColor("wrong","Error   ·   Se esperaba "..spellName(expected))
+        local message=ambiguous and "Habilidad repetida. Usa Saltar o lanza "..spellName(expected)
+            or "Error   ·   Se esperaba "..spellName(expected)
+        notice=LR.feedbackColor("wrong",message)
         clockText()
     elseif run.pos~=pos then notice=nil end
     if matched or run.done or run.pos~=pos then updatePosition() end
@@ -779,15 +786,15 @@ local function preparing() return view=="setup" and f:IsShown() and profile and 
 function actions.pacing()
     if not preparing() then return end
     if not pacing then pacing=UI.pacing(page("pacing"),actions) end
-    pacing:open(speed,restartOnError)
+    pacing:open(speed,restartOnError,recoveryRange,profile.mode)
     go("pacing")
 end
 function actions.cancelPacing()
     if view=="pacing" then go("setup") end
 end
-function actions.applyPacing(value,restart)
+function actions.applyPacing(value,restart,range)
     if view~="pacing" or run then return end
-    speed,restartOnError=value,restart
+    speed,restartOnError,recoveryRange=value,restart,range
     go("setup")
 end
 function actions.section()

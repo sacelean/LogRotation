@@ -87,6 +87,9 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
 
     local function description(d)
         local pace=LR.speedLabel(d.speed).."   ·   "
+        if d.recoveries then
+            pace=pace..(d.recoveries==1 and "1 recuperación" or d.recoveries.." recuperaciones").."   ·   "
+        end
         if not d.toMS then return pace..context end
         local lap=d.lap and ("Vuelta "..d.lap.."   ·   ") or ""
         return pace..lap..LR.sectionText(d).."   ·   "..context
@@ -166,7 +169,9 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
         local e,r=events[step],d.rows[step]
         local old=reference and reference.rows[step]
         local target=LR.atSpeed(e.time,d.speed)
-        return {step-(d.offset or 0),spellName(e.spellID),stamp(target),r and r.delta and stamp(target+r.delta) or "—",
+        local name=spellName(e.spellID)
+        if r and r.recovered then name="Retoma · "..name end
+        return {step-(d.offset or 0),name,stamp(target),r and r.delta and stamp(target+r.delta) or "—",
             r and (outcomes[r.result] or delta(r.delta)) or "—",delta(old and old.delta)}
     end
 

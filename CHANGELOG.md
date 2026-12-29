@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+### 0.6.4 · Recuperación de la posición en desarrollo
+
+- Preparado el motor de recuperación para **Híbrido** y **Secuencial**. La opción sigue desactivada hasta completar el selector de práctica.
+- El resumen muestra las recuperaciones y **Ver tiempos** marca la habilidad donde retomaste la secuencia. Los pasos sin ejecutar quedan separados de los saltos manuales y de los datos ocultos por WoW.
+
 ### 0.6.3 · Ritmo, pausa y reinicio por error
 
 - En **Entrenar → Opciones de práctica → Ritmo y errores** puedes practicar al 50 %, 75 %, 90 %, 100 % o 125 %. El historial muestra el ritmo y compara intentos a la misma velocidad.

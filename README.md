@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation 0.6.3** · Velocidad, pausa y reinicio opcional en la práctica manual para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.6.4 en desarrollo** · El motor de recuperación y el informe están en pruebas. La recuperación sigue desactivada hasta completar el selector de **Ritmo y errores**. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -82,7 +82,7 @@ Si vuelves a importar un código compartido que ya habías importado, se conserv
 
 Al terminar, el resumen muestra la nota, la precisión, la puntualidad, los errores, la mejor racha y la evolución del desfase. **Repetir intento** arranca desde el mismo paso. El comando `/logrot stats` termina el intento activo y muestra el último resumen disponible.
 
-- **Ver tiempos** muestra el tiempo objetivo al ritmo elegido y el tiempo de tu lanzamiento. Para medir la mejora, repite con la misma rotación, modo, filtro, tramo, velocidad, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
+- **Ver tiempos** muestra el tiempo objetivo al ritmo elegido y el tiempo de tu lanzamiento. La etiqueta **Retoma** señala dónde recuperaste la posición. Los pasos anteriores sin ejecutar figuran como **Omitido** o **Sin evaluar** si WoW ocultó el lanzamiento. Para medir la mejora, repite con la misma rotación, modo, filtro, tramo, velocidad, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
 - **Ver errores** muestra qué habilidad se esperaba, cuál lanzaste y cuánto tiempo había pasado desde el inicio. Si corriges el error, el acierto queda en **Ver tiempos**.
 - **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo y filtro por personaje. Cada parcial ocupa una plaza. Los intentos anteriores a la 0.6.3 cuentan como prácticas al 100 %. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
 

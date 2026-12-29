@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.6.3**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La versión de desarrollo es **0.6.4**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -17,7 +17,8 @@ La versión de desarrollo es **0.6.3**, sin publicar. Las casillas marcadas indi
 | 0.6.1 | Intercambio | Compartir una grabación o una rotación importada sin identificadores de Warcraft Logs. |
 | 0.6.2 | Tramos y bucles | Repetir una apertura o un intervalo con un resultado por vuelta. |
 | 0.6.3 | Ritmo y errores | Cambiar la velocidad, pausar y reiniciar si se lanza una habilidad incorrecta. |
-| 0.6.x | Entrenamiento avanzado | Recuperar la posición y sincronizar el inicio. |
+| 0.6.4 | Recuperación de la posición | Retomar la secuencia tras omitir habilidades en Híbrido y Secuencial. |
+| 0.6.x | Entrenamiento avanzado | Sincronizar el inicio y seleccionar fases con marcas. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
 | 0.9.0 | Edición y organización | Duplicar y editar rotaciones, organizar perfiles y comprimir códigos. |
@@ -43,7 +44,7 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
-| Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.x |
+| Recuperación | Motor e informe en pruebas | Criterio de búsqueda y selector de práctica | 0.6.4 |
 | Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.x |
 | Atajos | Barras de Blizzard | Macros y barras de terceros | 0.7.0 |
 | Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
@@ -127,10 +128,17 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Revisar el ritmo de las tarjetas y la barra, las pausas, el reinicio en bucle, el historial y el inicio automático en combate.
 
+### 0.6.4 · Recuperación de la posición
+
+- [ ] Habilitar el selector de recuperación y definir su relación con el reinicio por error.
+- [x] [Retomar la rotación en el motor de práctica](REQUISITOS.md#rf-05) en prácticas manuales de Híbrido y Secuencial ante una coincidencia inequívoca dentro del tramo.
+- [x] Mantener el reloj y mostrar las omisiones y el paso recuperado en el informe. Los pasos ocultos por WoW siguen fuera de la nota.
+
+**Validación pendiente en WoW** · Probar habilidades repetidas, cambios de objetivo, tramos en bucle y lanzamientos ocultos en el muñeco. Confirmar que el inicio automático conserva el comportamiento anterior.
+
 ### Entrenamiento avanzado pendiente · serie 0.6
 
 - [ ] Seleccionar una fase del jefe por su nombre cuando haya marcas de fase.
-- [ ] [Recuperar automáticamente la posición](REQUISITOS.md#rf-05) tras varios pasos omitidos.
 - [ ] [Sincronizar el prepull](REQUISITOS.md#rf-06) con la cuenta atrás de banda.
 
 ### 0.7.0 · Atajos y filtros avanzados

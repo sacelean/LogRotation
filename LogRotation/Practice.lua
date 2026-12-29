@@ -55,11 +55,12 @@ function LR.compatible(a,b)
         and (a.speed or 100)==(b.speed or 100)
 end
 
-function LR.newAttempt(steps, mode, start, now, clock, lead, section, speed)
+function LR.newAttempt(steps, mode, start, now, clock, lead, section, speed, recoveryRange)
     speed=clock=="pull" and 100 or speed or 100
     local self = setmetatable({
         steps=steps, section=section, limit=section and section.limit or #steps,
         mode=mode, pos=start, clock=clock, seen={}, started=now,
+        recoveryRange=clock~="pull" and (mode=="hybrid" or mode=="step") and recoveryRange or nil,
         data={speed=speed, first=start, mode=mode, clock=clock, rows={}, errors={}, hits=0, measured=0,
               skipped=0, missing=0, early=0, late=0, onTime=0, abs=0, sum=0},
     },P)
@@ -175,12 +176,35 @@ function P:tick(now)
     end
     return old~=self.pos or self.done
 end
+-- Resolver la búsqueda completa antes de modificar el intento. Nunca cruzar
+-- el final del tramo ni confiar en el primer resultado si el ID se repite.
+local function findUpcoming(self,id,range)
+    local found
+    for i=self.pos+1,math.min(self.pos+range,self.limit) do
+        if self.steps[i].spellID==id then
+            if found then return nil,true end
+            found=i
+        end
+    end
+    return found
+end
+
+-- Mantener el reloj del intento y la evaluación normal del paso alcanzado.
+-- record convierte el paso pendiente en «Sin evaluar» si WoW ocultó el dato.
+local function recoverTo(self,index)
+    while self.pos<index do
+        self:record("miss")
+        self:advance()
+    end
+    self.data.recoveries=(self.data.recoveries or 0)+1
+end
 function P:cast(now,id,guid)
     if self.pausedAt or self.done or (guid and self.seen[guid]) then return end
     if guid then self.seen[guid]=true end
     self:tick(now)
     if self.done then return end
     local e=self.steps[self.pos]
+    local recovered
     if self.mode=="chrono" then
         local time=self:elapsed(now)
         if time<atSpeed(e.start,self.data.speed)-250 then return end
@@ -201,16 +225,26 @@ function P:cast(now,id,guid)
             if not self.data.rows[self.pos] then return false,e.spellID end
             return
         end
-    elseif e.spellID~=id then return false,e.spellID end
+    elseif e.spellID~=id then
+        -- Sin GUID visible no se puede descartar que sea un éxito duplicado.
+        -- Mantener la validación normal del paso actual sin buscar otro.
+        if not self.recoveryRange or not guid then return false,e.spellID end
+        local index,ambiguous=findUpcoming(self,id,self.recoveryRange)
+        if not index then return false,e.spellID,nil,ambiguous end
+        recoverTo(self,index)
+        recovered=index
+        e=self.steps[index]
+    end
     if not self.zero then
         self.zero=now-atSpeed(e.time,self.data.speed)
         self:record("anchor")
     else
         self:record("hit",self:elapsed(now)-atSpeed(e.time,self.data.speed))
     end
+    if recovered then self.data.rows[recovered].recovered=true end
     if self.mode~="chrono" or self.pos==self.limit then self:advance()
     else self:tick(now) end
-    return true
+    return true,nil,recovered
 end
 function LR.meanAbs(d)
     if d and d.measured>0 then return d.abs/d.measured end

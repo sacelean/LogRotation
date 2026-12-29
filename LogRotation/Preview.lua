@@ -21,6 +21,7 @@ local label,button=UI.label,UI.button
 local pages,actions={},{}
 local header,training,library,form,settings,reportUI
 local title,display,timing,feedback
+local recording,recorder
 -- nil prepara al jugador, 0 inicia directamente y un valor positivo mide el prepull.
 local expanded,delay=false,nil
 local status=label(f,18,0,614,"GameFontHighlightSmall")
@@ -275,11 +276,12 @@ local function render()
         if lastView and pages[lastView] then pages[lastView]:Hide() end
         if lastView=="report" then reportUI:clear() end
         if lastView=="form" then form:clear() end
-        if view~="live" and not header then header=UI.header(f,go) end
-        if header then header:SetShown(view~="live") end
+        local showHeader=view~="live" and view~="record"
+        if showHeader and not header then header=UI.header(f,go) end
+        if header then header:SetShown(showHeader) end
         status:SetShown(view=="setup" or view=="library")
         f:SetAlpha(view=="live" and LR.displayAlpha(options) or 1)
-        if view~="live" then
+        if showHeader then
             local route=({form="library",report="history",emptyHistory="history"})[view] or view
             header:select(route)
         end
@@ -287,16 +289,18 @@ local function render()
     end
     if view=="live" then
         w,h=liveView()
+    elseif view=="record" then
+        h=recorder:draw(recording)
     elseif view=="setup" then
         if not training then training=UI.training(page(view),actions,groups) end
         local first=finished and 1 or pos
-        local content=training:draw({profile=profile,spec=profile and specialization(),pull=current and current.fight,
+        local content=training:draw({profile=profile,draft=recording,spec=profile and specialization(),pull=current and current.fight,
             mode=profile and modes[profile.mode],total=#events,pos=first,expanded=expanded,count=options.count,delay=delay})
         if profile then showCards(training.cards,first) end
         h=80+content
     elseif view=="library" then
         if not library then library=UI.library(page(view),actions) end
-        library:draw(db.list,db.selected)
+        library:draw(db.list,db.selected,recording)
     elseif view=="design" then
         if not settings then settings=UI.settings(page(view),actions) end
         h=80+settings:draw(options,db.auto)
@@ -338,10 +342,10 @@ local function rebuild()
     end
     pending,finished,pos=nil,false,1
 end
-local function selectProfile(index)
+local function selectProfile(index,r)
     local p=db.list[index]
-    local r,err
-    if p then
+    local err
+    if p and not r then
         r,err=LR.decode(p.code)
         if not r then
             status:SetText(err)
@@ -423,6 +427,7 @@ local function tick(_,elapsed)
     if at>=run.started and run:tick(at) then notice=nil updatePosition() else clockText() end
 end
 start=function(kind,where)
+    if view=="record" then return end
     if #events==0 then
         view="setup"
         render()
@@ -521,11 +526,75 @@ local function onCast(unit,guid,id,recorded)
     if matched or run.done or run.pos~=pos then updatePosition() end
 end
 go=function(route)
-    if run then return end
+    if run or view=="record" then return end
     status:SetText("")
     if route=="history" then showReport(true) return end
     view=route
     render()
+end
+
+local function playerSpec()
+    local api=C_SpecializationInfo
+    local index=api.GetSpecialization()
+    return index and api.GetSpecializationInfo(index)
+end
+-- Mientras la página está abierta se excluyen la práctica y la grabación.
+-- Cerrar detiene la captura y conserva la revisión en memoria hasta /reload.
+function actions.record()
+    if run or InCombatLockdown() or (view~="library" and view~="setup") then return end
+    if not recording then
+        if not LR.isTrainingDummy() then
+            status:SetText("Selecciona un muñeco de entrenamiento reconocido para grabar.")
+            return
+        end
+        local spec=playerSpec()
+        if not spec then status:SetText("Elige una especialización antes de grabar.") return end
+        recording=LR.newRecording(spec)
+        f:RegisterEvent("ENCOUNTER_START")
+        if not recorder then
+            pages.record=UI.panel(f)
+            recorder=UI.recording(pages.record,actions,spellName)
+        end
+        recorder.name:SetText("")
+    end
+    pending=nil
+    view="record"
+    render()
+end
+function actions.stopRecording(reason)
+    if view~="record" or not recording.casts then return end
+    recording:stop(reason)
+    f:UnregisterEvent("ENCOUNTER_START")
+    render()
+end
+function actions.recordPage(by)
+    if view~="record" or recording.casts then return end
+    recording.page=recording.page+by
+    render()
+end
+local function clearRecording()
+    recorder.name:ClearFocus()
+    recorder.name:SetText("")
+    recording=nil
+    view="library"
+end
+function actions.discardRecording()
+    if view~="record" or recording.casts then return end
+    clearRecording()
+    go("library")
+end
+function actions.saveRecording()
+    if view~="record" or InCombatLockdown() then return end
+    local code=recording:encode()
+    if not code then return end
+    local decoded,err=LR.decode(code)
+    if not decoded then recorder.message:SetText(err) return end
+    local name=recorder.name:GetText():gsub("|",""):match("^%s*(.-)%s*$")
+    if name=="" then name="Opener "..(#db.list+1) end
+    db.list[#db.list+1]={name=name,code=code,recorded=true,mode="hybrid",filter=1,history={}}
+    clearRecording()
+    selectProfile(#db.list,decoded)
+    status:SetText("Grabación guardada. Elige el modo y pulsa Empezar práctica.")
 end
 
 local function findItem(item)
@@ -540,7 +609,7 @@ local function submit()
         if not r then form.message:SetText("|cffff8989"..err.."|r") return end
         form.draftName,form.draftCode=nil,nil
         for i,p in ipairs(db.list) do
-            if p.code==code then
+            if not p.recorded and p.code==code then
                 if name~="" then p.name=name end
                 selectProfile(i)
                 return
@@ -635,6 +704,10 @@ function actions.restore()
 end
 
 local function openFromMap(action)
+    if view=="record" then
+        if action=="finish" then actions.stopRecording() else f:Show() f:Raise() end
+        return
+    end
     if run then
         if action=="finish" then finish("Intento terminado.",true)
         else f:Show() f:Raise() end
@@ -651,11 +724,17 @@ f:EnableMouseWheel(true)
 f:SetScript("OnMouseWheel",function(_,d)
     if run then return end
     local by=d>0 and -1 or 1
-    if view=="report" then reportUI:scroll(by)
+    if view=="record" then actions.recordPage(by)
+    elseif view=="report" then reportUI:scroll(by)
     elseif view=="library" then actions.scroll(by)
     elseif view=="setup" and profile then move((finished and 1 or pos)+by) end
 end)
 f:SetScript("OnHide",function()
+    if view=="record" then
+        actions.stopRecording()
+        recorder.name:ClearFocus()
+        if #recording.steps==0 then clearRecording() end
+    end
     if run then finish("Intento detenido al cerrar la ventana.",false) end
     if reportUI then reportUI:clear() end
     if form then form:clear() end
@@ -671,18 +750,42 @@ f:RegisterUnitEvent("UNIT_SPELLCAST_SENT","player")
 f:RegisterEvent("DISPLAY_SIZE_CHANGED")
 f:RegisterEvent("UI_SCALE_CHANGED")
 local function specMatches()
-    local spec=C_SpecializationInfo
-    local index=spec.GetSpecialization()
-    if not index then return false end
-    local id=spec.GetSpecializationInfo(index)
-    return id==current.spec
+    return playerSpec()==current.spec
 end
-local function activeAttempt() return run end
+local function activeAttempt()
+    if view=="record" then return nil,recording end
+    return run
+end
 local function ensureMinimap()
     if LR.installMinimap then LR.installMinimap(db,openFromMap,activeAttempt) end
 end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
+    if view=="record" then
+        if event=="UNIT_SPELLCAST_SENT" then
+            local unit,_,guid,id=...
+            recording:observe(unit,guid,id)
+            return
+        elseif event=="UNIT_SPELLCAST_SUCCEEDED" then
+            local unit,guid,id=...
+            if recording:observe(unit,guid,id,now()) then
+                if not recording.casts then f:UnregisterEvent("ENCOUNTER_START") end
+                render()
+            end
+            return
+        elseif event=="PLAYER_SPECIALIZATION_CHANGED" and recording.casts then
+            if playerSpec()~=recording.spec then
+                actions.stopRecording("Ha cambiado tu especialización. Se detuvo la grabación.")
+            end
+            return
+        elseif event=="ENCOUNTER_START" then
+            actions.stopRecording("Ha empezado un encuentro. Se detuvo la grabación.")
+            return
+        elseif event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" then
+            render()
+            return
+        end
+    end
     if event=="PLAYER_TARGET_CHANGED" or event=="ENCOUNTER_START" then
         if run and now()<run.started then finish("Preparación cancelada.",false) return end
         stopPull()
@@ -738,6 +841,11 @@ SLASH_LOGROTATION2="/logrot"
 SlashCmdList.LOGROTATION=function(msg)
     init()
     local cmd=(msg or ""):lower():match("^%s*(%S*)")
+    if view=="record" and cmd~="" and cmd~="center" and cmd~="minimap" then
+        if cmd=="stop" then actions.stopRecording()
+        else print("LogRotation: termina y guarda o descarta la grabación antes de continuar.") end
+        return
+    end
     if cmd=="test" or cmd=="pre" then f:Show() start(cmd)
     elseif cmd=="stop" then finish("Test detenido.",true)
     elseif cmd=="next" then if f:IsShown() then skip() end

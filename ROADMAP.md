@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.5.2**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La versión de desarrollo es **0.6.0**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -13,7 +13,7 @@ La versión de desarrollo es **0.5.2**, sin publicar. Las casillas marcadas indi
 | 0.5.0 | Evaluación e historial | Identificar errores y medir la mejora entre intentos. |
 | 0.5.1 | Interfaz por tareas | Preparar, entrenar y revisar los resultados en vistas separadas. |
 | 0.5.2 | Preparación antes del intento | Dar 3 segundos al pulsar Empezar práctica en el muñeco. |
-| 0.6.0 | Entrenamiento avanzado | Grabar y practicar un opener propio, repetir una fase y recuperar el ritmo tras un error. |
+| 0.6.0 | Grabación | Grabar, revisar y practicar un opener propio. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
 | 0.9.0 | Gestión e intercambio | Compartir rotaciones grabadas o importadas mediante un código, editarlas y organizar perfiles. |
@@ -39,8 +39,8 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
-| Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.0 |
-| Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.0 |
+| Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.x |
+| Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.x |
 | Atajos | Barras de Blizzard | Macros y barras de terceros | 0.7.0 |
 | Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
 | Perfiles | Selección manual y comprobación de especialización | Selección automática por especialización y encuentro | 0.9.0 |
@@ -92,10 +92,16 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Probar los tres modos, la cancelación y el cambio de objetivo antes del cero. Confirmar que no hay preparación en jefes ni en inicios automáticos.
 
-### 0.6.0 · Entrenamiento avanzado
+### 0.6.0 · Grabación de openers
 
-- [ ] [Grabar un opener propio](REQUISITOS.md#rf-17) en el muñeco sin depender de Warcraft Logs. Revisar las habilidades y sus tiempos antes de guardarlo.
-- [ ] Usar la grabación como referencia para practicar, ver el adelanto o retraso de cada lanzamiento y comparar intentos.
+- [x] [Grabar un opener propio](REQUISITOS.md#rf-17) en el muñeco sin depender de Warcraft Logs. Revisar las habilidades y sus tiempos antes de guardarlo.
+- [x] Usar la grabación como referencia para practicar, ver el adelanto o retraso de cada lanzamiento y comparar intentos.
+- [x] Exigir envío y éxito del mismo lanzamiento, advertir de acciones omitidas y proteger las rotaciones existentes.
+
+**Validación pendiente en WoW** · Probar con muñeco, habilidades repetidas, instantáneas y canalizadas, cancelación, cambio de especialización, salida de combate, guardado y comparación tras `/reload`.
+
+### Entrenamiento avanzado pendiente · serie 0.6
+
 - [ ] [Practicar el opener](REQUISITOS.md#rf-13) y repetir en bucle los primeros 30, 60 o 90 segundos.
 - [ ] Seleccionar una fase del jefe o un tramo concreto.
 - [ ] Ajustar la velocidad, pausar y reanudar.

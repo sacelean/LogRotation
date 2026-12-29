@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+### 0.6.0 · Grabación de openers
+
+- Graba tu apertura con un muñeco desde **Rotaciones** o desde **Entrenar** si todavía no has importado nada.
+- Revisa las habilidades confirmadas y sus intervalos. Si faltan confirmaciones o WoW oculta datos, verás un aviso.
+- Guarda la secuencia como una rotación independiente y compara tus intentos en los tres modos. Si cierras el panel antes de guardar, puedes recuperar los pasos hasta recargar la interfaz.
+
 ### 0.5.2 · Preparación del jugador
 
 - Al pulsar **Empezar práctica** con un muñeco seleccionado, verás **3, 2, 1** en privado. La preparación queda fuera de la puntuación y se omite en jefes e inicios automáticos.

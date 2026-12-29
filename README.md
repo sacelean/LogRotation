@@ -2,16 +2,16 @@
 
 # LogRotation
 
-Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate.
+Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation 0.5.2** · Interfaz de entrenamiento para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.6.0** · Grabación de openers para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
 ## Primera práctica
 
 1. Desde la raíz del repositorio, ejecuta `./scripts/install-local.sh`. Elige una copia para jugar o un enlace simbólico para desarrollar.
-2. Abre el addon desde el minimapa o con `/logrot`. Si todavía no hay rotaciones, pulsa **Importar rotación** fuera de combate. Pega el código LR1, dale un nombre si quieres y pulsa **Importar**. El [importador web](REQUISITOS.md#rf-12) sigue previsto para la 0.8.0.
+2. Abre el addon desde el minimapa o con `/logrot`. Fuera de combate, puedes [grabar un opener](#grabar-tu-opener) o pulsar **Importar rotación**. Pega el código LR1, dale un nombre si quieres y pulsa **Importar**. El [importador web](REQUISITOS.md#rf-12) sigue previsto para la 0.8.0.
 3. En **Entrenar**, revisa las habilidades y elige el modo. Para practicar en el muñeco, prueba **Híbrido**. La secuencia espera a que aciertes y mide tu desfase desde el primer acierto.
 4. Pulsa **Empezar práctica**. Durante el intento puedes **Saltar** o **Terminar**. El menú **...** permite reiniciar o salir del entrenamiento.
 
@@ -30,6 +30,17 @@ En **Opciones de práctica** puedes cambiar el filtro de habilidades y el paso i
 - **Prepull 3 s, 5 s o 10 s** mide también el primer lanzamiento respecto al cero programado. Sustituye la preparación. Si la rotación empieza antes, puedes lanzar esas habilidades y verás los números en los últimos segundos. Cambiar de objetivo retira el aviso y mantiene el intento.
 
 La preparación y los números grandes solo aparecen con un muñeco reconocido. Contra un jefe, sin objetivo o si WoW oculta su identidad, el inicio predeterminado es inmediato. El inicio automático en combate se configura en **Ajustes**, requiere la especialización de la rotación y nunca añade la preparación.
+
+## Grabar tu opener
+
+1. Selecciona un muñeco de entrenamiento reconocido fuera de combate y pulsa **Rotaciones → Grabar opener**. Si aún no tienes rotaciones, también puedes hacerlo desde **Entrenar**.
+2. Lanza tu apertura. La primera habilidad confirmada marca el cero. El panel muestra el número de pasos y la última habilidad. El inicio automático de prácticas queda suspendido mientras grabas o revisas.
+3. Pulsa **Detener** o escribe `/logrot stop`. Revisa las habilidades, el tiempo acumulado y el intervalo entre pasos. Usa las flechas o la rueda para cambiar de página.
+4. Fuera de combate, ponle un nombre y pulsa **Guardar y practicar**. Se crea una rotación independiente con su propio historial. Elige el modo en **Entrenar** y pulsa **Empezar práctica**.
+
+**Captura incompleta** indica que hubo acciones ocultas o sin confirmar. Solo se incluyen los lanzamientos propios cuyo envío y éxito coinciden. Esto puede dejar fuera alguna habilidad real. Los tiempos indican cuándo se confirmó el lanzamiento y no se asignan objetivos JEFE o ADD a la grabación.
+
+**Descartar** deja intactas tus rotaciones. Si cierras la ventana, se detiene la grabación y los pasos se pueden recuperar desde **Rotaciones → Revisar opener** hasta salir del juego o hacer `/reload`. Guarda antes de recargar. Un cambio de especialización o el inicio de un encuentro también detienen la captura.
 
 ## Gestionar rotaciones
 
@@ -50,7 +61,7 @@ La **nota sobre 100** combina un 60 % de aciertos a la primera y un 40 % de punt
 Busca el muñeco de entrenamiento con una diana roja en el pecho y una flecha turquesa a su alrededor. Por defecto aparece en la parte inferior izquierda del minimapa. Es el mismo icono que aparece en la lista de addons de WoW.
 
 - **Clic izquierdo** abre o cierra Entrenar. Desde otro panel vuelve a Entrenar. Durante una práctica trae el intento al frente y conserva el progreso.
-- **Clic derecho** permite elegir Entrenar, Rotaciones, Historial, Ajustes, Iniciar test o Cuenta atrás. Durante una práctica ofrece Volver al intento y Terminar y ver resumen.
+- **Clic derecho** permite elegir Entrenar, Rotaciones, Historial, Ajustes, Iniciar test o Cuenta atrás. Durante una práctica ofrece Volver al intento y Terminar y ver resumen. Durante la grabación permite volver al opener o detener la captura.
 - **Arrastrar con el botón izquierdo** mueve el icono por el borde del minimapa. La posición se guarda por personaje.
 
 LogRotation crea un único botón nativo, `LogRotationMinimapButton`. Si usas un agrupador que recoge botones del minimapa, busca el icono en su barra. Si solo admite lanzadores de LibDataBroker, puede que tengas que usar el botón del minimapa.
@@ -77,7 +88,7 @@ Los sonidos de acierto y error se activan por separado y empiezan desactivados. 
 | `/logrot pre` | Inicia la cuenta atrás de prepull. |
 | `/logrot next` | Salta el paso actual o avanza en la vista previa. |
 | `/logrot reset` | Vuelve al primer paso. |
-| `/logrot stop` | Termina la práctica y muestra el resumen si hay pasos registrados. |
+| `/logrot stop` | Detiene la grabación para revisarla o termina la práctica y muestra su resumen si hay pasos registrados. |
 | `/logrot stats` | Abre el último informe. Si hay un intento activo, lo termina. |
 | `/logrot auto` | Activa o desactiva el inicio automático. |
 

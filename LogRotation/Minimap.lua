@@ -75,7 +75,9 @@ function LR.installMinimap(db,open,getAttempt)
         if dragging then return end
         GameTooltip:SetOwner(button,"ANCHOR_LEFT")
         GameTooltip:SetText("LogRotation")
-        GameTooltip:AddLine(getAttempt() and "Clic izquierdo para volver al intento"
+        local attempt,recording=getAttempt()
+        GameTooltip:AddLine(recording and "Clic izquierdo para volver al opener"
+            or attempt and "Clic izquierdo para volver al intento"
             or "Clic izquierdo para abrir o cerrar Entrenar",1,1,1)
         GameTooltip:AddLine("Clic derecho para ver el menú",1,1,1)
         GameTooltip:AddLine("Arrastra para mover el botón",.75,.75,.75)
@@ -84,8 +86,16 @@ function LR.installMinimap(db,open,getAttempt)
     button:SetScript("OnLeave",hideTooltip)
     local function menu(_,root)
         root:CreateTitle("LogRotation")
-        local attempt=getAttempt()
-        if attempt then
+        local attempt,recording=getAttempt()
+        if recording then
+            root:CreateButton("Volver al opener",function() open("resume") end)
+            if recording.casts then
+                root:CreateButton("Detener grabación",function()
+                    local _,active=getAttempt()
+                    if active==recording then open("finish") end
+                end)
+            end
+        elseif attempt then
             root:CreateButton("Volver al intento",function() open("resume") end)
             root:CreateButton("Terminar y ver resumen",function()
                 if getAttempt()==attempt then open("finish") end

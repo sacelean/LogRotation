@@ -806,3 +806,130 @@ do
     assert(result.rows[1].delta==0 and result.rows[2].delta==0)
     print("OK: cuenta local de 3/5/10 s, cero, jefe, inicio automático, cancelación y prepull")
 end
+
+-- RF-17. La captura vive aparte de la rotación seleccionada y su historial.
+do
+    local guid
+    function UnitGUID(unit) assert(unit=="target") return guid end
+    Minimap=CreateFrame("Frame")
+    function Minimap:GetFrameLevel() return 5 end
+    function Minimap:GetWidth() return 160 end
+    Minimap.GetHeight=Minimap.GetWidth
+    LogRotationDB,LogRotationCode=nil,nil
+    local lr=login()
+    SlashCmdList.LOGROTATION("")
+    click("Grabar opener")
+    assert(visible("Selecciona un muñeco"))
+    guid="Creature-0-123-456-789-243207-ABCDEF"
+    click("Grabar opener")
+    assert(visible("Listo para grabar") and not root.scripts.OnUpdate)
+    event("UNIT_SPELLCAST_SUCCEEDED","player","pasivo",404)
+    cast(510,hidden,"oculto")
+    click("Detener")
+    assert(visible("Captura incompleta") and visible("No hay pasos"))
+    assert(not pcall(click,"Guardar y practicar"))
+    click("Descartar")
+    assert(#LogRotationDB.list==0 and not LogRotationCode)
+    click("Grabar opener")
+    seconds=520
+    event("UNIT_SPELLCAST_SENT","player",hidden,"a",101)
+    seconds=522
+    event("UNIT_SPELLCAST_SUCCEEDED","player","a",101)
+    event("UNIT_SPELLCAST_SUCCEEDED","player","a",101)
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    cast(523.25,101,"b")
+    event("UNIT_SPELLCAST_SENT","player","","sin-confirmar",102)
+    assert(visible("Grabando   ·   2 pasos") and not root.scripts.OnUpdate)
+    lr.minimapButton.scripts.OnClick(lr.minimapButton,"RightButton")
+    assert(menu["Detener grabación"] and not menu["Iniciar test"])
+    menu["Detener grabación"]()
+    cast(525,102,"tras-detener")
+    assert(visible("Revisar opener   ·   2 pasos") and visible("+1.250 s") and visible("Captura incompleta"))
+    assert(not pcall(click,"Guardar y practicar"))
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    inputs[1]:SetText("  Mi |prueba  ")
+    root:Hide()
+    SlashCmdList.LOGROTATION("")
+    click("Revisar opener")
+    assert(inputs[1]:GetText()=="  Mi |prueba  ")
+    click("Guardar y practicar")
+    local saved=LogRotationDB.list[1]
+    local code=saved.code
+    assert(saved.name=="Mi prueba" and saved.recorded and visible("Opener propio"))
+    assert(LogRotationCode==code and LogRotationDB.auto and not next(saved.history))
+    local decoded=assert(lr.decode(code))
+    assert(#decoded.events==2 and decoded.events[2].time==1250)
+    lr=login()
+    SlashCmdList.LOGROTATION("")
+    click("Rotaciones")
+    click("Mi prueba")
+    click("Opciones de práctica")
+    choose("Preparación (3 s)","Sin cuenta atrás")
+    for i=1,2 do
+        click("Empezar práctica")
+        cast(530+i*5,101,"inicio")
+        cast(531.25+i*5,101,"fin")
+        assert(visible("100/100"))
+        if i==2 then assert(visible("respecto al anterior")) end
+        click("Entrenar")
+    end
+    local history=saved.history.hybrid1.attempts
+    assert(#history==2 and saved.code==code)
+    click("Rotaciones")
+    click("Grabar opener")
+    cast(550,101,"abrir")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    assert(visible("Detener") and not visible("Terminar") and LogRotationDB.auto)
+    for i=2,7 do cast(549+i,100+i,"paso"..i) end
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    SlashCmdList.LOGROTATION("stop")
+    assert(visible("Revisar opener   ·   7 pasos") and not visible("Captura incompleta"))
+    click(">")
+    assert(visible("Spell107") and visible("+1.000 s"))
+    click("<")
+    assert(visible("Spell101"))
+    click("Descartar")
+    assert(#LogRotationDB.list==1 and LogRotationDB.auto and #history==2 and LogRotationCode==code)
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    assert(visible("Terminar"))
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    LogRotationDB.auto=false
+    click("Rotaciones")
+    click("Grabar opener")
+    cast(560,101,"x")
+    cast(561.25,101,"y")
+    root:Hide()
+    event("UNIT_SPELLCAST_SUCCEEDED","player","tarde",101)
+    SlashCmdList.LOGROTATION("")
+    click("Rotaciones")
+    click("Revisar opener")
+    assert(visible("Revisar opener   ·   2 pasos"))
+    click("Guardar y practicar")
+    assert(#LogRotationDB.list==2 and LogRotationDB.list[2].code==code)
+    assert(LogRotationDB.list[1]==saved and #history==2 and not next(LogRotationDB.list[2].history))
+    assert(not LogRotationDB.auto and not root.scripts.OnUpdate)
+    click("Rotaciones")
+    click("Grabar opener")
+    cast(570,101,"inicio")
+    event("UNIT_SPELLCAST_SENT","player","","pendiente",102)
+    event("ENCOUNTER_START")
+    assert(visible("Ha empezado un encuentro") and visible("Captura incompleta"))
+    click("Descartar")
+    click("Grabar opener")
+    event("PLAYER_SPECIALIZATION_CHANGED","party2")
+    assert(visible("Listo para grabar"))
+    cast(580,101,"inicio")
+    C_SpecializationInfo.GetSpecializationInfo=function() return 257 end
+    event("PLAYER_SPECIALIZATION_CHANGED","player")
+    cast(581,102,"otro-spec")
+    assert(visible("Ha cambiado tu especialización") and visible("Revisar opener   ·   1 paso"))
+    click("Descartar")
+    assert(#LogRotationDB.list==2 and #history==2)
+    print("OK: alta sin LR1, borrador, interacción con combate, revisión, recarga y comparación")
+end

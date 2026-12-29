@@ -2,13 +2,13 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.5.2 para WoW Retail, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.6.0 para WoW Retail, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
 LogRotation permite practicar la secuencia de un jugador de referencia y responder a tres preguntas. ¿Qué habilidad toca? ¿Cuánto me adelanto o me retraso? ¿En qué pasos he mejorado desde el intento anterior?
 
-El jugador controla sus hechizos y objetivos. El addon reproduce una secuencia importada. La rotación de referencia puede depender de talentos, recursos, fases y objetivos que no estén disponibles durante la práctica.
+El jugador controla sus hechizos y objetivos. El addon reproduce una secuencia importada o grabada en el muñeco. La rotación de referencia puede depender de talentos, recursos, fases y objetivos que no estén disponibles durante la práctica.
 
 | Estado | Significado |
 |---|---|
@@ -88,7 +88,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 ### Modos de reproducción y recuperación de la posición
 
-**Parcial · 0.3.0 → 0.6.0.** El jugador selecciona cómo avanza la secuencia.
+**Parcial · 0.3.0 → 0.6.x.** El jugador selecciona cómo avanza la secuencia.
 
 | Modo | Qué mueve la cola | Comportamiento ante un paso pendiente |
 |---|---|---|
@@ -108,7 +108,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 ### Inicio, prepull y fin de combate
 
-**Parcial · 0.3.0 → 0.6.0.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
+**Parcial · 0.3.0 → 0.6.x.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
 
 **Implementado · 0.5.1.** En el test manual con cuenta atrás y un muñeco seleccionado, mostrar sobre el panel los segundos restantes hasta el cero del intento. Se respeta la selección de 3, 5 o 10 segundos y el prepull negativo. El aviso solo es visible para el jugador. El addon reconoce al muñeco por el ID de criatura de un GUID accesible, independientemente de que el paso LR1 indique JEFE o ADD. Si el ID no está registrado, la identidad está restringida, hay un encuentro en curso o el inicio es automático, se omite el aviso grande. Al cambiar de objetivo o empezar un encuentro se retira el aviso sin interrumpir la práctica.
 
@@ -254,7 +254,7 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 ### Entrenamiento avanzado
 
-**Propuesto · 0.6.0.** Permitir practicar solo el opener, repetir los primeros 30, 60 o 90 segundos, seleccionar una fase del jefe o un tramo manual, variar la velocidad, pausar, reanudar y reiniciar opcionalmente al cometer un error.
+**Propuesto · 0.6.x.** Permitir practicar solo el opener, repetir los primeros 30, 60 o 90 segundos, seleccionar una fase del jefe o un tramo manual, variar la velocidad, pausar, reanudar y reiniciar opcionalmente al cometer un error.
 
 **Aceptación**
 
@@ -320,20 +320,28 @@ El repositorio conserva el [icono original](assets/LogRotation.png) en PNG de 12
 
 ### Grabar y practicar un opener propio
 
-**Propuesto · 0.6.0 para grabación y práctica · 0.9.0 para intercambio.** El jugador puede convertir su propia apertura de combate en una rotación de referencia desde el juego, incluso si todavía no ha importado ninguna rotación.
+**Implementado · 0.6.0 para grabación y práctica.** El jugador puede convertir su propia apertura de combate en una rotación de referencia desde el juego, incluso si todavía no ha importado ninguna rotación.
 
-1. Fuera de combate, elegir **Grabar opener** en Rotaciones y preparar la grabación junto al muñeco.
+1. Fuera de combate, seleccionar un muñeco reconocido y elegir **Grabar opener** en Rotaciones o en la primera pantalla si no hay perfiles.
 2. Lanzar la apertura. El primer lanzamiento propio confirmado marca el tiempo cero. El addon conserva el orden y los tiempos relativos de los siguientes lanzamientos identificables.
 3. Pulsar **Detener**. Revisar las habilidades, los intervalos y los avisos de captura incompleta. Darle un nombre y guardar la secuencia o descartarla.
-4. Pulsar **Practicar** para repetir la apertura en modo secuencial, cronológico o híbrido. En los modos con reloj se muestra el [desfase](#rf-08). Cada repetición genera un [intento comparable](#rf-09) y conserva la grabación original.
+4. Fuera de combate, pulsar **Guardar y practicar** y después **Empezar práctica** para repetir la apertura en modo secuencial, cronológico o híbrido. En los modos con reloj se muestra el [desfase](#rf-08). Cada repetición genera un [intento comparable](#rf-09) y conserva la grabación original.
 5. Cuando esté disponible el [intercambio](#rf-14), seleccionar la grabación y usar **Exportar** para compartirla con otro jugador.
 
-**Aceptación**
+**Criterio de captura.** Solo se registran pares de `UNIT_SPELLCAST_SENT` y `UNIT_SPELLCAST_SUCCEEDED` del jugador con el mismo GUID e ID de hechizo legibles. Se usa el instante del éxito. No se deducen identificadores protegidos ni se registra el nombre del objetivo. Si se omiten acciones o quedan envíos pendientes al detener, se avisa al revisar. Un éxito sin envío puede ser un efecto automático o un lanzamiento legítimo sin correlación.
 
-- [ ] Preparar una grabación y entrar en combate con el inicio automático activado evita que arranque a la vez la práctica de otra rotación. Al terminar o cancelar se conserva la preferencia anterior.
-- [ ] El tiempo de espera antes del primer lanzamiento queda fuera de la secuencia. Dos usos reales de la misma habilidad se conservan y los eventos duplicados de un lanzamiento cuentan una sola vez.
-- [ ] Si WoW oculta datos necesarios para identificar un lanzamiento, se advierte al revisar la captura. Una grabación vacía o descartada deja intactas las rotaciones guardadas.
-- [ ] Tras recargar la interfaz, se puede seleccionar la grabación, practicarla dos veces y comparar ambos intentos sin alterar los tiempos originales.
+**Guardado.** Cada grabación crea un perfil nuevo. La secuencia se valida con el lector LR1, con el marcador local `LogRotationLocal`, sin datos de Warcraft Logs. Los pasos se conservan en el grupo principal, con objetivo desconocido y duración cero. Los GUID se descartan al detener. La captura se detiene al alcanzar los límites de LR1, cambiar de especialización o empezar un encuentro. Cerrar conserva el borrador no vacío hasta recargar o terminar la sesión.
+
+**Aceptación en simulación**
+
+- [x] Preparar una grabación y entrar en combate con el inicio automático activado evita que arranque a la vez la práctica de otra rotación. Al terminar o cancelar se conserva la preferencia anterior.
+- [x] El tiempo de espera antes del primer lanzamiento queda fuera de la secuencia. Dos usos reales de la misma habilidad se conservan y los eventos duplicados de un lanzamiento cuentan una sola vez.
+- [x] Si WoW oculta datos necesarios para identificar un lanzamiento, se advierte al revisar la captura. Una grabación vacía o descartada deja intactas las rotaciones guardadas.
+- [x] Tras recargar la interfaz, se puede seleccionar la grabación, practicarla dos veces y comparar ambos intentos sin alterar los tiempos originales.
+
+**Pendiente de validación en WoW**
+
+- [ ] Verificar en el muñeco instantáneos, canalizaciones, lanzamientos cancelados, restricciones de combate, intervalos y comparación de dos intentos tras `/reload`.
 - [ ] Al compartir la grabación, el destinatario obtiene la misma secuencia y empieza con su propio historial vacío.
 
 ## Requisitos del proceso de desarrollo

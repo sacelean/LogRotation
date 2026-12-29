@@ -122,6 +122,8 @@ function UI.training(p,actions,groups)
     first:SetJustifyH("CENTER")
     local add=button(empty,175,168,300,"Importar rotación",actions.importPage,"primary")
 
+    local record=button(empty,175,218,300,"Grabar opener",actions.record)
+
     local spec=label(ready,26,22,475,"GameFontHighlightSmall")
     local name=label(ready,26,44,480,"GameFontNormalLarge")
     button(ready,520,38,108,"Cambiar",actions.library,"link")
@@ -172,11 +174,14 @@ function UI.training(p,actions,groups)
         empty:SetShown(not s.profile)
         ready:SetShown(s.profile~=nil)
         if not s.profile then
-            first:SetText(InCombatLockdown() and "Sal de combate para importar." or "Importa un código LR1 para empezar a practicar.")
+            first:SetText(InCombatLockdown() and "Sal de combate para importar o grabar." or "Importa un código LR1 o graba tu apertura en un muñeco.")
             add:SetEnabled(not InCombatLockdown())
-            return 285
+            record:SetText(s.draft and "Revisar opener" or "Grabar opener")
+            record:SetEnabled(not InCombatLockdown())
+            return 302
         end
-        spec:SetText(s.spec.."   ·   Pull "..s.pull.."   ·   "..s.total.." pasos")
+        local source=s.profile.recorded and "Opener propio" or "Pull "..s.pull
+        spec:SetText(s.spec.."   ·   "..source.."   ·   "..s.total.." pasos")
         name:SetText(s.profile.name)
         mode:SetText(s.mode)
         explanation:SetText(descriptions[s.profile.mode])
@@ -205,7 +210,8 @@ end
 
 function UI.library(p,actions)
     local self={page=1}
-    label(p,24,25,355,"GameFontNormalLarge"):SetText("Mis rotaciones")
+    label(p,24,25,210,"GameFontNormalLarge"):SetText("Mis rotaciones")
+    local record=button(p,241,17,172,"Grabar opener",actions.record)
     local add=button(p,424,17,202,"Importar rotación",actions.importPage)
     local hint=label(p,24,58,602,"GameFontHighlightSmall")
     local rows={}
@@ -228,13 +234,15 @@ function UI.library(p,actions)
     local page=label(p,275,375,100)
     page:SetJustifyH("CENTER")
     local following=button(p,380,368,60,">",function() actions.scroll(1) end)
-    function self:draw(list,selected)
+    function self:draw(list,selected,draft)
         local pages=math.max(1,math.ceil(#list/#rows))
         self.page=math.max(1,math.min(self.page,pages))
         local canEdit=not InCombatLockdown()
         add:SetEnabled(canEdit)
+        record:SetText(draft and "Revisar opener" or "Grabar opener")
+        record:SetEnabled(canEdit)
         hint:SetText(not canEdit and "Sal de combate para gestionar las rotaciones."
-            or #list==0 and "Importa tu primera rotación para practicar."
+            or #list==0 and "Importa una rotación o selecciona un muñeco y graba tu opener."
             or "Elige una rotación para entrenar. Usa ... para renombrarla o borrarla.")
         for i,row in ipairs(rows) do
             local index=(self.page-1)*#rows+i
@@ -269,6 +277,80 @@ local function input(parent,y,max)
     b:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     b:SetScript("OnEditFocusGained",function(self) self:HighlightText() end)
     return b
+end
+
+-- La captura solo redibuja el contador y la última habilidad confirmada.
+-- La revisión reutiliza seis filas sean cuales sean los pasos grabados.
+function UI.recording(p,actions,spellName)
+    local live,review=panel(p),panel(p)
+    local count=label(live,24,24,417,"GameFontNormalLarge")
+    local latest=label(live,24,56,598)
+    label(live,24,84,598,"GameFontHighlightSmall"):SetText("El primer lanzamiento confirmado marca el cero. Pulsa Detener al terminar.")
+    button(live,436,19,165,"Detener",function() actions.stopRecording() end,"primary")
+
+    local title=label(review,24,22,596,"GameFontNormalLarge")
+    local reason=label(review,24,45,604,"GameFontHighlightSmall")
+    local warning=label(review,24,61,604,"GameFontHighlightSmall")
+    fill(review,24,80,602,28,.17,.16,.26)
+    label(review,32,87,60):SetText("Paso")
+    label(review,96,87,297):SetText("Habilidad")
+    label(review,404,87,105):SetText("Tiempo")
+    label(review,512,87,112):SetText("Intervalo")
+    local rows={}
+    for i=1,6 do
+        local y=119+(i-1)*27
+        rows[i]={label(review,32,y,60),label(review,96,y,301),
+            label(review,404,y,104),label(review,512,y,112)}
+    end
+    local prev=button(review,205,284,60,"<",function() actions.recordPage(-1) end)
+    local page=label(review,266,290,118)
+    page:SetJustifyH("CENTER")
+    local nextPage=button(review,385,284,60,">",function() actions.recordPage(1) end)
+    label(review,26,325,590):SetText("Nombre del opener")
+    local name=input(review,349,38)
+    local message=label(review,24,390,602,"GameFontHighlightSmall")
+    local save=button(review,316,420,310,"Guardar y practicar",actions.saveRecording,"primary")
+    button(review,24,427,140,"Descartar",actions.discardRecording,"link")
+    local self={name=name,message=message}
+    function self:draw(r)
+        local n=#r.steps
+        local steps=n==1 and "1 paso" or n.." pasos"
+        live:SetShown(r.casts~=nil)
+        review:SetShown(not r.casts)
+        if r.casts then
+            count:SetText(n==0 and "Listo para grabar" or "Grabando   ·   "..steps)
+            latest:SetText(n==0 and "Lanza tu primera habilidad en el muñeco."
+                or string.format("%.3f s   ·   %s",r.steps[n].time/1000,spellName(r.steps[n].spellID)))
+            return 121
+        end
+        title:SetText("Revisar opener   ·   "..steps)
+        reason:SetText(r.reason or "")
+        warning:SetText(r.incomplete and "|cffffbb66Captura incompleta. Se omitieron acciones ocultas o sin confirmar.|r"
+            or (n==0 and "No se registraron lanzamientos." or "Tiempos desde el primer lanzamiento confirmado."))
+        local pages=math.max(1,math.ceil(n/#rows))
+        r.page=math.max(1,math.min(pages,r.page))
+        for i,row in ipairs(rows) do
+            local index=(r.page-1)*#rows+i
+            local step=r.steps[index]
+            for _,cell in ipairs(row) do cell:SetShown(step~=nil) end
+            if step then
+                row[1]:SetText(index)
+                row[2]:SetText(spellName(step.spellID))
+                row[3]:SetText(string.format("%.3f s",step.time/1000))
+                row[4]:SetText(index==1 and "—" or string.format("+%.3f s",(step.time-r.steps[index-1].time)/1000))
+            end
+        end
+        page:SetText(r.page.." / "..pages)
+        prev:SetEnabled(r.page>1)
+        nextPage:SetEnabled(r.page<pages)
+        local combat=InCombatLockdown()
+        save:SetEnabled(n>0 and not combat)
+        message:SetText(n==0 and "No hay pasos para guardar. Descarta y vuelve a grabar."
+            or combat and "Sal de combate para guardar la grabación."
+            or "Se guardará como una rotación nueva. Después podrás elegir el modo.")
+        return 480
+    end
+    return self
 end
 
 function UI.form(p,submit,cancel)

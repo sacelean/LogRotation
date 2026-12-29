@@ -195,6 +195,8 @@ local function clockText()
     end
     if not elapsed then
         timing:SetText("El primer acierto inicia el reloj del intento.")
+    elseif run.mode=="step" and run.clock=="raid" and elapsed<0 then
+        timing:SetText(string.format("Cuenta de banda   ·   %.1f s", -elapsed/1000))
     elseif run.mode=="step" then
         timing:SetText("Secuencial   ·   Avanza al acertar la habilidad.")
     else
@@ -212,7 +214,7 @@ local function clockText()
         feedback:SetText(what.."   "..delta(t))
     elseif run.data.hits>0 then
         feedback:SetText(LR.feedbackColor("anchor","Acierto   ·   Reloj sincronizado"))
-    elseif pullSeconds and elapsed and elapsed<LR.atSpeed(events[pos].start,run.data.speed) then
+    elseif (pullSeconds or run.clock=="raid") and elapsed and elapsed<LR.atSpeed(events[pos].start,run.data.speed) then
         feedback:SetText("Prepárate para la primera habilidad.")
     else feedback:SetText("Lanza la primera habilidad.") end
 end
@@ -284,6 +286,7 @@ local function liveView()
     display.jump:SetEnabled(not run.pausedAt and now()>=run.started)
     local offset=run.section and run.section.first-1 or 0
     local lead=run.loop and ("Vuelta "..run.loop.lap) or modes[run.mode]
+    if run.clock=="raid" then lead="Banda · "..lead end
     local pace=run.data.speed~=100 and (" · "..LR.speedLabel(run.data.speed)) or ""
     title:SetText(lead..pace.." · Paso "..(pos-offset).." / "..(run.limit-offset).." · "..run.data.hits.." aciertos")
     showCards(display.cards)
@@ -341,7 +344,7 @@ local function render()
         library:draw(db.list,db.selected,recording)
     elseif view=="design" then
         if not settings then settings=UI.settings(page(view),actions) end
-        h=80+settings:draw(options,db.auto)
+        h=80+settings:draw(options,db.auto,db.raidCountdown)
         showCards(settings.display.cards,1)
     elseif view=="report" then reportUI:draw()
     elseif view=="emptyHistory" then
@@ -404,10 +407,17 @@ local function selectProfile(index,r)
     view="setup"
     render()
 end
+local function updateRaidEvents()
+    local listen=db.auto and db.raidCountdown
+    for _,event in ipairs({"START_PLAYER_COUNTDOWN","CANCEL_PLAYER_COUNTDOWN","STOP_TIMER_OF_TYPE"}) do
+        if listen then f:RegisterEvent(event) else f:UnregisterEvent(event) end
+    end
+end
 local function init()
     if db then return end
     LogRotationDB=LogRotationDB or {list={},selected=1,auto=true,lead=5}
     db=LogRotationDB
+    updateRaidEvents()
     options=LR.displayOptions(db.display)
     db.display=options
     if #db.list==0 and LogRotationCode then
@@ -435,7 +445,7 @@ local function showReport(historyList)
                     if d.toMS and not saved then return end
                     section,repeatOn=saved,false
                     speed=d.speed or 100
-                    local kind=d.clock=="count" and "pre" or d.clock=="pull" and "auto"
+                    local kind=(d.clock=="count" or d.clock=="raid") and "pre" or d.clock=="pull" and "auto"
                         or d.warmup and "prepare" or "direct"
                     start(kind,d.first,saved,nil,d.leadSeconds)
                 end)
@@ -455,17 +465,24 @@ finish=function(message,summaryView)
         f:UnregisterEvent("PLAYER_TARGET_CHANGED")
         f:UnregisterEvent("ENCOUNTER_START")
     end
-    if d.last then LR.saveAttempt(history(),run,GetServerTime()) end
+    if run.raidPending then f:UnregisterEvent("ENCOUNTER_START") end
+    -- El reloj cronológico por sí solo no genera un parcial al cancelar.
+    local empty=run.raidPending and d.hits==0 and d.skipped==0 and #d.errors==0 and not run.hiddenAt
+    if d.last and not empty then LR.saveAttempt(history(),run,GetServerTime()) end
     finished=run.done or false
-    if run.section~=section or run.loop then pos=sectionFirst() end
+    if run.section~=section or run.loop or run.clock=="raid" then pos=sectionFirst() end
     run,autoRun,pending=nil,false,nil
     sent={}
     view="setup"
     status:SetText(message)
-    if summaryView and (d.last or previousLap) then showReport(false) else render() end
+    if summaryView and not empty and (d.last or previousLap) then showReport(false) else render() end
 end
 local function updatePosition()
-    if run.done and run.loop then
+    if run.done and run.raidPending then
+        -- El hechizo que abre el combate puede confirmarse antes de REGEN_DISABLED.
+        pos=run.pos
+        render()
+    elseif run.done and run.loop then
         run.loop.lap=run.loop.lap+1
         restart()
     elseif run.done then
@@ -475,6 +492,10 @@ local function updatePosition()
         render()
     end
 end
+local function inEncounter()
+    local value=C_InstanceEncounter and C_InstanceEncounter.IsEncounterInProgress()
+    return (issecretvalue and issecretvalue(value)) or value
+end
 local ticker=0
 local function tick(_,elapsed)
     if not run then return end
@@ -482,6 +503,18 @@ local function tick(_,elapsed)
     if ticker<.05 then return end
     ticker=0
     local at=now()
+    -- Mismo margen que para el lanzamiento que precede a REGEN_DISABLED.
+    -- El encuentro puede comenzar antes de que el jugador entre en combate.
+    if run.raidPending and at>=(run.checkCombatAt or run.zero+1000) then
+        if not inEncounter() and not InCombatLockdown() then
+            finish("Cuenta de banda terminada sin entrar en combate.",false)
+            return
+        end
+        run.checkCombatAt=at+1000
+    end
+    if run.clock=="raid" and run.mode=="step" and not run.raidPending and at>=run.zero then
+        f:SetScript("OnUpdate",nil)
+    end
     if at>=run.started and run:tick(at) then notice=nil updatePosition() else clockText() end
 end
 togglePause=function()
@@ -510,7 +543,9 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     local warmup=kind=="prepare" and (loop or LR.isTrainingDummy()) and 3 or 0
     local showPull=(kind=="pre" or (kind=="test" and delay and delay>0)) and (loop or LR.isTrainingDummy())
     pos=loop and part.first or where or (part and part.first) or 1
-    if kind=="auto" then
+    if kind=="raid" then
+        clock="raid"
+    elseif kind=="auto" then
         clock="pull"
         while events[pos] and events[pos].time<0 do pos=pos+1 end
         if not events[pos] then pos=sectionFirst() return end
@@ -521,7 +556,9 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     if warmup>0 then run.data.warmup=true end
     if clock=="count" then run.data.leadSeconds=leadSeconds end
     run.kind,run.loop=kind,loop
-    run.restartOnError=kind~="auto" and restartOnError
+    autoRun=kind=="auto" or kind=="raid"
+    run.restartOnError=not autoRun and restartOnError
+    if run.raidPending then f:RegisterEvent("ENCOUNTER_START") end
     if loop or run.restartOnError then
         run.recent=recent or {slot=1,seen={},guids={}}
     end
@@ -534,7 +571,6 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     end
     if warmup>0 then preparePull(warmup)
     elseif showPull then preparePull(leadSeconds) end
-    autoRun=kind=="auto"
     run.afterError=reason~=nil
     notice=reason and LR.feedbackColor("wrong","Reinicio   ·   Se esperaba "..spellName(reason))
     finished,pending,ticker=false,nil,0
@@ -542,7 +578,7 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     view="live"
     f:Show()
     render()
-    if run.mode~="step" or pullSeconds then f:SetScript("OnUpdate",tick) end
+    if run.mode~="step" or pullSeconds or run.raidPending then f:SetScript("OnUpdate",tick) end
 end
 local function move(index)
     pos=repeatOn and sectionFirst() or math.max(sectionFirst(),math.min(section and section.limit or #events,index))
@@ -864,7 +900,10 @@ function actions.prev() move((finished and sectionFirst() or pos)-1) end
 function actions.next() move((finished and sectionFirst() or pos)+1) end
 function actions.set(key,value)
     if view~="design" or run then return end
-    if key=="auto" then db.auto=value pending=nil
+    if key=="auto" or key=="raidCountdown" then
+        db[key]=value
+        pending=nil
+        updateRaidEvents()
     else options[key]=value end
     render()
 end
@@ -933,6 +972,43 @@ end
 local function ensureMinimap()
     if LR.installMinimap then LR.installMinimap(db,openFromMap,activeAttempt) end
 end
+-- Retail 12.1.7, Blizzard_FrameXML/Timer.lua. El segundo argumento es el
+-- tiempo restante. El tercero es la duración original de la cuenta.
+local function inRaid()
+    local value=IsInRaid and IsInRaid()
+    return not (issecretvalue and issecretvalue(value)) and value
+end
+local function raidCountdown(seconds)
+    if not db or not db.auto or not db.raidCountdown or view=="record"
+        or (run and (not run.raidPending or run.encounter)) or InCombatLockdown()
+        or not inRaid() or inEncounter() or not current or not specMatches() then return end
+    local first,lead
+    if not (issecretvalue and issecretvalue(seconds)) then first,lead=LR.raidStart(events,seconds) end
+    if not first then
+        if run then finish("Cuenta de banda sin referencia. Se esperará al combate.",false) end
+        return
+    end
+    if run and run.zero==now()+lead then
+        run.cancelRequested=nil
+        return
+    end
+    if view=="form" then form:saveDraft() end
+    start("raid",first,nil,nil,lead/1000)
+end
+
+local function cancelRaid()
+    if not run or not run.raidPending or run.encounter then return end
+    -- WoW también retira la cuenta al entrar en un encuentro. Dar margen
+    -- a los eventos de ese mismo fotograma y no cancelar una cuenta nueva.
+    local previous=run
+    previous.cancelRequested=true
+    C_Timer.After(0,function()
+        if run==previous and run.cancelRequested and run.raidPending and not run.encounter
+            and not InCombatLockdown() and not inEncounter() then
+            finish("Cuenta de banda cancelada.",false)
+        end
+    end)
+end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
     if view=="record" then
@@ -958,6 +1034,33 @@ f:SetScript("OnEvent",function(_,event,...)
         elseif event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" then
             render()
             return
+        end
+    end
+    if event=="START_PLAYER_COUNTDOWN" then
+        local _,seconds=...
+        raidCountdown(seconds)
+        return
+    elseif event=="CANCEL_PLAYER_COUNTDOWN" then
+        cancelRaid()
+        return
+    elseif event=="STOP_TIMER_OF_TYPE" then
+        local timerType=...
+        if run and run.raidPending and not (issecretvalue and issecretvalue(timerType))
+            and Enum and Enum.StartTimerType and timerType==Enum.StartTimerType.PlayerCountdown then
+            cancelRaid()
+        end
+        return
+    end
+    if run and run.raidPending then
+        if event=="ENCOUNTER_START" then
+            run.encounter=true
+            return
+        elseif event=="PLAYER_REGEN_DISABLED" then
+            run.raidPending=nil
+            f:UnregisterEvent("ENCOUNTER_START")
+            if run.done then finish("Intento completado.",true) return end
+        elseif event=="PLAYER_ENTERING_WORLD" or (event=="PLAYER_SPECIALIZATION_CHANGED" and not specMatches()) then
+            finish("Cuenta de banda interrumpida.",false)
         end
     end
     if event=="PLAYER_TARGET_CHANGED" or event=="ENCOUNTER_START" then
@@ -1051,6 +1154,8 @@ SlashCmdList.LOGROTATION=function(msg)
         render()
     elseif cmd=="auto" then
         db.auto=not db.auto
+        updateRaidEvents()
+        if not db.auto and run and run.raidPending then finish("Cuenta de banda desactivada.",false) end
         pending=nil
         print("LogRotation: inicio automático "..(db.auto and "activado." or "desactivado."))
         render()

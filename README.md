@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation 0.6.3** · Velocidad, pausa y reinicio opcional en la práctica manual para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation para Retail** · Rama de desarrollo con sincronización de la cuenta de banda sobre la 0.6.3. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -31,6 +31,17 @@ En **Opciones de práctica** puedes cambiar el filtro de habilidades y el paso i
 
 La preparación y los números grandes solo aparecen con un muñeco reconocido. Contra un jefe, sin objetivo o si WoW oculta su identidad, el inicio predeterminado es inmediato. El inicio automático en combate se configura en **Ajustes**, requiere la especialización de la rotación y nunca añade la preparación.
 
+### Seguir la cuenta de banda
+
+En **Ajustes**, activa **Iniciar al entrar en combate** y marca **Seguir la cuenta atrás de banda**. Esta segunda opción viene desactivada y se guarda por personaje. Para probarla, selecciona una rotación de tu especialización y espera la cuenta nativa de WoW dentro de una banda.
+
+- El panel muestra **Banda** y usa el tiempo restante que comunica WoW. Por ejemplo, si quedan 3 segundos, el paso de −5 s queda fuera de la nota y el de −1,5 s entra en el intento.
+- La referencia es el cero de la cuenta, incluso si se inicia el combate antes. Se aplica el filtro de habilidades y se usa la rotación completa al 100 %. Se respetan las prácticas manuales y las grabaciones en curso.
+- Si se cancela o sustituye una cuenta, se conserva lo que hayas practicado. Una espera vacía no ocupa una plaza en el historial.
+- Si WoW oculta los segundos o el addon de banda usa una cuenta privada, se mantiene el inicio habitual al entrar en combate. LogRotation no inicia cuentas ni envía mensajes al grupo.
+
+El historial identifica estos intentos como **Banda** y los compara con otros inicios de banda compatibles. **Repetir intento** usa un prepull local con la duración recibida, sin enviar una cuenta a la banda.
+
 ## Ajustar el ritmo y practicar sin errores
 
 Abre **Entrenar → Opciones de práctica → Ritmo y errores**. Elige **50 %, 75 %, 90 %, 100 % o 125 %** y pulsa **Aplicar ritmo**. Al 50 %, dos habilidades separadas por un segundo en el registro quedan a dos segundos en la práctica. La cuenta atrás y el margen de ±0,25 s siguen en segundos reales. Los tiempos de reutilización de WoW tampoco cambian.
@@ -38,7 +49,7 @@ Abre **Entrenar → Opciones de práctica → Ritmo y errores**. Elige **50 %, 7
 - **Pausar** detiene la cuenta, la barra y el avance. Mientras estás en pausa se ignoran los lanzamientos y los saltos. **Reanudar** conserva el paso y descuenta la espera.
 - **Reiniciar al equivocarme** está desactivado por defecto. Si lanzas una habilidad incorrecta, verás cuál se esperaba. Se guarda el intento parcial y se repite la preparación desde el primer paso elegido. En bucle se repite la misma vuelta. Saltar, omitir un paso, adelantarse, retrasarse o recibir datos ocultos de WoW no provoca el reinicio.
 
-Los ajustes se restablecen al cambiar de rotación o recargar. El inicio automático en combate sigue al 100 %, sin pausa ni reinicio por error.
+Los ajustes se restablecen al cambiar de rotación o recargar. El inicio automático, también con cuenta de banda, sigue al 100 %, sin pausa ni reinicio por error.
 
 ## Practicar un tramo en bucle
 

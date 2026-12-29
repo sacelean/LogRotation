@@ -55,8 +55,19 @@ function LR.compatible(a,b)
         and (a.speed or 100)==(b.speed or 100)
 end
 
+-- El cero de la banda lo fija el cliente. Si ya pasó el instante de éxito
+-- de un paso, queda fuera del intento, sin penalizar al jugador.
+function LR.raidStart(steps,seconds)
+    if type(seconds)~="number" or seconds<=0 or seconds>=math.huge or seconds~=seconds then return end
+    local lead=math.floor(seconds*1000+.5)
+    if lead<=0 or lead>=math.huge then return end
+    for i,e in ipairs(steps) do
+        if e.time>=-lead then return i,lead end
+    end
+end
+
 function LR.newAttempt(steps, mode, start, now, clock, lead, section, speed)
-    speed=clock=="pull" and 100 or speed or 100
+    speed=(clock=="pull" or clock=="raid") and 100 or speed or 100
     local self = setmetatable({
         steps=steps, section=section, limit=section and section.limit or #steps,
         mode=mode, pos=start, clock=clock, seen={}, started=now,
@@ -68,6 +79,10 @@ function LR.newAttempt(steps, mode, start, now, clock, lead, section, speed)
         self.data.offset=section.first-1
     end
     if clock=="pull" then self.zero=now
+    elseif clock=="raid" then
+        self.zero=now+lead
+        self.raidPending=true
+        self.data.leadSeconds=lead/1000
     elseif clock=="count" then
         -- En un tramo interior la cuenta llega al inicio elegido. Si abarca
         -- el pull, conserva el cero del combate y las acciones negativas.
@@ -82,7 +97,7 @@ function P:elapsed(now)
     if self.zero then return (self.pausedAt or now)-self.zero end
 end
 function P:pause(now)
-    if self.pausedAt or self.done or self.clock=="pull" then return end
+    if self.pausedAt or self.done or self.clock=="pull" or self.clock=="raid" then return end
     self.pausedAt=now
     return true
 end

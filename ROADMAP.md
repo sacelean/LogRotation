@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.6.3**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+Esta rama añade la cuenta de banda sobre la **0.6.3**. La recuperación de posición de la 0.6.4 se desarrolla por separado. Sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -44,7 +44,6 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
 | Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.x |
-| Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.x |
 | Atajos | Barras de Blizzard | Macros y barras de terceros | 0.7.0 |
 | Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
 | Perfiles | Selección manual y comprobación de especialización | Selección automática por especialización y encuentro | 0.9.0 |
@@ -127,11 +126,18 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Revisar el ritmo de las tarjetas y la barra, las pausas, el reinicio en bucle, el historial y el inicio automático en combate.
 
+### Cuenta de banda · serie 0.6 en desarrollo
+
+- [x] [Sincronizar el prepull](REQUISITOS.md#rf-06) con la cuenta nativa de WoW al activar la opción en Ajustes.
+- [x] Mantener el cero al entrar en combate y respetar las cancelaciones, los reinicios, la práctica manual y las grabaciones.
+- [x] Separar los intentos de banda en las comparaciones de tiempos y permitir repetirlos localmente.
+
+**Validación pendiente en WoW** · Probar los tres modos en banda, incluidas las cuentas canceladas, sustituidas o interrumpidas por el inicio del encuentro. Revisar la interfaz y el historial tras recargar.
+
 ### Entrenamiento avanzado pendiente · serie 0.6
 
 - [ ] Seleccionar una fase del jefe por su nombre cuando haya marcas de fase.
 - [ ] [Recuperar automáticamente la posición](REQUISITOS.md#rf-05) tras varios pasos omitidos.
-- [ ] [Sincronizar el prepull](REQUISITOS.md#rf-06) con la cuenta atrás de banda.
 
 ### 0.7.0 · Atajos y filtros avanzados
 

@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.6.3 para WoW Retail, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation para WoW Retail, rama de cuenta de banda basada en la 0.6.3, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -108,7 +108,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 ### Inicio, prepull y fin de combate
 
-**Parcial · 0.3.0 → 0.6.x.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
+**Implementado en desarrollo · serie 0.6.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
 
 **Implementado · 0.5.1.** En el test manual con cuenta atrás y un muñeco seleccionado, mostrar sobre el panel los segundos restantes hasta el cero del intento. Se respeta la selección de 3, 5 o 10 segundos y el prepull negativo. El aviso solo es visible para el jugador. El addon reconoce al muñeco por el ID de criatura de un GUID accesible, independientemente de que el paso LR1 indique JEFE o ADD. Si el ID no está registrado, la identidad está restringida, hay un encuentro en curso o el inicio es automático, se omite el aviso grande. Al cambiar de objetivo o empezar un encuentro se retira el aviso sin interrumpir la práctica.
 
@@ -116,7 +116,11 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 **Sin cuenta atrás** y el prepull medido de 3, 5 o 10 segundos sustituyen la preparación. El inicio automático, los comandos y el menú del minimapa conservan su comportamiento. La preparación no requiere nuevos datos guardados.
 
-**Ampliación.** Coordinar el reloj con la cuenta atrás de banda cuando el cliente permita leerla. Al cancelar o reiniciar la cuenta, actualizar el intento pendiente. Mantener el inicio manual disponible.
+**Cuenta de banda · rama de desarrollo.** En Ajustes, **Seguir la cuenta atrás de banda** es opcional, por personaje y requiere el inicio automático. Solo se escuchan los eventos con ambas opciones activas. Se necesita estar en banda, fuera de combate y de un encuentro, con una rotación de la especialización activa que tenga pasos tras filtrar. Se preservan las prácticas manuales, las grabaciones y los borradores LR1.
+
+El [gestor de temporizadores de Retail 12.1.7, compilación 71586](https://github.com/Gethe/wow-ui-source/blob/1b7e7107d1f403ecbffa334516e711861f8eb15e/Interface/AddOns/Blizzard_FrameXML/Timer.lua#L191-L202) recibe en el segundo argumento de `START_PLAYER_COUNTDOWN` los segundos restantes. Se ignoran nombres e identificadores del iniciador. Se usa el cero comunicado sin ampliarlo y se empieza en el primer paso cuyo éxito todavía sea posible. Se mantiene la rotación filtrada al 100 %, sin tramo, pausa, bucle, reinicio por error ni números grandes locales. Si falta un tiempo legible se espera al combate normal.
+
+`CANCEL_PLAYER_COUNTDOWN` y `STOP_TIMER_OF_TYPE` de tipo `PlayerCountdown` interrumpen únicamente la cuenta pendiente. Al sustituirla se calcula otro cero. Un evento de cancelación retrasado no puede interrumpir una nueva cuenta o el encuentro que ya ha empezado. Se conserva la actividad previa y se descartan las esperas que solo registraron omisiones por reloj. Sin combate ni encuentro, la espera termina un segundo después del cero. El inicio de combate conserva los lanzamientos de prepull y su referencia. El historial distingue **Banda** de **Combate** y **Prepull**. Repetir desde el informe inicia una cuenta manual local.
 
 **Aceptación**
 
@@ -125,7 +129,8 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 - [ ] En WoW, comprobar el 3, 2 y 1 predeterminado en el muñeco, lanzar antes y después del cero y verificar que cancelar la preparación deja intacto el historial.
 - [ ] Entrar en combate mantiene visible el panel y respeta un test ya iniciado.
 - [ ] El inicio automático reconoce una sola vez el lanzamiento que abre el combate. Al iniciar otro pull, la secuencia vuelve al principio aplicable.
-- [ ] Un prepull negativo aparece antes del cero. Cancelar la cuenta de banda no guarda un intento vacío.
+- [x] En simulación, probar prepull negativo, sustitución y cancelación, segundos ocultos, desfase en tres modos, ausencia de duplicados y de intentos vacíos, borradores y grabación.
+- [ ] En WoW, validar con una cuenta nativa de banda los segundos recibidos, la cancelación, el reinicio, un pull anticipado, el fin de combate y una recarga. Comprobar el comportamiento de los addons de banda que usen esa cuenta.
 
 ## RF-07
 
@@ -155,7 +160,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 Un signo negativo indica adelanto y uno positivo indica retraso. El margen actual de puntualidad incluye desde −0,25 s hasta +0,25 s. Se compara el instante registrado de lanzamiento correcto. La medición no evalúa la duración completa de una canalización.
 
-En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y queda fuera de las medias. Con inicio automático se usa la entrada en combate. La preparación queda fuera de las métricas. Con prepull medido se usa el cero programado. El modo cronológico manual toma como referencia el inicio estimado del paso elegido.
+En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y queda fuera de las medias. Con inicio automático se usa la entrada en combate o el cero de la cuenta de banda cuando se sincroniza. La preparación queda fuera de las métricas. Con prepull medido se usa el cero programado. El modo cronológico manual toma como referencia el inicio estimado del paso elegido.
 
 **Aceptación**
 

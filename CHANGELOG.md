@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+### Cuenta de banda · en desarrollo
+
+- Activa **Ajustes → Seguir la cuenta atrás de banda** junto con el inicio automático para practicar el prepull con la cuenta nativa de WoW. La opción viene desactivada.
+- La práctica sigue el cero de la cuenta, excluye los pasos ya pasados y conserva el progreso al entrar en combate. Cancelar una espera vacía no añade un intento.
+- El historial identifica los inicios de **Banda** y permite repetirlos localmente. Las prácticas manuales y las grabaciones tienen prioridad.
+
 ### 0.6.3 · Ritmo, pausa y reinicio por error
 
 - En **Entrenar → Opciones de práctica → Ritmo y errores** puedes practicar al 50 %, 75 %, 90 %, 100 % o 125 %. El historial muestra el ritmo y compara intentos a la misma velocidad.

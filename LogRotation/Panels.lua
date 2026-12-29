@@ -578,12 +578,16 @@ function UI.settings(p,actions)
         checks[field]=check(p,25+(i-1)%2*306,79+math.floor((i-1)/2)*35,t[2],
             function(value) actions.set(field,value) end)
     end
-    fill(p,26,152,598,1,.28,.24,.4)
-    label(p,26,173,300,"GameFontNormal"):SetText("Vista previa")
-    button(p,445,165,175,"Restaurar diseño",actions.restore,"link")
+    checks.raidCountdown=check(p,25,149,"Seguir la cuenta atrás de banda",function(value)
+        actions.set("raidCountdown",value)
+    end)
+    label(p,331,155,288,"GameFontHighlightSmall"):SetText("Requiere iniciar al entrar en combate.")
+    fill(p,26,187,598,1,.28,.24,.4)
+    label(p,26,208,300,"GameFontNormal"):SetText("Vista previa")
+    button(p,445,200,175,"Restaurar diseño",actions.restore,"link")
     local sample=CreateFrame("Frame",nil,p)
     self.display=LR.newDisplay(sample,label)
-    function self:draw(o,auto)
+    function self:draw(o,auto,raidCountdown)
         self.syncing=true
         local text=LR.optionText(o)
         for i,v in ipairs({o.size,6-o.opacity,o.count}) do
@@ -591,18 +595,22 @@ function UI.settings(p,actions)
             sliders[i]:SetValue(v)
         end
         for key,b in pairs(checks) do
-            if key=="auto" then b:SetChecked(auto) else b:SetChecked(o[key]) end
+            if key=="auto" then b:SetChecked(auto)
+            elseif key=="raidCountdown" then
+                b:SetChecked(raidCountdown or false)
+                b:SetEnabled(auto)
+            else b:SetChecked(o[key]) end
         end
         self.syncing=false
         local w,h=self.display:layout(o)
-        local scale=math.min(1,606/w,308/(h+10))
+        local scale=math.min(1,606/w,273/(h+10))
         sample:ClearAllPoints()
         sample:SetSize(w,h+10)
         sample:SetScale(scale)
-        sample:SetPoint("TOP",p,"TOP",0,-174/scale)
+        sample:SetPoint("TOP",p,"TOP",0,-209/scale)
         sample:SetAlpha(LR.displayAlpha(o))
         self.display.bar:SetValue(.6)
-        return math.max(357,math.ceil(198+(h+10)*scale))
+        return math.max(392,math.ceil(233+(h+10)*scale))
     end
     return self
 end

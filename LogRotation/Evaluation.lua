@@ -64,6 +64,6 @@ function LR.previousAttempt(list,index)
     local a=list[index]
     for i=index+1,#list do
         local b=list[i]
-        if a.mode==b.mode and a.clock==b.clock and a.first==b.first then return b end
+        if LR.compatible(a,b) then return b end
     end
 end

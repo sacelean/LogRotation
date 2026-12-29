@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation 0.6.1** · Grabación e intercambio de rotaciones para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.6.2** · Entrenamiento por tramos y bucles para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -30,6 +30,19 @@ En **Opciones de práctica** puedes cambiar el filtro de habilidades y el paso i
 - **Prepull 3 s, 5 s o 10 s** mide también el primer lanzamiento respecto al cero programado. Sustituye la preparación. Si la rotación empieza antes, puedes lanzar esas habilidades y verás los números en los últimos segundos. Cambiar de objetivo retira el aviso y mantiene el intento.
 
 La preparación y los números grandes solo aparecen con un muñeco reconocido. Contra un jefe, sin objetivo o si WoW oculta su identidad, el inicio predeterminado es inmediato. El inicio automático en combate se configura en **Ajustes**, requiere la especialización de la rotación y nunca añade la preparación.
+
+## Practicar un tramo en bucle
+
+1. Abre **Entrenar → Opciones de práctica → Tramo de práctica**.
+2. Elige **Primeros 30 s**, **Primeros 60 s** o **Primeros 90 s**. Incluyen el prepull y cuentan desde el segundo cero del combate. En un opener grabado, el cero corresponde al primer lanzamiento confirmado.
+3. Para practicar otra parte, elige **Personalizado** y escribe los segundos de inicio y fin. Puedes usar tiempos negativos y hasta tres decimales. De 30 a 60 entran los lanzamientos confirmados desde el segundo 30 hasta justo antes del 60.
+4. Si quieres repetir, marca **Repetir en bucle**, pulsa **Aplicar tramo**, selecciona un muñeco reconocido y pulsa **Empezar práctica**.
+
+Cada vuelta empieza en el primer paso del tramo y repite la preparación o el prepull elegido. Con **Sin cuenta atrás**, la siguiente empieza al terminar el último paso. El bucle continúa al salir de combate con el muñeco. Pulsa **Terminar** para ver el resultado. Cerrar la ventana, cambiar de objetivo o empezar un encuentro también detiene el bucle.
+
+La selección de tramo es temporal. Elige **Rotación completa** para quitarla. Cambiar de rotación o recargar también la restablece. Cambiar el filtro recalcula los pasos y avisa si el tramo queda vacío. El inicio automático en combate sigue la rotación completa. Los accesos manuales del minimapa y los comandos de test hacen una sola pasada.
+
+Cada vuelta ocupa uno de los diez últimos intentos de la rotación, modo y filtro. Si paras durante la preparación, se muestra la última vuelta completada, si la hay. **Repetir intento** desde el informe recupera ese tramo una sola vez. Las comparaciones exigen los mismos límites, tipo de inicio y primer paso.
 
 ## Grabar tu opener
 
@@ -94,10 +107,10 @@ Los sonidos de acierto y error se activan por separado y empiezan desactivados. 
 | `/logrot design` | Abre la vista previa de diseño y los ajustes de sonido. |
 | `/logrot minimap` | Recupera el botón o indica si está agrupado. |
 | `/logrot center` | Centra la ventana y guarda esa posición. |
-| `/logrot test` | Empieza desde el primer paso con el modo seleccionado. |
+| `/logrot test` | Empieza desde el primer paso de la selección con el modo elegido. |
 | `/logrot pre` | Inicia la cuenta atrás de prepull. |
 | `/logrot next` | Salta el paso actual o avanza en la vista previa. |
-| `/logrot reset` | Vuelve al primer paso. |
+| `/logrot reset` | Vuelve al inicio de la selección o reinicia el intento activo. |
 | `/logrot stop` | Detiene la grabación para revisarla o termina la práctica y muestra su resumen si hay pasos registrados. |
 | `/logrot stats` | Abre el último informe. Si hay un intento activo, lo termina. |
 | `/logrot auto` | Activa o desactiva el inicio automático. |

@@ -169,6 +169,9 @@ function UI.training(p,actions,groups)
     local reset=button(advanced,283,359,105,"Inicio",actions.reset)
     local prev=button(advanced,396,359,110,"Anterior",actions.prev)
     local nextStep=button(advanced,514,359,110,"Siguiente",actions.next)
+    button(advanced,25,399,202,"Tramo de práctica",actions.section)
+    local range=label(advanced,240,405,380,"GameFontHighlightSmall")
+    range:SetJustifyH("RIGHT")
     local start=button(ready,25,320,600,"Empezar práctica",actions.start,"primary")
     function self:draw(s)
         empty:SetShown(not s.profile)
@@ -183,6 +186,8 @@ function UI.training(p,actions,groups)
         local source=s.profile.recorded and "Opener propio"
             or s.origin=="opener" and "Opener compartido"
             or s.origin=="shared" and "Rotación compartida" or "Pull "..s.pull
+        local selected=LR.sectionText(s.section)..(s.loop and "   ·   Bucle" or "")
+        range:SetText(selected)
         spec:SetText(s.spec.."   ·   "..source.."   ·   "..s.total.." pasos")
         name:SetText(s.profile.name)
         mode:SetText(s.mode)
@@ -190,22 +195,23 @@ function UI.training(p,actions,groups)
         advanced:SetShown(s.expanded)
         mark:SetText(s.expanded and "−" or "+")
         local countdown=delayLabel(s.delay)
-        brief:SetText(s.total==0 and "Sin pasos. Cambia el filtro." or (groups[s.profile.filter].."   ·   "..countdown.."   ·   Paso "..s.pos))
+        local detail=s.section and selected or groups[s.profile.filter]
+        brief:SetText(s.total==0 and "Sin pasos. Cambia el filtro." or (detail.."   ·   "..countdown.."   ·   Paso "..s.pos))
         filter:SetText(groups[s.profile.filter])
         delay:SetText(countdown)
-        step:SetText(s.total>0 and ("Empezar en el paso "..s.pos.." de "..s.total) or "Sin pasos para este filtro")
+        step:SetText(s.loop and "Desde el inicio del tramo" or s.total>0 and ("Empezar en el paso "..s.pos.." de "..s.total) or "Sin pasos para este filtro")
         reset:SetEnabled(s.pos>1)
         prev:SetEnabled(s.pos>1)
-        nextStep:SetEnabled(s.pos<s.total)
+        nextStep:SetEnabled(not s.loop and s.pos<s.total)
         start:SetEnabled(s.total>0)
         start:ClearAllPoints()
-        start:SetPoint("TOPLEFT",25,s.expanded and -405 or -321)
+        start:SetPoint("TOPLEFT",25,s.expanded and -441 or -321)
         local n=math.max(0,math.min(s.count,s.total-s.pos+1))
         for i,c in ipairs(cards) do
             c.slot:ClearAllPoints()
             c.slot:SetPoint("TOPLEFT",325+(i-1-n/2)*118+2,-78)
         end
-        return s.expanded and 482 or 398
+        return s.expanded and 518 or 398
     end
     return self
 end
@@ -425,6 +431,62 @@ local function check(p,x,y,text,fn)
     b:SetHitRectInsets(0,-230,0,0)
     b:SetScript("OnClick",function(self) fn(self:GetChecked() and true or false) end)
     return b
+end
+
+local lengths={{0,"Rotación completa"},{30,"Primeros 30 s"},{60,"Primeros 60 s"},
+    {90,"Primeros 90 s"},{-1,"Personalizado"}}
+function UI.section(p,actions)
+    local self={}
+    label(p,25,22,598,"GameFontNormalLarge"):SetText("Tramo de práctica")
+    label(p,25,74,201):SetText("Duración")
+    local picker=dropdown(p,300,67,324,lengths,function(value) self:choose(value) end)
+    local hint=label(p,25,112,604,"GameFontHighlightSmall")
+    local custom=panel(p)
+    local function seconds(x,caption)
+        label(custom,x,156,135):SetText(caption)
+        local field=input(custom,0,12)
+        field:ClearAllPoints()
+        field:SetPoint("TOPLEFT",x+132,-148)
+        field:SetSize(135,28)
+        return field
+    end
+    local low=seconds(25,"Desde (s)")
+    local high=seconds(331,"Hasta (s)")
+    local repeatPanel=panel(p)
+    local loop=check(repeatPanel,24,202,"Repetir en bucle",function() end)
+    label(repeatPanel,25,237,600,"GameFontHighlightSmall"):SetText("En el muñeco, cada vuelta repite el inicio elegido. Pulsa Terminar para parar.")
+    self.message=label(p,25,272,600,"GameFontHighlightSmall")
+    button(p,25,318,140,"Cancelar",actions.cancelSection,"link")
+    local function apply()
+        actions.applySection(self.value,low:GetText(),high:GetText(),loop:GetChecked())
+    end
+    button(p,320,311,304,"Aplicar tramo",apply,"primary")
+    low:SetScript("OnEnterPressed",function() high:SetFocus() end)
+    high:SetScript("OnEnterPressed",apply)
+    function self:clear()
+        low:ClearFocus()
+        high:ClearFocus()
+    end
+    function self:choose(value)
+        self:clear()
+        self.value=value
+        for _,option in ipairs(lengths) do
+            if option[1]==value then picker:SetText(option[2]) end
+        end
+        self.message:SetText("")
+        custom:SetShown(value==-1)
+        repeatPanel:SetShown(value~=0)
+        hint:SetText(value==0 and "Practica la rotación completa con el filtro elegido."
+            or value==-1 and "En segundos del registro. De 30 a 60 incluye el segundo 30 y excluye el 60."
+            or "Incluye el prepull y los primeros "..value.." segundos desde el inicio del combate.")
+    end
+    function self:open(s,repeatOn)
+        low:SetText(s and LR.seconds(s.fromMS) or "0")
+        high:SetText(s and LR.seconds(s.toMS) or "30")
+        loop:SetChecked(repeatOn and true or false)
+        self:choose(s and (s.preset or -1) or 0)
+    end
+    return self
 end
 
 -- El portapapeles lo maneja el jugador. El campo solo contiene datos LR1.

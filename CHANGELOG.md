@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+### 0.6.2 · Entrenamiento por tramos y bucles
+
+- En **Entrenar → Opciones de práctica → Tramo de práctica** puedes elegir los primeros 30, 60 o 90 segundos con prepull o indicar un intervalo personalizado.
+- Activa **Repetir en bucle** en el muñeco para repetir el tramo con la preparación elegida en cada vuelta. Pulsa **Terminar** para parar.
+- Cada vuelta tiene su propio resultado. El historial identifica el tramo y permite repetirlo o compararlo con otros intentos compatibles.
+
 ### 0.6.1 · Compartir rotaciones
 
 - Abre **Rotaciones → ... → Exportar** para revisar y copiar un código LR1 de una grabación o de una rotación importada.

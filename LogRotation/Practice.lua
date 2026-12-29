@@ -3,14 +3,67 @@ local _, LR = ...
 -- sirve para avisar al jugador, nunca para puntuar un hechizo con casteo.
 local P = {}
 P.__index = P
-function LR.newAttempt(steps, mode, start, now, clock, lead)
+-- Los tiempos del LR1 están ordenados por éxito del lanzamiento, no por el
+-- inicio estimado. Mantener los índices de la rotación filtrada para el informe.
+function LR.section(steps,fromMS,toMS)
+    if type(fromMS)~="number" or type(toMS)~="number" or fromMS%1~=0 or toMS%1~=0
+        or fromMS < -60000 or toMS>86401000 or fromMS>=toMS then
+        return nil,"El inicio debe ser anterior al final. Usa segundos entre -60 y 86401."
+    end
+    local first,last
+    local ids={}
+    for i,e in ipairs(steps) do
+        if e.time>=toMS then break end
+        if e.time>=fromMS then
+            first=first or i
+            last=i
+            ids[e.spellID]=true
+        end
+    end
+    if not first then return nil,"No hay pasos en ese tramo con el filtro actual." end
+    local preset
+    if fromMS==-60000 and (toMS==30000 or toMS==60000 or toMS==90000) then preset=toMS/1000 end
+    return {fromMS=fromMS,toMS=toMS,first=first,limit=last,ids=ids,preset=preset}
+end
+
+function LR.seconds(ms)
+    return (string.format("%.3f",ms/1000):gsub("0+$",""):gsub("[.,]$",""))
+end
+function LR.parseSeconds(value)
+    local number=value:match("^%s*(%-?%d+[.,]?%d?%d?%d?)%s*$")
+    local seconds=number and tonumber((number:gsub(",",".")))
+    if seconds then return math.floor(seconds*1000+.5) end
+end
+function LR.sectionText(s)
+    if not s or not s.toMS then return "Rotación completa" end
+    if s.fromMS==-60000 and s.toMS>0 then return "Prepull + "..LR.seconds(s.toMS).." s" end
+    return LR.seconds(s.fromMS).."–"..LR.seconds(s.toMS).." s"
+end
+
+function LR.compatible(a,b)
+    return a and b and a.clock==b.clock and a.mode==b.mode and a.first==b.first
+        and a.fromMS==b.fromMS and a.toMS==b.toMS and a.limit==b.limit
+end
+
+function LR.newAttempt(steps, mode, start, now, clock, lead, section)
     local self = setmetatable({
-        steps=steps, mode=mode, pos=start, clock=clock, seen={}, started=now,
+        steps=steps, section=section, limit=section and section.limit or #steps,
+        mode=mode, pos=start, clock=clock, seen={}, started=now,
         data={first=start, mode=mode, clock=clock, rows={}, errors={}, hits=0, measured=0,
               skipped=0, missing=0, early=0, late=0, onTime=0, abs=0, sum=0},
     },P)
+    if section then
+        self.data.fromMS,self.data.toMS,self.data.limit=section.fromMS,section.toMS,section.limit
+        self.data.offset=section.first-1
+    end
     if clock=="pull" then self.zero=now
-    elseif clock=="count" then self.zero=now+lead
+    elseif clock=="count" then
+        -- En un tramo interior la cuenta llega al inicio elegido. Si abarca
+        -- el pull, conserva el cero del combate y las acciones negativas.
+        local origin=0
+        if section and (section.fromMS>0 or section.toMS<=0) then origin=section.fromMS end
+        self.countEnd=now+math.max(lead,origin-steps[start].start)
+        self.zero=self.countEnd-origin
     elseif clock=="timeline" then self.zero=now-steps[start].start end
     return self
 end
@@ -64,7 +117,7 @@ function P:record(result, delta)
     elseif result=="miss" then d.missing=d.missing+1 end
 end
 function P:advance()
-    if self.pos==#self.steps then self.done=true else self.pos=self.pos+1 end
+    if self.pos==self.limit then self.done=true else self.pos=self.pos+1 end
 end
 function P:skip()
     if self.done then return end
@@ -78,7 +131,7 @@ function P:tick(now)
     local old=self.pos
     local time=self:elapsed(now)
     while not self.done do
-        local current,nextStep=self.steps[self.pos],self.steps[self.pos+1]
+        local current,nextStep=self.steps[self.pos],self.pos<self.limit and self.steps[self.pos+1]
         local deadline=nextStep and math.max(current.time,nextStep.start) or current.time+1000
         if not self.data.rows[self.pos] then
             deadline=math.max(deadline,current.time+250)
@@ -104,7 +157,7 @@ function P:cast(now,id,guid)
         if time<e.start-250 then return end
         if self.data.rows[self.pos] or e.spellID~=id then
             -- Otros pasos simultáneos (p. ej. dos CD sin GCD).
-            for i=self.pos+1,#self.steps do
+            for i=self.pos+1,self.limit do
                 local step=self.steps[i]
                 if step.time>time+250 then break end
                 if step.spellID==id and not self.data.rows[i] then
@@ -125,7 +178,7 @@ function P:cast(now,id,guid)
     else
         self:record("hit",self:elapsed(now)-e.time)
     end
-    if self.mode~="chrono" or self.pos==#self.steps then self:advance()
+    if self.mode~="chrono" or self.pos==self.limit then self:advance()
     else self:tick(now) end
     return true
 end
@@ -134,7 +187,7 @@ function LR.meanAbs(d)
 end
 -- Solo se comparan los mismos pasos medidos de los dos intentos.
 function LR.compare(a,b)
-    if not a or not b or a.clock~=b.clock or a.mode~=b.mode or a.first~=b.first then return end
+    if not LR.compatible(a,b) then return end
     local count,total=0,0
     for i,r in pairs(a.rows) do
         local prior=b.rows[i]
@@ -152,8 +205,8 @@ function P:progress(now)
     if self.mode=="step" or self.done or not self.zero then return end
     local i=self.pos
     while self.data.rows[i] do i=i+1 end
+    if i>self.limit then return end
     local e=self.steps[i]
-    if not e then return end
     local time=self:elapsed(now)
     if self.cueIndex~=i then
         self.cueIndex=i

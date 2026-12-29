@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.6.1 para WoW Retail, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.6.2 para WoW Retail, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -167,7 +167,7 @@ En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y
 
 ### Informe y comparación de intentos
 
-**Implementado · 0.5.1.** El resumen distingue intentos completos y parciales. Desde él se accede a los detalles o se repite el intento. **Ver tiempos** compara el intento seleccionado con el anterior que coincida en rotación, modo, filtro, tipo de inicio y primer paso. La mejora se calcula solo con los tiempos medidos en ambos. El informe indica si falta un intento compatible o si no hay pasos medidos en común.
+**Implementado · 0.5.1.** El resumen distingue intentos completos y parciales. Desde él se accede a los detalles o se repite el intento. **Ver tiempos** compara el intento seleccionado con el anterior que coincida en rotación, modo, filtro, tramo, tipo de inicio y primer paso. La mejora se calcula solo con los tiempos medidos en ambos. El informe indica si falta un intento compatible o si no hay pasos medidos en común.
 
 **Ver errores** muestra el paso, la habilidad esperada, la ejecutada y el tiempo desde el inicio del intento, incluido el prepull medido si lo hay y excluidos los tres segundos de preparación. Cada error identificado según [RF-10](#rf-10) queda registrado aunque el jugador corrija el paso. La corrección cuenta como un único acierto en **Ver tiempos**. Si el intento termina con un error pendiente, el paso figura como «Error».
 
@@ -254,11 +254,22 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 ### Entrenamiento avanzado
 
-**Propuesto · 0.6.x.** Permitir practicar solo el opener, repetir los primeros 30, 60 o 90 segundos, seleccionar una fase del jefe o un tramo manual, variar la velocidad, pausar, reanudar y reiniciar opcionalmente al cometer un error.
+**Implementado · 0.6.2.** En **Opciones de práctica → Tramo de práctica** se puede elegir la rotación completa, los primeros 30, 60 o 90 segundos o un intervalo manual. Los tramos rápidos incluyen todos los pasos anteriores al cero y terminan a los 30, 60 o 90 segundos de combate. Se conservan los pasos cuyo tiempo de éxito es mayor o igual al inicio y estrictamente menor que el final. Las entradas manuales admiten segundos negativos y precisión de milisegundos. Una selección vacía o inválida no sustituye la anterior.
 
-**Aceptación**
+**Bucle.** Se activa expresamente desde **Empezar práctica** con un muñeco reconocido. Cada vuelta parte del primer paso del tramo y respeta el modo y la preparación elegidos. El prepull medido usa el cero del combate si el intervalo lo abarca y el comienzo del intervalo en tramos interiores. Resolver el último paso inicia la siguiente vuelta. Salir de combate con el muñeco mantiene el bucle. Terminar, cerrar, cambiar de objetivo o iniciar un encuentro lo detiene. El inicio automático normal ignora la selección.
 
-- [ ] El bucle contiene únicamente los pasos del tramo elegido y cada repetición tiene su propio resultado.
+**Historial.** Cada vuelta conserva su resultado en el límite existente de diez intentos por rotación, modo y filtro. Los parciales conservan el final previsto del tramo. No se guarda una espera vacía. Solo se comparan intentos del mismo tramo, inicio, modo, filtro y primer paso. Los registros sin límites siguen representando la rotación completa. Repetir desde el informe recupera los límites y la preparación para una sola pasada.
+
+**Aceptación en simulación**
+
+- [x] Los tres modos limitan tarjetas, avisos, avance por reloj, saltos y aciertos al tramo. El informe conserva los tiempos originales.
+- [x] Verificar los tres cortes rápidos, los límites exactos, acciones simultáneas, datos antiguos y la recuperación de un parcial tras recargar.
+- [x] Repetir con preparación, prepull y sin espera. Un éxito duplicado no avanza otra vuelta. Cancelar retira las actualizaciones y eventos temporales.
+
+**Validación pendiente en WoW** · Probar los tres modos en el muñeco, repetir tras salir de combate y verificar la cancelación, el cambio de objetivo, las cuentas y la legibilidad del historial a distintas escalas.
+
+**Propuesto · próximas entregas.** Selección automática por fase si hay marcas de fase, cambio de velocidad, pausa y reinicio opcional al cometer un error.
+
 - [ ] Pausar congela el reloj de práctica. Reanudar conserva el paso y descuenta el tiempo en pausa.
 - [ ] La velocidad adapta los avisos y la referencia de evaluación. El informe indica la velocidad utilizada.
 - [ ] El reinicio por error es opcional. Si faltan marcas de fase, el jugador puede indicar un intervalo manual.

@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.6.1**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La versión de desarrollo es **0.6.2**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -15,7 +15,8 @@ La versión de desarrollo es **0.6.1**, sin publicar. Las casillas marcadas indi
 | 0.5.2 | Preparación antes del intento | Dar 3 segundos al pulsar Empezar práctica en el muñeco. |
 | 0.6.0 | Grabación | Grabar, revisar y practicar un opener propio. |
 | 0.6.1 | Intercambio | Compartir una grabación o una rotación importada sin identificadores de Warcraft Logs. |
-| 0.6.x | Entrenamiento avanzado | Repetir tramos, ajustar el ritmo y recuperar la posición. |
+| 0.6.2 | Tramos y bucles | Repetir una apertura o un intervalo con un resultado por vuelta. |
+| 0.6.x | Entrenamiento avanzado | Ajustar el ritmo y recuperar la posición. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
 | 0.9.0 | Edición y organización | Duplicar y editar rotaciones, organizar perfiles y comprimir códigos. |
@@ -109,10 +110,17 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Probar la copia e importación real entre dos personajes, incluidos códigos largos y la recarga de la interfaz.
 
+### 0.6.2 · Tramos y bucles
+
+- [x] [Practicar el opener](REQUISITOS.md#rf-13) con prepull y los primeros 30, 60 o 90 segundos desde el cero del combate.
+- [x] Elegir un tramo en segundos, aplicarlo a la vista previa y repetirlo en el muñeco con la preparación elegida en cada vuelta.
+- [x] Guardar un resultado por vuelta, comparar tramos compatibles y recuperar el intervalo del historial.
+
+**Validación pendiente en WoW** · Probar los tres modos en un muñeco, las cuentas consecutivas, la salida de combate, la cancelación y el historial tras recargar.
+
 ### Entrenamiento avanzado pendiente · serie 0.6
 
-- [ ] [Practicar el opener](REQUISITOS.md#rf-13) y repetir en bucle los primeros 30, 60 o 90 segundos.
-- [ ] Seleccionar una fase del jefe o un tramo concreto.
+- [ ] Seleccionar una fase del jefe por su nombre cuando haya marcas de fase.
 - [ ] Ajustar la velocidad, pausar y reanudar.
 - [ ] Reiniciar opcionalmente al cometer un error.
 - [ ] [Recuperar automáticamente la posición](REQUISITOS.md#rf-05) tras varios pasos omitidos.

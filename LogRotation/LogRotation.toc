@@ -2,7 +2,7 @@
 ## Title: LogRotation
 ## IconTexture: Interface\AddOns\LogRotation\Icon.tga
 ## Notes: Grabación de openers, intercambio LR1 y práctica en combate. /logrotation test
-## Version: 0.6.1
+## Version: 0.6.2
 ## SavedVariablesPerCharacter: LogRotationCode, LogRotationDB
 Import.lua
 Recording.lua

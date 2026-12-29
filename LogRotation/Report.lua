@@ -2,12 +2,12 @@ local _,LR=...
 local columns={
     steps={16,65,264,346,430,537,634},
     errors={16,75,180,405,634},
-    history={16,176,262,352,453,546,634},
+    history={16,166,239,342,417,494,565,634},
 }
 local headings={
     steps={"Paso","Habilidad","Log","Tú","Desfase","Anterior"},
     errors={"Paso","Desde inicio","Esperada","Ejecutada"},
-    history={"Fecha","Estado","Inicio","A la primera","A tiempo","Nota"},
+    history={"Fecha","Estado","Tramo","Inicio","Primera","A tiempo","Nota"},
 }
 local clocks={first="1.er acierto",pull="Combate",timeline="Reloj",count="Prepull"}
 local outcomes={skip="Salto",miss="Omitido",anchor="Referencia",unknown="Sin evaluar",wrong="Error"}
@@ -24,7 +24,7 @@ local function timing(d)
     return d.measured>0 and 100*d.onTime/d.measured or nil
 end
 local function comparison(d,b)
-    if not b then return "Sin intento anterior con el mismo inicio y primer paso." end
+    if not b then return "Sin intento anterior con el mismo tramo, inicio y primer paso." end
     local diff,n=LR.compare(d,b)
     if not diff then return "Sin pasos medidos en común con el intento anterior compatible." end
     local change=math.abs(diff)<5 and "Sin cambio" or string.format("%.2f s %s",math.abs(diff)/1000,
@@ -85,13 +85,18 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
         return s
     end
 
+    local function description(d)
+        if not d.toMS then return context end
+        local lap=d.lap and ("Vuelta "..d.lap.."   ·   ") or ""
+        return lap..LR.sectionText(d).."   ·   "..context
+    end
     local function drawSummary(d)
         if not summary then summary=newSummary() end
         local s,m=summary,d.metrics
         local avg=LR.meanAbs(d)
         s.frame:Show()
         title:SetText((d.complete and "Intento completo" or "Intento parcial").."   ·   "..when(d).."   ·   "..clocks[d.clock])
-        s.context:SetText(context)
+        s.context:SetText(description(d))
         s.score:SetText("Nota "..score(m))
         s.previous:SetText(change)
         s.values[1]:SetText(percent(m and m.accuracy))
@@ -99,7 +104,7 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
         s.values[3]:SetText(d.errors and #d.errors or "Sin datos")
         s.values[4]:SetText(m and m.streak or "Sin datos")
         s.results:SetText(string.format("%d/%d aciertos   ·   %d saltos   ·   %d omitidos   ·   %s evaluados   ·   %s sin evaluar",
-            d.hits,#events-d.first+1,d.skipped,d.missing,m and m.evaluable or "—",m and m.unknown or "—"))
+            d.hits,(d.limit or #events)-d.first+1,d.skipped,d.missing,m and m.evaluable or "—",m and m.unknown or "—"))
         s.quality:SetText(string.format("%d antes   ·   %d a tiempo (±0,25 s)   ·   %d tarde   ·   Desfase medio absoluto %s",
             d.early,d.onTime,d.late,avg and string.format("%.2f s",avg/1000) or "Sin datos"))
     end
@@ -119,7 +124,7 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
         g.retry=button(f,450,386,184,"Repetir intento",repeatAttempt)
         for i=0,pageSize do
             g.rows[i]={}
-            for j=1,6 do
+            for j=1,#headings.history do
                 g.rows[i][j]=label(f,0,0,80,i==0 and "GameFontNormalSmall" or "GameFontHighlightSmall")
             end
         end
@@ -132,7 +137,7 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
             local y=70+25*i
             if tab=="history" and i>0 and not g.dates[i] then
                 local row=i
-                g.dates[i]=button(g.frame,16,y-5,154,"",function()
+                g.dates[i]=button(g.frame,16,y-5,146,"",function()
                     switch("summary",(page-1)*pageSize+row)
                 end,"link")
                 g.dates[i]:SetHeight(22)
@@ -150,16 +155,16 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
     local function row(d,index)
         if tab=="history" then
             local item=list[index]
-            return {"",item.complete and "Completo" or "Parcial",clocks[item.clock],
+            return {"",item.complete and "Completo" or "Parcial",item.toMS and LR.sectionText(item) or "Toda",clocks[item.clock],
                 percent(item.metrics and item.metrics.accuracy),percent(timing(item)),score(item.metrics)}
         elseif tab=="errors" then
             local err=d.errors[index]
-            return {err.step,stamp(err.at),spellName(err.expected),spellName(err.actual)}
+            return {err.step-(d.offset or 0),stamp(err.at),spellName(err.expected),spellName(err.actual)}
         end
         local step=d.first+index-1
         local e,r=events[step],d.rows[step]
         local old=reference and reference.rows[step]
-        return {step,spellName(e.spellID),stamp(e.time),r and r.delta and stamp(e.time+r.delta) or "—",
+        return {step-(d.offset or 0),spellName(e.spellID),stamp(e.time),r and r.delta and stamp(e.time+r.delta) or "—",
             r and (outcomes[r.result] or delta(r.delta)) or "—",delta(old and old.delta)}
     end
 
@@ -170,7 +175,7 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
         if g.layout~=tab then positionGrid(g) end
         g.frame:Show()
         title:SetText(history and titles.history or titles[tab].."   ·   "..when(d))
-        g.context:SetText(context)
+        g.context:SetText(history and context or description(d))
         g.back:SetShown(not history)
         g.retry:SetShown(not history)
         local count=history and #list or tab=="errors" and (d.errors and #d.errors or 0) or d.last-d.first+1

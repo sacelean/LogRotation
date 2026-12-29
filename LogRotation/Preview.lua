@@ -116,8 +116,9 @@ end
 local function cacheBindings()
     if not current or InCombatLockdown() then return end
     keys={}
+    local index=LR.bindingIndex()
     for _,e in ipairs(current.events) do
-        if keys[e.spellID]==nil then keys[e.spellID]=LR.binding(e.spellID) or "" end
+        if keys[e.spellID]==nil then keys[e.spellID]=LR.binding(e.spellID,index) or "" end
     end
 end
 local function history()
@@ -955,7 +956,8 @@ f:SetScript("OnHide",function()
 end)
 f:SetScript("OnShow",function() init() render() end)
 for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED",
-    "UPDATE_BINDINGS","ACTIONBAR_SLOT_CHANGED","ACTIONBAR_PAGE_CHANGED","PLAYER_SPECIALIZATION_CHANGED","SPELLS_CHANGED"}) do
+    "UPDATE_BINDINGS","UPDATE_MACROS","UPDATE_SHAPESHIFT_FORM",
+    "ACTIONBAR_SLOT_CHANGED","ACTIONBAR_PAGE_CHANGED","PLAYER_SPECIALIZATION_CHANGED","SPELLS_CHANGED"}) do
     f:RegisterEvent(event)
 end
 f:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED","player")

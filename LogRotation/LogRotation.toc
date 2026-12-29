@@ -5,6 +5,7 @@
 ## Version: 0.6.3
 ## SavedVariablesPerCharacter: LogRotationCode, LogRotationDB
 Import.lua
+Bindings.lua
 Recording.lua
 Practice.lua
 Evaluation.lua

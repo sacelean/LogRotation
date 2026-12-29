@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-Esta rama añade la cuenta de banda sobre la **0.6.3**. La recuperación de posición de la 0.6.4 se desarrolla por separado. Sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+Esta rama añade los atajos de macros y barras de terceros junto con la cuenta de banda sobre la **0.6.3**. La recuperación de posición de la 0.6.4 se desarrolla por separado. Sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -30,7 +30,7 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [x] [Importar y validar códigos LR1](REQUISITOS.md#rf-01) fuera de combate.
 - [x] [Guardar varias rotaciones por personaje](REQUISITOS.md#rf-02), seleccionarlas, nombrarlas y borrarlas.
 - [x] [Mostrar la habilidad actual y las dos siguientes](REQUISITOS.md#rf-03) en una ventana compacta y móvil.
-- [x] [Mostrar las teclas de las barras de Blizzard](REQUISITOS.md#rf-04) cuando se detectan.
+- [x] [Mostrar las teclas de Blizzard, ElvUI, Bartender4 y Dominos](REQUISITOS.md#rf-04) cuando se detectan.
 - [x] [Practicar con un muñeco y avanzar en combate](REQUISITOS.md#rf-05) en modo secuencial, cronológico o híbrido.
 - [x] [Iniciar al entrar en combate](REQUISITOS.md#rf-06), reiniciar, saltar pasos y terminar el intento.
 - [x] Usar una cuenta atrás local de 3, 5 o 10 segundos y admitir tiempos de prepull.
@@ -44,7 +44,6 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
 | Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.x |
-| Atajos | Barras de Blizzard | Macros y barras de terceros | 0.7.0 |
 | Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
 | Perfiles | Selección manual y comprobación de especialización | Selección automática por especialización y encuentro | 0.9.0 |
 
@@ -141,8 +140,11 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 ### 0.7.0 · Atajos y filtros avanzados
 
-- [ ] [Detectar teclas](REQUISITOS.md#rf-04) de macros, ElvUI, Bartender y Dominos.
+- [x] [Detectar teclas](REQUISITOS.md#rf-04) de hechizos y macros de un solo lanzamiento en Blizzard, ElvUI, Bartender4 y Dominos.
+- [x] Actualizar los atajos fuera de combate y descartar macros ambiguas y teclas redirigidas a otros botones.
 - [ ] [Excluir hechizos individuales](REQUISITOS.md#rf-07), defensivos, interrupciones, pociones y abalorios.
+
+**Validación pendiente en WoW** · Probar las cuatro barras por separado con teclas y ratón. Comprobar cambios de página, edición de macros, entrada y salida de combate y recarga.
 
 ### 0.8.0 · Importador web
 

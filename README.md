@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation para Retail** · Rama de desarrollo con sincronización de la cuenta de banda sobre la 0.6.3. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation para Retail** · Rama de desarrollo con atajos de macros, barras de terceros y cuenta de banda sobre la 0.6.3. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -18,6 +18,14 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 **JEFE** aparece en dorado y **ADD** en azul, con el borde del icono a juego. El icono más grande y con el borde más grueso corresponde al paso actual. La etiqueta indica el objetivo de la rotación importada. Si el registro no lo especifica, queda en blanco.
 
 Una línea entre dos habilidades consecutivas anticipa un cambio de objetivo. La línea azul indica que vas a pasar al add y la dorada, que vuelves al jefe. Al llegar al paso verás **CAMBIA AL ADD** o **CAMBIA AL JEFE** entre Saltar y Terminar, incluso con un solo icono visible. Solo se comparan los pasos consecutivos del filtro elegido.
+
+### Teclas y botones del ratón
+
+LogRotation busca tus atajos automáticamente en las barras de **Blizzard, ElvUI, Bartender4 y Dominos**. Si tienes la misma habilidad en un botón directo y en una macro, la tarjeta da preferencia al botón directo.
+
+- Una macro sencilla como `/lanzar Sanar` o `/cast [@mouseover,help,nodead][] Sanar` puede mostrar su tecla. En el segundo ejemplo, `[]` permite lanzar el mismo hechizo sin pasar el ratón por un aliado.
+- Si la macro cambia de hechizo, exige un modificador sin alternativa o usa una secuencia, su tecla queda en blanco. Para comprobar un atajo, prueba con un botón directo o una macro de un solo lanzamiento con nombre único.
+- Cambia la tecla, la macro o la página fuera de combate y comprueba la vista previa. Durante el combate se mantiene la última lectura completada. Si haces el cambio justo al entrar, puede verse la tecla anterior hasta salir de combate.
 
 ### Cuenta atrás en el muñeco
 

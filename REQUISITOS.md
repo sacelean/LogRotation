@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation para WoW Retail, rama de cuenta de banda basada en la 0.6.3, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation para WoW Retail, rama de atajos y cuenta de banda basada en la 0.6.3, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -74,15 +74,19 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 ### Atajos de teclado y ratón
 
-**Parcial · 0.3.0 → 0.7.0.** El addon busca la tecla del hechizo en las barras de Blizzard antes de entrar en combate. Puede consultar la habilidad base para algunas variantes. Cuando no encuentra un atajo, deja el campo vacío.
+**Implementado en desarrollo · objetivo 0.7.0.** El panel lee la casilla activa y la asignación efectiva de cada botón de Blizzard, ElvUI, Bartender4 y Dominos. Prioriza el hechizo directo, conserva las variantes de hechizo y muestra la primera tecla o botón del ratón válido. Las redirecciones a otros botones quedan excluidas.
 
-**Ampliación.** Resolver macros cuando su acción se pueda identificar de forma fiable y añadir compatibilidad con ElvUI, Bartender y Dominos. Si una macro condicional resulta ambigua, evitar indicar una tecla equivocada.
+Una macro debe tener un único lanzamiento identificable por nombre, con `/cast` o `/lanzar`. Admite `#showtooltip`, `#show` y condiciones de objetivo con alternativa `[]` para el mismo hechizo. Si WoW proporciona el ID del hechizo de la macro, el nombre de la macro debe ser único entre cuenta y personaje y el lanzamiento debe coincidir con ese ID. Se omiten secuencias, varios comandos de acción, objetos, alternativas separadas por punto y coma y datos restringidos. El addon no ejecuta ni guarda el texto de las macros.
 
-**Aceptación**
+Los eventos de teclas, macros, casilla, página, forma y hechizos se agrupan durante 150 ms. El índice temporal se construye una vez por refresco, fuera de combate. Cada habilidad distinta se resuelve una vez. Si el combate empieza durante la espera, se mantiene la última lectura completa hasta salir de combate.
 
-- [ ] Cambiar una tecla fuera de combate actualiza el panel y la tecla se mantiene visible durante la práctica.
-- [ ] Probar cada proveedor con un hechizo directo, una macro sencilla y una habilidad sin tecla.
-- [ ] Ante un proveedor ausente o una acción ambigua, el resto del panel continúa funcionando.
+**Aceptación local** · [Pruebas de atajos](tests/bindings.lua) y [panel con eventos simulados](tests/report_ui.lua).
+
+- [x] Detectar hechizo directo, macro sencilla y habilidad sin tecla en los cuatro proveedores simulados.
+- [x] Aislar proveedores ausentes, botones restringidos, nombres duplicados y macros ambiguas.
+- [x] Cambiar la tecla y la página, agrupar eventos y mantener la última lectura en combate sin consultar las barras.
+
+**Pendiente de validación en WoW** · Repetir con cada proveedor por separado. Asignar un atajo de teclado y otro de ratón, cambiar la página o forma, editar una macro de personaje, entrar en combate en el muñeco y recargar la interfaz. Verificar los atajos de la vista previa y de la práctica.
 
 ## RF-05
 

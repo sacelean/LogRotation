@@ -1614,3 +1614,61 @@ do
     assert(visible("Listo para grabar") and not visible("Banda"))
     print("OK: eventos de banda, sustitución, cancelación, combate, parciales y protección del test manual")
 end
+
+-- RF-04. Una ráfaga de cambios actualiza la vista previa una vez. En combate se usa la última lectura.
+do
+    local registered,reads,queued={},0,nil
+    function methods:RegisterEvent(key) registered[key]=true end
+    local key="CTRL-F7"
+    ActionButton1={action=1,bindingAction="ACTIONBUTTON1"}
+    function GetBindingKey(command)
+        reads=reads+1
+        if command=="ACTIONBUTTON1" then return key end
+    end
+    function GetBindingText(value) return value end
+    function GetActionInfo(slot) return "spell",slot==1 and 101 or 404 end
+    LogRotationCode,LogRotationDB=nil,nil
+    combat=false
+    login()
+    assert(registered.UPDATE_MACROS and registered.UPDATE_SHAPESHIFT_FORM)
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    inputs[2]:SetText("LR1:256:0123456789abcdef:1:1:3:0,101,0,B,R;500,101,0,B,R;1000,303,0,B,R")
+    click("Importar")
+    assert(visible("CTRL-F7"))
+    C_Timer.After=function(_,fn) assert(not queued) queued=fn end
+    local function flush()
+        local fn=queued
+        queued=nil
+        fn()
+    end
+    local before=reads
+    key="SHIFT-F8"
+    event("UPDATE_BINDINGS")
+    event("ACTIONBAR_SLOT_CHANGED")
+    event("UPDATE_MACROS")
+    assert(reads==before)
+    flush()
+    assert(reads==before+1 and visible("SHIFT-F8") and not visible("CTRL-F7"))
+    ActionButton1.action=2
+    event("ACTIONBAR_PAGE_CHANGED")
+    flush()
+    assert(not visible("SHIFT-F8"))
+    ActionButton1.action=1
+    event("UPDATE_SHAPESHIFT_FORM")
+    flush()
+    assert(visible("SHIFT-F8"))
+    SlashCmdList.LOGROTATION("test")
+    before=reads
+    key="ALT-F9"
+    event("UPDATE_BINDINGS")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    flush()
+    event("UPDATE_MACROS")
+    assert(reads==before and not queued and visible("SHIFT-F8") and not visible("ALT-F9"))
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    assert(reads==before+1 and visible("ALT-F9") and not visible("SHIFT-F8"))
+    print("OK: atajos en vista previa y práctica, cambios agrupados y caché en combate")
+end

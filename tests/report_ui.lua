@@ -1672,3 +1672,121 @@ do
     assert(reads==before+1 and visible("ALT-F9") and not visible("SHIFT-F8"))
     print("OK: atajos en vista previa y práctica, cambios agrupados y caché en combate")
 end
+
+-- RF-07. Editar las reglas de una rotación, practicar y recuperar sus selecciones.
+do
+    LogRotationCode,LogRotationDB=nil,nil
+    ActionButton1=nil
+    C_Timer.After=function(_,fn) fn() end
+    combat,seconds=false,1500
+    local info=C_Spell.GetSpellInfo
+    C_Spell.GetSpellInfo=function(id)
+        if id==107 then return {name="Éxtasis",iconID=id} end
+        return info(id)
+    end
+    local lr=login()
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    local code="LR1:256:ABCDEF0123456789:1:1:8:0,101,0,B,R;100,102,0,A,U;200,103,0,A,I;300,104,0,A,R;400,105,0,A,R;500,106,0,A,R;600,107,0,A,I;1000,101,0,B,R"
+    inputs[2]:SetText(code)
+    click("Importar")
+    local profile=LogRotationDB.list[1]
+    click("Opciones de práctica")
+    click("Filtros avanzados")
+    local search=controls("EditBox")[1]
+    local function find(text)
+        search:SetText(text)
+        search.scripts.OnTextChanged(search,true)
+    end
+    local function toggle(i)
+        local b=controls("CheckButton")[i]
+        b:SetChecked(not b:GetChecked())
+        b.scripts.OnClick(b)
+    end
+    click("Según filtro")
+    local exclude=menu.Excluir
+    root.scripts.OnMouseWheel(root,-1)
+    assert(visible("ID 107") and not visible("ID 101"))
+    exclude()
+    find("extasis")
+    assert(visible("Éxtasis") and visible("Según filtro"))
+    find("101")
+    assert(visible("Excluir") and visible("3 de 8 pasos"))
+    choose("Excluir","Según filtro")
+    find("9999")
+    assert(visible("No hay habilidades"))
+    find("SPELL101")
+    choose("Según filtro","Excluir")
+    assert(visible("3 de 8 pasos"))
+    click("Cancelar")
+    assert(not profile.rules and visible("5 pasos"))
+    click("Filtros avanzados")
+    assert(search:GetText()=="" and visible("ID 101"))
+    choose("Rotación principal","Todo")
+    for i,category in ipairs({"Defensivo","Interrupción","Poción","Abalorio"}) do
+        find(tostring(i+101))
+        choose("Sin categoría",category)
+        toggle(i)
+    end
+    find("106")
+    choose("Según filtro","Excluir")
+    find("107")
+    choose("Según filtro","Excluir")
+    assert(visible("2 de 8 pasos"))
+    find("101")
+    choose("Según filtro","Excluir")
+    assert(visible("Sin pasos. Incluye"))
+    choose("Excluir","Según filtro")
+    click("Aplicar filtros")
+    assert(profile.rules.categories[102]=="defensive" and profile.code==code and profile.filter==4)
+    assert(visible("2 pasos") and visible("Todo *") and not visible("Spell104"))
+    click("Ritmo y errores")
+    controls("CheckButton")[1]:SetChecked(true)
+    click("Aplicar ritmo")
+    choose("Preparación (3 s)","Sin cuenta atrás")
+    click("Empezar práctica")
+    cast(1500,101,"inicio")
+    cast(1500.2,103,"objeto")
+    cast(1500.4,105,"abalorio")
+    cast(1500.6,107,"excluido")
+    cast(1501,101,"fin")
+    assert(visible("Nota 100/100") and visible("Selección 1") and visible("2/2 aciertos"))
+    local h=lr.filterHistory(profile,select(4,lr.filterSteps(lr.decode(code).events,4,profile.rules)))
+    assert(h.attempts[1].missing==0 and #h.attempts[1].errors==0 and h.attempts[1].selection==1)
+    click("Ver tiempos")
+    assert(visible("Spell101") and not visible("Éxtasis"))
+    login()
+    SlashCmdList.LOGROTATION("")
+    assert(visible("2 pasos"))
+    click("Opciones de práctica")
+    click("Filtros avanzados")
+    search=controls("EditBox")[1]
+    find("102")
+    assert(visible("Defensivo") and controls("CheckButton")[1]:GetChecked())
+    choose("Según filtro","Incluir")
+    click("Aplicar filtros")
+    assert(visible("3 pasos"))
+    click("Historial")
+    assert(visible("Aún no hay intentos"))
+    click("Entrenar")
+    click("Filtros avanzados")
+    click("Restaurar todos los pasos")
+    click("Aplicar filtros")
+    assert(visible("8 pasos") and profile.rules.categories[102]=="defensive" and profile.code==code)
+    click("Filtros avanzados")
+    choose("Selecciones previas","Todo · Selección 1")
+    assert(visible("2 de 8 pasos"))
+    click("Aplicar filtros")
+    click("Historial")
+    assert(visible("Selección 1") and visible("100/100"))
+    click("Entrenar")
+    click("Filtros avanzados")
+    click("Restaurar todos los pasos")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    assert(visible("Paso 1 / 2") and not visible("Aplicar filtros"))
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    assert(not visible("Terminar") and profile.code==code and #h.attempts==1)
+    print("OK: filtros por ID, búsqueda, categorías, cancelación, exclusiones, informe, recarga y combate")
+end

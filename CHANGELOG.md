@@ -2,7 +2,11 @@
 
 ## Sin publicar
 
-### Atajos de acción · en desarrollo
+### 0.7.0 · Atajos y filtros avanzados
+
+- En **Entrenar → Opciones de práctica → Filtros avanzados** puedes buscar una habilidad por nombre o ID, incluirla o excluirla y ver cuántos pasos quedan.
+- Clasifica manualmente defensivos, interrupciones, pociones y abalorios por rotación. Excluir una categoría conserva los tiempos de los demás pasos. Puedes incluir excepciones individuales.
+- El historial conserva diez intentos por selección, filtro básico, modo y rotación. **Selecciones previas** recupera los pasos de un historial anterior. **Restaurar todos los pasos** mantiene las categorías.
 
 - Las tarjetas detectan teclas y botones del ratón en las barras de Blizzard, ElvUI, Bartender4 y Dominos.
 - Se reconocen macros sencillas de un solo hechizo. Las macros ambiguas se omiten y se prioriza el botón directo.

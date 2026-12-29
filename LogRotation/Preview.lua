@@ -23,6 +23,7 @@ local header,training,library,form,settings,reportUI,exportUI
 local title,display,timing,feedback
 local recording,recorder
 local section,editor,repeatOn
+local filterEditor,selection=nil,""
 local speed,restartOnError,pacing=100,false,nil
 local function sectionFirst() return section and section.first or 1 end
 -- nil prepara al jugador, 0 inicia directamente y un valor positivo mide el prepull.
@@ -121,11 +122,10 @@ local function cacheBindings()
         if keys[e.spellID]==nil then keys[e.spellID]=LR.binding(e.spellID,index) or "" end
     end
 end
-local function history()
-    if not profile then return end
-    local key=profile.mode..profile.filter
-    profile.history[key]=profile.history[key] or {other={}}
-    return profile.history[key]
+local function saveAttempt(attempt)
+    local history=LR.filterHistory(profile,selection,true)
+    attempt.data.selection=history.selection
+    LR.saveAttempt(history,attempt,GetServerTime())
 end
 -- Aviso privado hasta el inicio del test o el cero del prepull medido.
 local pull,pullSeconds,lastNumber
@@ -224,7 +224,7 @@ local function restart(reason)
     if autoRun then start("test") return end
     -- Conservar la vista y los eventos del bucle entre intentos.
     local previous=run
-    if previous.data.last then LR.saveAttempt(history(),previous,GetServerTime()) end
+    if previous.data.last then saveAttempt(previous) end
     stopPull()
     run,sent=nil,{}
     start(previous.kind,previous.data.first,previous.section,previous.loop,previous.data.leadSeconds,
@@ -314,6 +314,7 @@ local function render()
         if lastView=="report" then reportUI:clear() end
         if lastView=="form" then form:clear() end
         if lastView=="section" then editor:clear() end
+        if lastView=="filters" then filterEditor:clear() end
         if lastView=="export" then exportUI:clear() end
         local showHeader=view~="live" and view~="record"
         if showHeader and not header then header=UI.header(f,go) end
@@ -321,7 +322,7 @@ local function render()
         status:SetShown(view=="setup" or view=="library")
         f:SetAlpha(view=="live" and LR.displayAlpha(options) or 1)
         if showHeader then
-            local route=({section="setup",pacing="setup",form="library",export="library",report="history",emptyHistory="history"})[view] or view
+            local route=({filters="setup",section="setup",pacing="setup",form="library",export="library",report="history",emptyHistory="history"})[view] or view
             header:select(route)
         end
         lastView=view
@@ -336,7 +337,7 @@ local function render()
         local offset=sectionFirst()-1
         local content=training:draw({profile=profile,draft=recording,spec=profile and specialization(),pull=current and current.fight,
             origin=current and current.origin,mode=profile and modes[profile.mode],total=(section and section.limit or #events)-offset,
-            pos=first-offset,expanded=expanded,count=options.count,delay=delay,section=section,loop=repeatOn,
+            pos=first-offset,custom=selection~="",expanded=expanded,count=options.count,delay=delay,section=section,loop=repeatOn,
             speed=speed,restart=restartOnError})
         if profile then showCards(training.cards,first) end
         h=80+content
@@ -360,6 +361,7 @@ local function render()
             button(p,185,173,280,"Ir a entrenar",function() go("setup") end,"primary")
         end
         h=344
+    elseif view=="filters" then h=586
     elseif view=="pacing" then h=442
     elseif view=="section" then h=460
     elseif view=="export" then h=462
@@ -372,18 +374,10 @@ local function render()
     pages[view]:Show()
 end
 local function rebuild()
-    events={}
-    activeIDs,excludedIDs={},{}
     if current then
-        local filter=profile.filter
-        for _,e in ipairs(current.events) do
-            if e.group=="R" or filter==4 or (e.group=="U" and filter==2) or (e.group=="I" and filter==3) then
-                events[#events+1]=e
-                activeIDs[e.spellID]=true
-            else
-                excludedIDs[e.spellID]=true
-            end
-        end
+        events,activeIDs,excludedIDs,selection=LR.filterSteps(current.events,profile.filter,profile.rules)
+    else
+        events,activeIDs,excludedIDs,selection={},{},{},""
     end
     pending,finished,pos=nil,false,1
 end
@@ -433,7 +427,8 @@ local function init()
     selectProfile(db.list[db.selected] and db.selected or 1)
 end
 local function showReport(historyList)
-    local attempts=LR.attempts(history())
+    local history=LR.filterHistory(profile,selection)
+    local attempts=LR.attempts(history)
     if #attempts==0 then
         view="emptyHistory"
     else
@@ -451,7 +446,9 @@ local function showReport(historyList)
                     start(kind,d.first,saved,nil,d.leadSeconds)
                 end)
         end
-        reportUI:open(attempts,events,modes[profile.mode].."   ·   "..groups[profile.filter].."   ·   "..profile.name,historyList)
+        local filter=groups[profile.filter]
+        if history.selection then filter=filter.." · Selección "..history.selection end
+        reportUI:open(attempts,events,modes[profile.mode].."   ·   "..filter.."   ·   "..profile.name,historyList)
         view="report"
     end
     render()
@@ -469,7 +466,7 @@ finish=function(message,summaryView)
     if run.raidPending then f:UnregisterEvent("ENCOUNTER_START") end
     -- El reloj cronológico por sí solo no genera un parcial al cancelar.
     local empty=run.raidPending and d.hits==0 and d.skipped==0 and #d.errors==0 and not run.hiddenAt
-    if d.last and not empty then LR.saveAttempt(history(),run,GetServerTime()) end
+    if d.last and not empty then saveAttempt(run) end
     finished=run.done or false
     if run.section~=section or run.loop or run.clock=="raid" then pos=sectionFirst() end
     run,autoRun,pending=nil,false,nil
@@ -536,7 +533,7 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     if #events==0 then
         view="setup"
         render()
-        status:SetText(current and "El filtro no deja pasos. Prueba con Todo." or "Importa un código LR1 antes del test.")
+        status:SetText(current and "Sin pasos. Restaura todos los pasos en Filtros avanzados." or "Importa un código LR1 antes del test.")
         return
     end
     if run then finish("Reiniciado.",false) end
@@ -863,11 +860,10 @@ function actions.mode(mode)
     profile.mode=mode
     render()
 end
-function actions.filter(index)
-    if not preparing() then return end
+local function changeFilter(index)
     profile.filter=index
     rebuild()
-    local message=#events==0 and "Este filtro no deja pasos. Elige Todo." or ""
+    local message=#events==0 and "Sin pasos. Restaura todos los pasos en Filtros avanzados." or ""
     if section then
         local old=section
         section=LR.section(events,old.fromMS,old.toMS)
@@ -880,6 +876,24 @@ function actions.filter(index)
     end
     status:SetText(message)
     render()
+end
+function actions.filter(index)
+    if preparing() then changeFilter(index) end
+end
+function actions.filters()
+    if not preparing() or InCombatLockdown() then return end
+    if not filterEditor then filterEditor=UI.filters(page("filters"),actions,groups,spellName) end
+    filterEditor:open(current.events,profile)
+    go("filters")
+end
+function actions.cancelFilters()
+    if view=="filters" then go("setup") end
+end
+function actions.applyFilters(index,rules)
+    if view~="filters" or run or InCombatLockdown() then return end
+    profile.rules=rules
+    view="setup"
+    changeFilter(index)
 end
 function actions.delay(seconds)
     if not preparing() then return end
@@ -938,6 +952,7 @@ f:SetScript("OnMouseWheel",function(_,d)
     local by=d>0 and -1 or 1
     if view=="record" then actions.recordPage(by)
     elseif view=="report" then reportUI:scroll(by)
+    elseif view=="filters" then filterEditor:scroll(by)
     elseif view=="library" then actions.scroll(by)
     elseif view=="setup" and profile then move((finished and sectionFirst() or pos)+by) end
 end)
@@ -952,6 +967,7 @@ f:SetScript("OnHide",function()
     if form then form:clear() end
     if exportUI then exportUI:clear() end
     if editor then editor:clear() end
+    if filterEditor then filterEditor:clear() end
     view="setup"
 end)
 f:SetScript("OnShow",function() init() render() end)
@@ -1097,6 +1113,7 @@ f:SetScript("OnEvent",function(_,event,...)
         ensureMinimap()
     end
     if event=="PLAYER_REGEN_DISABLED" then
+        if view=="filters" then go("setup") end
         if view=="form" then form:saveDraft() go("library") end
         if view=="export" then go("library") end
         if not run and db.auto and current and #events>0 and specMatches() then

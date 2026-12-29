@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-Esta rama añade los atajos de macros y barras de terceros junto con la cuenta de banda sobre la **0.6.3**. La recuperación de posición de la 0.6.4 se desarrolla por separado. Sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La **0.7.0** incorpora filtros avanzados, atajos de macros y barras de terceros. Esta rama también incluye la cuenta de banda. La recuperación de posición de la 0.6.4 se desarrolla por separado. Sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -44,7 +44,6 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
 | Sincronización | Salto manual y avance por reloj | Recuperación automática tras varios pasos saltados | 0.6.x |
-| Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
 | Perfiles | Selección manual y comprobación de especialización | Selección automática por especialización y encuentro | 0.9.0 |
 
 ## Seguimiento por versión
@@ -142,9 +141,10 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 - [x] [Detectar teclas](REQUISITOS.md#rf-04) de hechizos y macros de un solo lanzamiento en Blizzard, ElvUI, Bartender4 y Dominos.
 - [x] Actualizar los atajos fuera de combate y descartar macros ambiguas y teclas redirigidas a otros botones.
-- [ ] [Excluir hechizos individuales](REQUISITOS.md#rf-07), defensivos, interrupciones, pociones y abalorios.
+- [x] [Incluir o excluir habilidades por ID](REQUISITOS.md#rf-07) y clasificar defensivos, interrupciones, pociones y abalorios por rotación.
+- [x] Recuperar selecciones anteriores, restaurar todos los pasos y guardar diez intentos por selección, filtro básico, modo y rotación.
 
-**Validación pendiente en WoW** · Probar las cuatro barras por separado con teclas y ratón. Comprobar cambios de página, edición de macros, entrada y salida de combate y recarga.
+**Validación pendiente en WoW** · Probar las cuatro barras por separado con teclas y ratón. Comprobar cambios de página, edición de macros, entrada y salida de combate y recarga. Verificar filtros en el muñeco y recuperar el historial de cada selección.
 
 ### 0.8.0 · Importador web
 

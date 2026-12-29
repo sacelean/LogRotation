@@ -50,7 +50,7 @@ LR.atSpeed=atSpeed
 function LR.speedLabel(speed) return (speed or 100).." %" end
 
 function LR.compatible(a,b)
-    return a and b and a.clock==b.clock and a.mode==b.mode and a.first==b.first
+    return a and b and a.selection==b.selection and a.clock==b.clock and a.mode==b.mode and a.first==b.first
         and a.fromMS==b.fromMS and a.toMS==b.toMS and a.limit==b.limit
         and (a.speed or 100)==(b.speed or 100)
 end

@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation para WoW Retail, rama de atajos y cuenta de banda basada en la 0.6.3, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.7.0 para WoW Retail, versión de desarrollo con filtros avanzados, atajos y cuenta de banda, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -74,7 +74,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 ### Atajos de teclado y ratón
 
-**Implementado en desarrollo · objetivo 0.7.0.** El panel lee la casilla activa y la asignación efectiva de cada botón de Blizzard, ElvUI, Bartender4 y Dominos. Prioriza el hechizo directo, conserva las variantes de hechizo y muestra la primera tecla o botón del ratón válido. Las redirecciones a otros botones quedan excluidas.
+**Implementado · 0.7.0.** El panel lee la casilla activa y la asignación efectiva de cada botón de Blizzard, ElvUI, Bartender4 y Dominos. Prioriza el hechizo directo, conserva las variantes de hechizo y muestra la primera tecla o botón del ratón válido. Las redirecciones a otros botones quedan excluidas.
 
 Una macro debe tener un único lanzamiento identificable por nombre, con `/cast` o `/lanzar`. Admite `#showtooltip`, `#show` y condiciones de objetivo con alternativa `[]` para el mismo hechizo. Si WoW proporciona el ID del hechizo de la macro, el nombre de la macro debe ser único entre cuenta y personaje y el lanzamiento debe coincidir con ese ID. Se omiten secuencias, varios comandos de acción, objetos, alternativas separadas por punto y coma y datos restringidos. El addon no ejecuta ni guarda el texto de las macros.
 
@@ -140,15 +140,22 @@ El [gestor de temporizadores de Retail 12.1.7, compilación 71586](https://githu
 
 ### Filtros de habilidades
 
-**Parcial · 0.3.0 → 0.7.0.** Hay cuatro vistas. Rotación principal, rotación con utilidades, rotación con objetos y todos los pasos. El filtro se guarda por rotación.
+**Implementado · 0.7.0.** Se mantienen las cuatro vistas básicas por rotación. Rotación principal incluye R, Con utilidades añade U, Con objetos añade I y Todo incluye R, U e I. El editor avanzado agrupa todas las apariciones de cada ID y permite buscar por nombre o ID. El jugador asigna manualmente una categoría opcional a cada habilidad de esa rotación. Las categorías disponibles son defensivo, interrupción, poción y abalorio.
 
-**Ampliación.** Permitir activar o excluir hechizos por ID y separar defensivos, interrupciones, pociones y abalorios. Aplicar los mismos criterios en la vista previa, la práctica y el informe. Para datos antiguos cuya categoría detallada se desconozca, ofrecer selección manual.
+**Orden de aplicación.** Incluir o Excluir por ID prevalece sobre la categoría y la base. Según filtro omite las categorías marcadas y respeta el grupo LR1 de cada aparición restante. Los pasos mantienen su orden, tiempos y objetivos. Una habilidad totalmente excluida no se evalúa como error ni provoca reinicios. Las categorías, exclusiones y excepciones son locales y no modifican el LR1 al guardar o exportar.
 
-**Aceptación**
+**Edición.** El contador refleja la rotación completa antes del tramo. No se puede aplicar una selección vacía desde el editor. Se recalcula el tramo activo al aplicar y se desactiva el bucle si queda vacío. Cancelar, cerrar o iniciar un combate descarta el borrador. Restaurar todos los pasos conserva las categorías y restablece la base Todo sin excepciones.
 
-- [ ] Excluir un hechizo retira sus apariciones de la cola y del cálculo de omisiones. El resto conserva sus tiempos originales.
-- [ ] El jugador puede restaurar la secuencia completa sin volver a importarla.
-- [ ] Los intentos con selecciones distintas se identifican como tales para evitar comparaciones engañosas.
+**Historial.** Cada rotación, modo y filtro básico conserva su historial anterior. Dentro de esa combinación se separan las selecciones por las posiciones exactas que cambian respecto a la base, incluso si dos colas tienen la misma longitud. Reglas distintas con los mismos pasos comparten el límite de diez. Las bases diferentes siguen separadas aunque coincidan sus pasos. El primer intento con datos asigna un número a la selección personalizada. Selecciones previas recupera la cola del modo activo mediante excepciones por ID y conserva la clasificación manual actual.
+
+**Aceptación local** · [Filtros](tests/filters.lua) e [integración del panel](tests/report_ui.lua).
+
+- [x] Probar los cuatro filtros básicos, ID repetido en distintos grupos, tiempos simultáneos y restauración de 3000 pasos.
+- [x] Excluir por categoría o ID, incluir una excepción y comprobar la nota, la ausencia de omisiones y el reinicio por error.
+- [x] Buscar, paginar, cancelar, recuperar selecciones tras recargar y mantener la última configuración aplicada al entrar en combate.
+- [x] Separar selecciones del mismo tamaño, conservar los historiales anteriores y sustituir únicamente el intento más antiguo de los diez de la misma selección.
+
+**Pendiente de validación en WoW** · Probar el editor a distintas escalas y la persistencia tras `/reload`. Comprobar en el muñeco los tres modos, la cuenta atrás, los tramos y las exclusiones. Verificar el inicio automático, la repetición desde el informe y la lectura del historial antiguo.
 
 ## RF-08
 
@@ -214,7 +221,7 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 
 ### Evaluación, puntuación e historial
 
-**Implementado · 0.5.0.** Cada personaje guarda los últimos 10 intentos nuevos por combinación de rotación, modo y filtro. Al guardar el undécimo se sustituye el más antiguo de esos 10. Los intentos vacíos no ocupan espacio. Los informes de la 0.4.2 se conservan aparte, sin atribuirles fechas, errores, rachas ni notas que no se registraron.
+**Implementado · 0.5.0.** Cada personaje guarda los últimos 10 intentos nuevos por combinación de rotación, modo, filtro básico y [selección de pasos](#rf-07). Al guardar el undécimo se sustituye el más antiguo de esos 10. Los intentos vacíos no ocupan espacio. Los informes de la 0.4.2 se conservan aparte, sin atribuirles fechas, errores, rachas ni notas que no se registraron.
 
 **Historial** permite elegir un intento por su fecha de finalización, consultar sus pasos y errores o repetirlo desde su primer paso. Muestra el estado, el tipo de inicio, ambos porcentajes y la nota. La rueda del ratón y las flechas cambian de página.
 
@@ -267,7 +274,7 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 **Bucle.** Se activa expresamente desde **Empezar práctica** con un muñeco reconocido. Cada vuelta parte del primer paso del tramo y respeta el modo y la preparación elegidos. El prepull medido usa el cero del combate si el intervalo lo abarca y el comienzo del intervalo en tramos interiores. Resolver el último paso inicia la siguiente vuelta. Salir de combate con el muñeco mantiene el bucle. Terminar, cerrar, cambiar de objetivo o iniciar un encuentro lo detiene. El inicio automático normal ignora la selección.
 
-**Historial.** Cada vuelta conserva su resultado en el límite existente de diez intentos por rotación, modo y filtro. Los parciales conservan el final previsto del tramo. No se guarda una espera vacía. Solo se comparan intentos del mismo tramo, ritmo, inicio, modo, filtro y primer paso. Los registros sin límites siguen representando la rotación completa. Repetir desde el informe recupera los límites y la preparación para una sola pasada.
+**Historial.** Cada vuelta conserva su resultado en el límite existente de diez intentos por rotación, modo, filtro básico y selección de pasos. Los parciales conservan el final previsto del tramo. No se guarda una espera vacía. Solo se comparan intentos del mismo tramo, ritmo, inicio, modo, filtro y primer paso. Los registros sin límites siguen representando la rotación completa. Repetir desde el informe recupera los límites y la preparación para una sola pasada.
 
 **Aceptación en simulación**
 
@@ -281,7 +288,7 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 **Reloj.** Los límites del tramo se aplican sobre el LR1 original. Para las tarjetas, la barra, los avisos, las ventanas cronológicas y la evaluación, convertir los tiempos de inicio y de éxito a milisegundos de práctica multiplicando por 100 y dividiendo por el porcentaje elegido. Redondear al milisegundo. La preparación, el mínimo de prepull y el margen inclusivo de ±250 ms permanecen en tiempo real. Ampliar el prepull si el primer aviso lo requiere.
 
-**Reinicio opcional.** Solo una habilidad incorrecta que ya se registraría como error guarda el parcial y reinicia el intento con la misma preparación, primer paso, tramo y velocidad. La vuelta solo cambia al completarla. Saltos, omisiones, desfases, eventos duplicados, acciones filtradas y datos ocultos quedan excluidos. Se mantiene el límite de diez resultados por rotación, modo y filtro.
+**Reinicio opcional.** Solo una habilidad incorrecta que ya se registraría como error guarda el parcial y reinicia el intento con la misma preparación, primer paso, tramo y velocidad. La vuelta solo cambia al completarla. Saltos, omisiones, desfases, eventos duplicados, acciones filtradas y datos ocultos quedan excluidos. Se mantiene el límite de diez resultados por rotación, modo, filtro básico y selección de pasos.
 
 **Aceptación en simulación**
 

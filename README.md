@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation para Retail** · Rama de desarrollo con atajos de macros, barras de terceros y cuenta de banda sobre la 0.6.3. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.7.0 para Retail** · Versión de desarrollo con filtros avanzados, atajos de macros, barras de terceros y cuenta de banda. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -26,6 +26,17 @@ LogRotation busca tus atajos automáticamente en las barras de **Blizzard, ElvUI
 - Una macro sencilla como `/lanzar Sanar` o `/cast [@mouseover,help,nodead][] Sanar` puede mostrar su tecla. En el segundo ejemplo, `[]` permite lanzar el mismo hechizo sin pasar el ratón por un aliado.
 - Si la macro cambia de hechizo, exige un modificador sin alternativa o usa una secuencia, su tecla queda en blanco. Para comprobar un atajo, prueba con un botón directo o una macro de un solo lanzamiento con nombre único.
 - Cambia la tecla, la macro o la página fuera de combate y comprueba la vista previa. Durante el combate se mantiene la última lectura completada. Si haces el cambio justo al entrar, puede verse la tecla anterior hasta salir de combate.
+
+### Filtros avanzados
+
+En **Entrenar → Opciones de práctica → Filtros avanzados** puedes practicar solo las habilidades que te interesan. El editor muestra cuántos pasos quedan y cuántas veces aparece cada habilidad.
+
+1. Elige la base. **Rotación principal** incluye los pasos principales. **Con utilidades** o **Con objetos** añade ese grupo. **Todo** parte de la secuencia completa.
+2. Busca una habilidad por nombre o ID y asígnale una categoría si quieres. El formato LR1 solo identifica los grupos básicos, así que tú decides qué habilidades son defensivos, interrupciones, pociones o abalorios. La clasificación se guarda en esa rotación de tu personaje.
+3. Marca las categorías que quieres excluir. **Según filtro** respeta la base y esas exclusiones. **Incluir** o **Excluir** tiene prioridad y afecta a todas las apariciones del ID. Por ejemplo, puedes quitar todos los defensivos y mantener uno concreto con **Incluir**.
+4. Pulsa **Aplicar filtros**. El asterisco junto al filtro indica que la selección cambia los pasos de la base. Las habilidades retiradas no provocan errores, omisiones ni reinicios. Los tiempos originales se conservan.
+
+**Restaurar todos los pasos** elige Todo y quita las exclusiones y excepciones sin borrar las categorías. **Selecciones previas** recupera los pasos de un historial del modo actual como excepciones por habilidad. En ambos casos revisa el resultado y pulsa **Aplicar filtros**. Si cancelas o empieza el combate, se sigue usando la selección anterior.
 
 ### Cuenta atrás en el muñeco
 
@@ -103,7 +114,7 @@ Al terminar, el resumen muestra la nota, la precisión, la puntualidad, los erro
 
 - **Ver tiempos** muestra el tiempo objetivo al ritmo elegido y el tiempo de tu lanzamiento. Para medir la mejora, repite con la misma rotación, modo, filtro, tramo, velocidad, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
 - **Ver errores** muestra qué habilidad se esperaba, cuál lanzaste y cuánto tiempo había pasado desde el inicio. Si corriges el error, el acierto queda en **Ver tiempos**.
-- **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo y filtro por personaje. Cada parcial ocupa una plaza. Los intentos anteriores a la 0.6.3 cuentan como prácticas al 100 %. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
+- **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo, filtro básico y selección de pasos por personaje. Las selecciones personalizadas se identifican con un número. Cada parcial ocupa una plaza. Los intentos anteriores a la 0.6.3 cuentan como prácticas al 100 %. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
 
 La **nota sobre 100** combina un 60 % de aciertos a la primera y un 40 % de puntualidad (±0,25 s). Se redondea al entero más cercano. Verás «Sin datos» si faltan pasos evaluables o tiempos medidos. Los saltos y las omisiones reducen los aciertos a la primera. Los pasos sin evaluar y los que aún no habías alcanzado al terminar quedan fuera. Consulta el [cálculo detallado](REQUISITOS.md#rf-11).
 

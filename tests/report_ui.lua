@@ -1234,3 +1234,178 @@ do
     assert(visible("Spell110") and visible("6 pasos") and not visible("Bucle"))
     print("OK: selector, avisos, vueltas, cancelación, diez intentos, filtros, historial y combate")
 end
+
+-- RF-13. El reloj se detiene incluso durante la preparación y el prepull.
+do
+    function UnitGUID() return "Creature-0-123-456-789-243207-ABCDEF" end
+    C_SpecializationInfo.GetSpecializationInfo=function() return 256 end
+    LogRotationCode,LogRotationDB,Minimap=nil,nil,nil
+    login()
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    local code="LR1:256:ABCDEF0123456789:1:1:4:0,101,0,B,R;500,202,0,S,U;1000,102,0,A,R;2000,103,0,A,R"
+    inputs[2]:SetText(code)
+    click("Importar")
+    local profile=LogRotationDB.list[1]
+    seconds=900
+    click("Empezar práctica")
+    seconds=901
+    click("Pausar")
+    assert(visible("En pausa") and not root.scripts.OnUpdate)
+    cast(906,101,"pausa")
+    SlashCmdList.LOGROTATION("next")
+    assert(visible("Paso 1 / 3") and not pcall(click,"Saltar"))
+    click("Reanudar")
+    assert(visible("Prepárate") and root.scripts.OnUpdate)
+    cast(907,101,"espera")
+    assert(visible("Paso 1 / 3"))
+    cast(908,101,"primero")
+    seconds=908.25
+    click("Pausar")
+    event("PLAYER_REGEN_ENABLED")
+    cast(910,102,"acierto-en-pausa")
+    event("UNIT_SPELLCAST_SUCCEEDED","player",hidden,hidden)
+    assert(visible("Paso 2 / 3") and not root.scripts.OnUpdate)
+    seconds=918.25
+    click("Reanudar")
+    cast(919,102,"segundo")
+    cast(920,103,"tercero")
+    local attempts=profile.history.hybrid1.attempts
+    assert(attempts[1].abs==0 and attempts[1].warmup and attempts[1].metrics.score==100)
+    click("Entrenar")
+    click("Opciones de práctica")
+    choose("Preparación (3 s)","Prepull 3 s")
+    click("Empezar práctica")
+    seconds=921
+    click("Pausar")
+    seconds=926
+    click("Reanudar")
+    cast(928,101,"pre")
+    assert(visible("Paso 2 / 3"))
+    click("Pausar")
+    click("Terminar")
+    assert(attempts[1].abs==0 and not attempts[1].complete and not root.scripts.OnUpdate)
+    click("Entrenar")
+    choose("Prepull 3 s","Sin cuenta atrás")
+    choose("Híbrido","Secuencial")
+    click("Inicio")
+    click("Empezar práctica")
+    click("Pausar")
+    click("Reanudar")
+    assert(not root.scripts.OnUpdate)
+    click("Saltar")
+    assert(visible("Paso 2 / 3"))
+    click("Terminar")
+    print("OK: pausa en preparación, prepull, combate y secuencial sin actualizaciones")
+end
+
+do
+    LogRotationCode,LogRotationDB=nil,nil
+    login()
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    local code="LR1:256:ABCDEF0123456789:1:1:4:0,101,0,B,R;500,202,0,S,U;1000,102,0,A,R;2000,103,0,A,R"
+    inputs[2]:SetText(code)
+    click("Importar")
+    local profile=LogRotationDB.list[1]
+    click("Opciones de práctica")
+    click("Ritmo y errores")
+    assert(not controls("CheckButton")[1]:GetChecked())
+    choose("100 %","90 %")
+    choose("90 %","125 %")
+    choose("125 %","75 %")
+    click("Cancelar")
+    click("Ritmo y errores")
+    choose("100 %","50 %")
+    controls("CheckButton")[1]:SetChecked(true)
+    click("Aplicar ritmo")
+    assert(visible("50 %") and visible("Reinicio activo") and visible("0:04.00"))
+    seconds=1000
+    click("Empezar práctica")
+    cast(1003,101,"a")
+    cast(1003.1,202,"utilidad")
+    event("UNIT_SPELLCAST_SUCCEEDED","player","efecto",999)
+    assert(visible("Paso 2 / 3") and visible("Inicio 0:02.00"))
+    cast(1004,103,"incorrecta")
+    local history=profile.history.hybrid1.attempts
+    local partial=history[1]
+    assert(#history==1 and partial.speed==50 and not partial.complete and partial.warmup)
+    assert(#partial.errors==1 and partial.errors[1].actual==103 and partial.rows[2].result=="wrong")
+    assert(visible("Paso 1 / 3") and visible("Prepárate"))
+    cast(1006,101,"temprano")
+    seconds=1007
+    root.scripts.OnUpdate(root,1)
+    assert(visible("Reinicio") and visible("Se esperaba Spell102"))
+    event("UNIT_SPELLCAST_SUCCEEDED","player","incorrecta",103)
+    assert(#history==1)
+    cast(1007,101,"b")
+    cast(1009,102,"c")
+    cast(1011.4,103,"d")
+    assert(#history==2 and history[1].complete and history[1].late==1 and history[1].abs==400)
+    assert(visible("50 %") and visible("Intento completo"))
+    click("Ver tiempos")
+    assert(visible("0:04.00") and visible("0:04.40") and visible("Objetivo"))
+    click("Repetir intento")
+    assert(visible("Prepárate") and visible("50 %"))
+    click("Terminar")
+    click("Ritmo y errores")
+    choose("50 %","125 %")
+    click("Aplicar ritmo")
+    choose("Preparación (3 s)","Sin cuenta atrás")
+    click("Empezar práctica")
+    cast(1012,101,"rapido1")
+    cast(1012.8,102,"rapido2")
+    cast(1013.6,103,"rapido3")
+    assert(history[1].abs==0 and history[1].speed==125 and visible("Sin intento anterior"))
+    click("Entrenar")
+    -- El combate automático conserva el reloj, incluso si hay reinicio configurado.
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    assert(not visible("Pausar") and not visible("125 %") and visible("0:01.00"))
+    cast(1014,103,"otro")
+    assert(visible("Error") and not visible("Reinicio"))
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    assert(history[1].speed==100 and history[1].clock=="pull" and #history[1].errors==1)
+    click("Entrenar")
+    choose("Híbrido","Cronológico")
+    seconds=1020
+    click("Empezar práctica")
+    seconds=1020.81
+    root.scripts.OnUpdate(root,1)
+    assert(visible("Paso 2 / 3"))
+    event("UNIT_SPELLCAST_SUCCEEDED","player",hidden,hidden)
+    click("Saltar")
+    assert(visible("Paso 3 / 3"))
+    click("Saltar")
+    local last=profile.history.chrono1.attempts[1]
+    assert(last.complete and last.missing==1 and last.skipped==1 and last.metrics.unknown==1)
+    click("Entrenar")
+    choose("Cronológico","Híbrido")
+    click("Tramo de práctica")
+    choose("Rotación completa","Primeros 30 s")
+    controls("CheckButton")[1]:SetChecked(true)
+    click("Aplicar tramo")
+    choose("Sin cuenta atrás","Prepull 3 s")
+    seconds=1030
+    click("Empezar práctica")
+    cast(1033,102,"reinicio")
+    assert(history[1].lap==1 and not history[1].complete and history[1].leadSeconds==3)
+    assert(visible("Vuelta 1") and visible("125 %"))
+    cast(1036,101,"uno")
+    cast(1036.8,102,"dos")
+    cast(1037.6,103,"tres")
+    assert(history[1].abs==0 and history[1].lap==1 and visible("Vuelta 2"))
+    click("Terminar")
+    assert(not root.scripts.OnUpdate and profile.code==code)
+    login()
+    SlashCmdList.LOGROTATION("")
+    assert(not visible("125 %") and not visible("Reinicio activo"))
+    click("Historial")
+    assert(visible("50 %") and visible("125 %") and visible("100 %"))
+    click(date("%d/%m/%y %H:%M:%S",history[1].endedAt))
+    click("Repetir intento")
+    assert(visible("125 %") and not visible("Vuelta"))
+    click("Terminar")
+    print("OK: ritmo, parciales por error, duplicados, exclusiones, bucle, inicio automático y recarga")
+end

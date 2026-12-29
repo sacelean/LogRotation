@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+### 0.6.3 · Ritmo, pausa y reinicio por error
+
+- En **Entrenar → Opciones de práctica → Ritmo y errores** puedes practicar al 50 %, 75 %, 90 %, 100 % o 125 %. El historial muestra el ritmo y compara intentos a la misma velocidad.
+- **Pausar** y **Reanudar** conservan el paso y el tiempo restante, incluso durante la cuenta atrás.
+- Activa **Reiniciar al equivocarme** para guardar el parcial y repetir la preparación solo si lanzas una habilidad incorrecta. El inicio automático en combate sigue al 100 %, sin pausa ni reinicio por error.
+- Corregida una omisión en modo cronológico cuando dos pasos coinciden y el primero se confirma exactamente 250 ms tarde.
+
 ### 0.6.2 · Entrenamiento por tramos y bucles
 
 - En **Entrenar → Opciones de práctica → Tramo de práctica** puedes elegir los primeros 30, 60 o 90 segundos con prepull o indicar un intervalo personalizado.

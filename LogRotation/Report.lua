@@ -2,12 +2,12 @@ local _,LR=...
 local columns={
     steps={16,65,264,346,430,537,634},
     errors={16,75,180,405,634},
-    history={16,166,239,342,417,494,565,634},
+    history={16,166,227,326,393,438,506,573,634},
 }
 local headings={
-    steps={"Paso","Habilidad","Log","Tú","Desfase","Anterior"},
+    steps={"Paso","Habilidad","Objetivo","Tú","Desfase","Anterior"},
     errors={"Paso","Desde inicio","Esperada","Ejecutada"},
-    history={"Fecha","Estado","Tramo","Inicio","Primera","A tiempo","Nota"},
+    history={"Fecha","Estado","Tramo","Inicio","Ritmo","Primera","A tiempo","Nota"},
 }
 local clocks={first="1.er acierto",pull="Combate",timeline="Reloj",count="Prepull"}
 local outcomes={skip="Salto",miss="Omitido",anchor="Referencia",unknown="Sin evaluar",wrong="Error"}
@@ -24,11 +24,11 @@ local function timing(d)
     return d.measured>0 and 100*d.onTime/d.measured or nil
 end
 local function comparison(d,b)
-    if not b then return "Sin intento anterior con el mismo tramo, inicio y primer paso." end
+    if not b then return "Sin intento anterior con el mismo tramo, ritmo, inicio y primer paso." end
     local diff,n=LR.compare(d,b)
     if not diff then return "Sin pasos medidos en común con el intento anterior compatible." end
     local change=math.abs(diff)<5 and "Sin cambio" or string.format("%.2f s %s",math.abs(diff)/1000,
-        diff<0 and "más cerca del log" or "más lejos del log")
+        diff<0 and "más cerca del objetivo" or "más lejos del objetivo")
     return change.." respecto al anterior en "..n.." pasos comunes."
 end
 
@@ -86,9 +86,10 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
     end
 
     local function description(d)
-        if not d.toMS then return context end
+        local pace=LR.speedLabel(d.speed).."   ·   "
+        if not d.toMS then return pace..context end
         local lap=d.lap and ("Vuelta "..d.lap.."   ·   ") or ""
-        return lap..LR.sectionText(d).."   ·   "..context
+        return pace..lap..LR.sectionText(d).."   ·   "..context
     end
     local function drawSummary(d)
         if not summary then summary=newSummary() end
@@ -155,7 +156,7 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
     local function row(d,index)
         if tab=="history" then
             local item=list[index]
-            return {"",item.complete and "Completo" or "Parcial",item.toMS and LR.sectionText(item) or "Toda",clocks[item.clock],
+            return {"",item.complete and "Completo" or "Parcial",item.toMS and LR.sectionText(item) or "Toda",clocks[item.clock],LR.speedLabel(item.speed),
                 percent(item.metrics and item.metrics.accuracy),percent(timing(item)),score(item.metrics)}
         elseif tab=="errors" then
             local err=d.errors[index]
@@ -164,7 +165,8 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
         local step=d.first+index-1
         local e,r=events[step],d.rows[step]
         local old=reference and reference.rows[step]
-        return {step-(d.offset or 0),spellName(e.spellID),stamp(e.time),r and r.delta and stamp(e.time+r.delta) or "—",
+        local target=LR.atSpeed(e.time,d.speed)
+        return {step-(d.offset or 0),spellName(e.spellID),stamp(target),r and r.delta and stamp(target+r.delta) or "—",
             r and (outcomes[r.result] or delta(r.delta)) or "—",delta(old and old.delta)}
     end
 
@@ -196,7 +198,7 @@ function LR.newReport(parent,title,label,button,stamp,delta,spellName,back,retry
         elseif tab=="errors" then
             g.hint:SetText("Tiempo desde el inicio del intento. Las correcciones aparecen en Ver tiempos.")
         else
-            g.hint:SetText("− Antes   ·   + Tarde   ·   Log y Tú indican el final del lanzamiento. La referencia no puntúa en tiempo.")
+            g.hint:SetText("− Antes   ·   + Tarde   ·   Objetivo y Tú indican el final del lanzamiento al ritmo elegido.")
         end
         for i=0,pageSize do
             local index=(page-1)*pageSize+i

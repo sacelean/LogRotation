@@ -23,6 +23,7 @@ local header,training,library,form,settings,reportUI,exportUI
 local title,display,timing,feedback
 local recording,recorder
 local section,editor,repeatOn
+local speed,restartOnError,pacing=100,false,nil
 local function sectionFirst() return section and section.first or 1 end
 -- nil prepara al jugador, 0 inicia directamente y un valor positivo mide el prepull.
 local expanded,delay=false,nil
@@ -101,7 +102,7 @@ local function showCards(list,first)
         c.icon:SetTexture(e and (spell and spell.iconID or 134400) or nil)
         c.key:SetText(e and keys[e.spellID] or "")
         c.name:SetText(e and (spell and spell.name or ("ID "..e.spellID)) or "")
-        c.detail:SetText(e and stamp(e.start) or "")
+        c.detail:SetText(e and stamp(LR.atSpeed(e.start,run and run.data.speed or speed)) or "")
         -- Solo pasos contiguos de la secuencia filtrada, sin retroceder antes del inicio.
         local previous=index>from and events[index-1]
         if run and run.data.rows[index] then previous=nil end
@@ -131,7 +132,7 @@ local function stopPull()
     if not pullSeconds then return end
     pullSeconds,lastNumber=nil,nil
     pull:Hide()
-    display.jump:SetEnabled(true)
+    display.jump:SetEnabled(not run or not run.pausedAt)
     if not run or not run.loop then
         f:UnregisterEvent("PLAYER_TARGET_CHANGED")
         f:UnregisterEvent("ENCOUNTER_START")
@@ -161,6 +162,11 @@ end
 
 local function clockText()
     if not run then return end
+    if run.pausedAt then
+        timing:SetText("En pausa")
+        feedback:SetText("Pulsa Reanudar para continuar en este paso.")
+        return
+    end
     local e=events[pos]
     local at=now()
     local elapsed=run:elapsed(at)
@@ -176,7 +182,7 @@ local function clockText()
                 display.jump:SetEnabled(false)
                 display.bar:Hide()
                 timing:SetText("Prepárate para la primera habilidad.")
-                feedback:SetText("La práctica empieza al terminar la cuenta.")
+                feedback:SetText(notice or "La práctica empieza al terminar la cuenta.")
             end
         end
         if at<run.started then return end
@@ -192,10 +198,11 @@ local function clockText()
     elseif run.mode=="step" then
         timing:SetText("Secuencial   ·   Avanza al acertar la habilidad.")
     else
-        local untilStart=e.start-elapsed
+        local target=LR.atSpeed(e.start,run.data.speed)
+        local untilStart=target-elapsed
         local text=untilStart>0 and string.format("En %.2f s",untilStart/1000) or string.format("Ahora   ·   +%.2f s",-untilStart/1000)
         if not index and run.data.rows[pos] then text="Registrado" end
-        timing:SetText(stamp(elapsed).."   ·   "..text.."   ·   Inicio "..stamp(e.start))
+        timing:SetText(stamp(elapsed).."   ·   "..text.."   ·   Inicio "..stamp(target))
     end
     if notice then
         feedback:SetText(notice)
@@ -205,14 +212,20 @@ local function clockText()
         feedback:SetText(what.."   "..delta(t))
     elseif run.data.hits>0 then
         feedback:SetText(LR.feedbackColor("anchor","Acierto   ·   Reloj sincronizado"))
-    elseif pullSeconds and elapsed<events[pos].start then
+    elseif pullSeconds and elapsed and elapsed<LR.atSpeed(events[pos].start,run.data.speed) then
         feedback:SetText("Prepárate para la primera habilidad.")
     else feedback:SetText("Lanza la primera habilidad.") end
 end
-local start,finish,skip,go
-local function restart()
-    if run.section then start(run.kind,run.data.first,run.section,run.loop,run.data.leadSeconds)
-    else start("test") end
+local start,finish,skip,go,togglePause
+local function restart(reason)
+    if autoRun then start("test") return end
+    -- Conservar la vista y los eventos del bucle entre intentos.
+    local previous=run
+    if previous.data.last then LR.saveAttempt(history(),previous,GetServerTime()) end
+    stopPull()
+    run,sent=nil,{}
+    start(previous.kind,previous.data.first,previous.section,previous.loop,previous.data.leadSeconds,
+        previous.recent,reason)
 end
 local liveWidth,liveHeight
 local function liveView()
@@ -241,6 +254,9 @@ local function liveView()
         local stop=button(live,0,0,100,"Terminar",function() finish("Intento terminado.",true) end,"link")
         stop:ClearAllPoints()
         stop:SetPoint("BOTTOMRIGHT",-12,9)
+        display.pause=button(live,0,0,92,"Pausar",function() togglePause() end,"link")
+        display.pause:ClearAllPoints()
+        display.pause:SetPoint("TOPRIGHT",-84,-6)
         local more=button(live,0,0,46,"...",function(owner)
             local attempt=run
             MenuUtil.CreateContextMenu(owner,function(_,root)
@@ -261,11 +277,15 @@ local function liveView()
         liveHeight=y+94
         timing:SetWidth(liveWidth-32)
         feedback:SetWidth(liveWidth-32)
-        title:SetWidth(liveWidth-110)
+        title:SetWidth(liveWidth-(autoRun and 110 or 198))
     end
+    display.pause:SetShown(not autoRun)
+    display.pause:SetText(run.pausedAt and "Reanudar" or "Pausar")
+    display.jump:SetEnabled(not run.pausedAt and now()>=run.started)
     local offset=run.section and run.section.first-1 or 0
     local lead=run.loop and ("Vuelta "..run.loop.lap) or modes[run.mode]
-    title:SetText(lead.."   ·   Paso "..(pos-offset).." / "..(run.limit-offset).."   ·   "..run.data.hits.." aciertos")
+    local pace=run.data.speed~=100 and (" · "..LR.speedLabel(run.data.speed)) or ""
+    title:SetText(lead..pace.." · Paso "..(pos-offset).." / "..(run.limit-offset).." · "..run.data.hits.." aciertos")
     showCards(display.cards)
     clockText()
     return liveWidth,liveHeight
@@ -297,7 +317,7 @@ local function render()
         status:SetShown(view=="setup" or view=="library")
         f:SetAlpha(view=="live" and LR.displayAlpha(options) or 1)
         if showHeader then
-            local route=({section="setup",form="library",export="library",report="history",emptyHistory="history"})[view] or view
+            local route=({section="setup",pacing="setup",form="library",export="library",report="history",emptyHistory="history"})[view] or view
             header:select(route)
         end
         lastView=view
@@ -312,7 +332,8 @@ local function render()
         local offset=sectionFirst()-1
         local content=training:draw({profile=profile,draft=recording,spec=profile and specialization(),pull=current and current.fight,
             origin=current and current.origin,mode=profile and modes[profile.mode],total=(section and section.limit or #events)-offset,
-            pos=first-offset,expanded=expanded,count=options.count,delay=delay,section=section,loop=repeatOn})
+            pos=first-offset,expanded=expanded,count=options.count,delay=delay,section=section,loop=repeatOn,
+            speed=speed,restart=restartOnError})
         if profile then showCards(training.cards,first) end
         h=80+content
     elseif view=="library" then
@@ -335,6 +356,7 @@ local function render()
             button(p,185,173,280,"Ir a entrenar",function() go("setup") end,"primary")
         end
         h=344
+    elseif view=="pacing" then h=442
     elseif view=="section" then h=460
     elseif view=="export" then h=462
     elseif view=="form" then h=436 end
@@ -373,6 +395,7 @@ local function selectProfile(index,r)
     end
     current,profile,db.selected=r,p,index
     section,repeatOn=nil,false
+    speed,restartOnError=100,false
     keys={}
     rebuild()
     cacheBindings()
@@ -411,6 +434,7 @@ local function showReport(historyList)
                     local saved=d.toMS and LR.section(events,d.fromMS,d.toMS)
                     if d.toMS and not saved then return end
                     section,repeatOn=saved,false
+                    speed=d.speed or 100
                     local kind=d.clock=="count" and "pre" or d.clock=="pull" and "auto"
                         or d.warmup and "prepare" or "direct"
                     start(kind,d.first,saved,nil,d.leadSeconds)
@@ -426,7 +450,7 @@ finish=function(message,summaryView)
     stopPull()
     f:SetScript("OnUpdate",nil)
     local d=run.data
-    local previousLap=run.loop and run.loop.lap>1
+    local previousLap=run.afterError or (run.loop and run.loop.lap>1)
     if run.loop then
         f:UnregisterEvent("PLAYER_TARGET_CHANGED")
         f:UnregisterEvent("ENCOUNTER_START")
@@ -442,13 +466,8 @@ finish=function(message,summaryView)
 end
 local function updatePosition()
     if run.done and run.loop then
-        local loop=run.loop
-        LR.saveAttempt(history(),run,GetServerTime())
-        loop.lap=loop.lap+1
-        stopPull()
-        local kind,part,lead=run.kind,run.section,run.data.leadSeconds
-        run,sent=nil,{}
-        start(kind,part.first,part,loop,lead)
+        run.loop.lap=run.loop.lap+1
+        restart()
     elseif run.done then
         finish("Intento completado.",true)
     else
@@ -465,7 +484,20 @@ local function tick(_,elapsed)
     local at=now()
     if at>=run.started and run:tick(at) then notice=nil updatePosition() else clockText() end
 end
-start=function(kind,where,part,loop,leadSeconds)
+togglePause=function()
+    if not run or autoRun then return end
+    local at=now()
+    if run:resume(at) then
+        ticker=0
+        if run.mode~="step" or pullSeconds then f:SetScript("OnUpdate",tick) end
+    elseif run:pause(at) then
+        f:SetScript("OnUpdate",nil)
+        sent={}
+        if pullSeconds then pull:Hide() lastNumber=nil end
+    end
+    render()
+end
+start=function(kind,where,part,loop,leadSeconds,recent,reason)
     if view=="record" then return end
     if #events==0 then
         view="setup"
@@ -485,10 +517,14 @@ start=function(kind,where,part,loop,leadSeconds)
     elseif kind=="pre" or showPull then clock="count"
     elseif profile.mode=="chrono" then clock="timeline" end
     leadSeconds=leadSeconds or db.lead
-    run=LR.newAttempt(events,profile.mode,pos,now()+warmup*1000,clock,leadSeconds*1000,part)
-    if part and warmup>0 then run.data.warmup=true end
-    if part and clock=="count" then run.data.leadSeconds=leadSeconds end
+    run=LR.newAttempt(events,profile.mode,pos,now()+warmup*1000,clock,leadSeconds*1000,part,speed)
+    if warmup>0 then run.data.warmup=true end
+    if clock=="count" then run.data.leadSeconds=leadSeconds end
     run.kind,run.loop=kind,loop
+    run.restartOnError=kind~="auto" and restartOnError
+    if loop or run.restartOnError then
+        run.recent=recent or {slot=1,seen={},guids={}}
+    end
     if loop then
         run.data.lap=loop.lap
         if view~="live" then
@@ -499,7 +535,9 @@ start=function(kind,where,part,loop,leadSeconds)
     if warmup>0 then preparePull(warmup)
     elseif showPull then preparePull(leadSeconds) end
     autoRun=kind=="auto"
-    notice,finished,pending,ticker=nil,false,nil,0
+    run.afterError=reason~=nil
+    notice=reason and LR.feedbackColor("wrong","Reinicio   ·   Se esperaba "..spellName(reason))
+    finished,pending,ticker=false,nil,0
     if view~="live" then liveWidth=nil end
     view="live"
     f:Show()
@@ -513,7 +551,7 @@ local function move(index)
 end
 skip=function()
     if run then
-        if now()<run.started then return end
+        if run.pausedAt or now()<run.started then return end
         notice=nil
         run:skip()
         updatePosition()
@@ -544,15 +582,14 @@ local function onCast(unit,guid,id,recorded)
     local hiddenUnit=issecretvalue and issecretvalue(unit)
     if not hiddenUnit and unit~="player" then return end
     if issecretvalue and issecretvalue(guid) then guid=nil end
-    -- Una vuelta corta puede terminar antes de que llegue un éxito duplicado.
-    -- Acotar la memoria independientemente del número de vueltas.
-    local loop=run and run.loop
-    if guid and loop then
-        if loop.seen[guid] then sent[guid]=nil return end
-        local slot=loop.slot
-        local old=loop.recent[slot]
-        if old then loop.seen[old]=nil end
-        loop.recent[slot],loop.seen[guid],loop.slot=guid,true,slot%64+1
+    -- Un éxito duplicado puede llegar tras un reinicio o un cambio de vuelta.
+    local recent=run and run.recent
+    if guid and recent then
+        if recent.seen[guid] then sent[guid]=nil return end
+        local slot=recent.slot
+        local old=recent.guids[slot]
+        if old then recent.seen[old]=nil end
+        recent.guids[slot],recent.seen[guid],recent.slot=guid,true,slot%64+1
     end
     if hiddenUnit or (issecretvalue and issecretvalue(id)) then
         hiddenCast(guid)
@@ -579,8 +616,9 @@ local function onCast(unit,guid,id,recorded)
         and (activeIDs[id] or (fromPlayer and not excludedIDs[id])) then
         -- Ignorar efectos automáticos ajenos a la rotación y acciones filtradas.
         run:wrong(at,expected,id)
-        notice=LR.feedbackColor("wrong","Error   ·   Se esperaba "..spellName(expected))
         LR.playCue(options,true)
+        if run.restartOnError then restart(expected) return end
+        notice=LR.feedbackColor("wrong","Error   ·   Se esperaba "..spellName(expected))
         clockText()
     elseif run.pos~=pos then notice=nil end
     if matched or run.done or run.pos~=pos then updatePosition() end
@@ -738,6 +776,20 @@ function actions.expand()
     render()
 end
 local function preparing() return view=="setup" and f:IsShown() and profile and not run end
+function actions.pacing()
+    if not preparing() then return end
+    if not pacing then pacing=UI.pacing(page("pacing"),actions) end
+    pacing:open(speed,restartOnError)
+    go("pacing")
+end
+function actions.cancelPacing()
+    if view=="pacing" then go("setup") end
+end
+function actions.applyPacing(value,restart)
+    if view~="pacing" or run then return end
+    speed,restartOnError=value,restart
+    go("setup")
+end
 function actions.section()
     if not preparing() then return end
     if not editor then editor=UI.section(page("section"),actions) end
@@ -805,7 +857,7 @@ function actions.start()
         return
     end
     start(not delay and "prepare" or delay>0 and "pre" or "test",
-        finished and sectionFirst() or pos,section,repeatOn and {lap=1,slot=1,seen={},recent={}} or nil)
+        finished and sectionFirst() or pos,section,repeatOn and {lap=1} or nil)
 end
 function actions.reset() move(sectionFirst()) end
 function actions.prev() move((finished and sectionFirst() or pos)-1) end
@@ -913,7 +965,7 @@ f:SetScript("OnEvent",function(_,event,...)
             finish("Bucle detenido al cambiar de objetivo o iniciar un encuentro.",true)
             return
         end
-        if run and now()<run.started then finish("Preparación cancelada.",false) return end
+        if run and (run.pausedAt or now())<run.started then finish("Preparación cancelada.",false) return end
         stopPull()
         clockText()
         return
@@ -922,8 +974,8 @@ f:SetScript("OnEvent",function(_,event,...)
         if options then restorePosition() end
         return
     end
-    if pullSeconds and (event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_SUCCEEDED")
-        and now()<run.started then return end
+    if run and (event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_SUCCEEDED")
+        and (run.pausedAt or (pullSeconds and now()<run.started)) then return end
     if event=="UNIT_SPELLCAST_SENT" then
         local unit,_,guid,id=...
         if run and not (issecretvalue and (issecretvalue(unit) or issecretvalue(guid) or issecretvalue(id)))
@@ -955,7 +1007,7 @@ f:SetScript("OnEvent",function(_,event,...)
         pending=nil
         render()
     elseif event=="PLAYER_REGEN_ENABLED" then
-        if run and not run.loop and (autoRun or run.data.last) then finish("Fin del combate.",true) end
+        if run and not run.pausedAt and not run.loop and (autoRun or run.data.last) then finish("Fin del combate.",true) end
         cacheBindings()
         render()
     elseif not queued and current and not InCombatLockdown() then

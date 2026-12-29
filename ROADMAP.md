@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.6.2**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La versión de desarrollo es **0.6.3**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -16,7 +16,8 @@ La versión de desarrollo es **0.6.2**, sin publicar. Las casillas marcadas indi
 | 0.6.0 | Grabación | Grabar, revisar y practicar un opener propio. |
 | 0.6.1 | Intercambio | Compartir una grabación o una rotación importada sin identificadores de Warcraft Logs. |
 | 0.6.2 | Tramos y bucles | Repetir una apertura o un intervalo con un resultado por vuelta. |
-| 0.6.x | Entrenamiento avanzado | Ajustar el ritmo y recuperar la posición. |
+| 0.6.3 | Ritmo y errores | Cambiar la velocidad, pausar y reiniciar si se lanza una habilidad incorrecta. |
+| 0.6.x | Entrenamiento avanzado | Recuperar la posición y sincronizar el inicio. |
 | 0.7.0 | Atajos y filtros avanzados | Adaptar la práctica a las barras, macros y habilidades de cada jugador. |
 | 0.8.0 | Importador web | Convertir un informe de Warcraft Logs en un código para el addon. |
 | 0.9.0 | Edición y organización | Duplicar y editar rotaciones, organizar perfiles y comprimir códigos. |
@@ -118,11 +119,17 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Probar los tres modos en un muñeco, las cuentas consecutivas, la salida de combate, la cancelación y el historial tras recargar.
 
+### 0.6.3 · Ritmo y errores
+
+- [x] [Ajustar la velocidad](REQUISITOS.md#rf-13) entre cinco ritmos y comparar intentos del mismo ritmo.
+- [x] Pausar y reanudar durante la preparación, el prepull o la práctica manual.
+- [x] Reiniciar opcionalmente al lanzar una habilidad incorrecta, conservar el parcial y repetir la preparación.
+
+**Validación pendiente en WoW** · Revisar el ritmo de las tarjetas y la barra, las pausas, el reinicio en bucle, el historial y el inicio automático en combate.
+
 ### Entrenamiento avanzado pendiente · serie 0.6
 
 - [ ] Seleccionar una fase del jefe por su nombre cuando haya marcas de fase.
-- [ ] Ajustar la velocidad, pausar y reanudar.
-- [ ] Reiniciar opcionalmente al cometer un error.
 - [ ] [Recuperar automáticamente la posición](REQUISITOS.md#rf-05) tras varios pasos omitidos.
 - [ ] [Sincronizar el prepull](REQUISITOS.md#rf-06) con la cuenta atrás de banda.
 

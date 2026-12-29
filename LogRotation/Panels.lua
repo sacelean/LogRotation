@@ -169,8 +169,9 @@ function UI.training(p,actions,groups)
     local reset=button(advanced,283,359,105,"Inicio",actions.reset)
     local prev=button(advanced,396,359,110,"Anterior",actions.prev)
     local nextStep=button(advanced,514,359,110,"Siguiente",actions.next)
-    button(advanced,25,399,202,"Tramo de práctica",actions.section)
-    local range=label(advanced,240,405,380,"GameFontHighlightSmall")
+    button(advanced,25,399,176,"Tramo de práctica",actions.section)
+    button(advanced,210,399,158,"Ritmo y errores",actions.pacing)
+    local range=label(advanced,375,405,245,"GameFontHighlightSmall")
     range:SetJustifyH("RIGHT")
     local start=button(ready,25,320,600,"Empezar práctica",actions.start,"primary")
     function self:draw(s)
@@ -188,7 +189,9 @@ function UI.training(p,actions,groups)
             or s.origin=="shared" and "Rotación compartida" or "Pull "..s.pull
         local selected=LR.sectionText(s.section)..(s.loop and "   ·   Bucle" or "")
         range:SetText(selected)
-        spec:SetText(s.spec.."   ·   "..source.."   ·   "..s.total.." pasos")
+        local pace=s.speed~=100 and ("   ·   "..LR.speedLabel(s.speed)) or ""
+        local retry=s.restart and "   ·   Reinicio activo" or ""
+        spec:SetText(s.spec.."   ·   "..source.."   ·   "..s.total.." pasos"..pace..retry)
         name:SetText(s.profile.name)
         mode:SetText(s.mode)
         explanation:SetText(descriptions[s.profile.mode])
@@ -431,6 +434,33 @@ local function check(p,x,y,text,fn)
     b:SetHitRectInsets(0,-230,0,0)
     b:SetScript("OnClick",function(self) fn(self:GetChecked() and true or false) end)
     return b
+end
+
+function UI.pacing(p,actions)
+    local self={}
+    label(p,25,22,598,"GameFontNormalLarge"):SetText("Ritmo y errores")
+    label(p,25,74,201):SetText("Velocidad de práctica")
+    local items={}
+    for i,value in ipairs({50,75,90,100,125}) do items[i]={value,LR.speedLabel(value)} end
+    local picker=dropdown(p,402,67,222,items,function(value) self:choose(value) end)
+    label(p,25,109,600,"GameFontHighlightSmall"):SetText("El ritmo cambia los avisos y los tiempos de referencia. Los tiempos de reutilización de WoW siguen igual.")
+    local retry=check(p,24,148,"Reiniciar al equivocarme",function() end)
+    label(p,25,184,600,"GameFontHighlightSmall"):SetText("Si lanzas otra habilidad, se guarda el parcial y vuelves al primer paso elegido con la misma preparación.")
+    label(p,25,209,600,"GameFontHighlightSmall"):SetText("Los saltos, las omisiones y los desfases no reinician el intento.")
+    label(p,25,254,600,"GameFontNormal"):SetText("El inicio automático en combate sigue al 100 % y sin reinicios.")
+    button(p,25,302,140,"Cancelar",actions.cancelPacing,"link")
+    button(p,320,295,304,"Aplicar ritmo",function()
+        actions.applyPacing(self.speed,retry:GetChecked() and true or false)
+    end,"primary")
+    function self:choose(value)
+        self.speed=value
+        picker:SetText(LR.speedLabel(value))
+    end
+    function self:open(speed,restart)
+        self:choose(speed)
+        retry:SetChecked(restart)
+    end
+    return self
 end
 
 local lengths={{0,"Rotación completa"},{30,"Primeros 30 s"},{60,"Primeros 60 s"},

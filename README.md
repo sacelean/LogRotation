@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation 0.6.2** · Entrenamiento por tramos y bucles para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.6.3** · Velocidad, pausa y reinicio opcional en la práctica manual para Retail. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -13,7 +13,7 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 1. Desde la raíz del repositorio, ejecuta `./scripts/install-local.sh`. Elige una copia para jugar o un enlace simbólico para desarrollar.
 2. Abre el addon desde el minimapa o con `/logrot`. Fuera de combate, puedes [grabar un opener](#grabar-tu-opener) o pulsar **Importar rotación**. Pega el código LR1, dale un nombre si quieres y pulsa **Importar**. El [importador web](REQUISITOS.md#rf-12) sigue previsto para la 0.8.0.
 3. En **Entrenar**, revisa las habilidades y elige el modo. Para practicar en el muñeco, prueba **Híbrido**. La secuencia espera a que aciertes y mide tu desfase desde el primer acierto.
-4. Pulsa **Empezar práctica**. Durante el intento puedes **Saltar** o **Terminar**. El menú **...** permite reiniciar o salir del entrenamiento.
+4. Pulsa **Empezar práctica**. Durante el intento manual puedes **Pausar**, **Saltar** o **Terminar**. El menú **...** permite reiniciar o salir del entrenamiento.
 
 **JEFE** aparece en dorado y **ADD** en azul, con el borde del icono a juego. El icono más grande y con el borde más grueso corresponde al paso actual. La etiqueta indica el objetivo de la rotación importada. Si el registro no lo especifica, queda en blanco.
 
@@ -31,6 +31,15 @@ En **Opciones de práctica** puedes cambiar el filtro de habilidades y el paso i
 
 La preparación y los números grandes solo aparecen con un muñeco reconocido. Contra un jefe, sin objetivo o si WoW oculta su identidad, el inicio predeterminado es inmediato. El inicio automático en combate se configura en **Ajustes**, requiere la especialización de la rotación y nunca añade la preparación.
 
+## Ajustar el ritmo y practicar sin errores
+
+Abre **Entrenar → Opciones de práctica → Ritmo y errores**. Elige **50 %, 75 %, 90 %, 100 % o 125 %** y pulsa **Aplicar ritmo**. Al 50 %, dos habilidades separadas por un segundo en el registro quedan a dos segundos en la práctica. La cuenta atrás y el margen de ±0,25 s siguen en segundos reales. Los tiempos de reutilización de WoW tampoco cambian.
+
+- **Pausar** detiene la cuenta, la barra y el avance. Mientras estás en pausa se ignoran los lanzamientos y los saltos. **Reanudar** conserva el paso y descuenta la espera.
+- **Reiniciar al equivocarme** está desactivado por defecto. Si lanzas una habilidad incorrecta, verás cuál se esperaba. Se guarda el intento parcial y se repite la preparación desde el primer paso elegido. En bucle se repite la misma vuelta. Saltar, omitir un paso, adelantarse, retrasarse o recibir datos ocultos de WoW no provoca el reinicio.
+
+Los ajustes se restablecen al cambiar de rotación o recargar. El inicio automático en combate sigue al 100 %, sin pausa ni reinicio por error.
+
 ## Practicar un tramo en bucle
 
 1. Abre **Entrenar → Opciones de práctica → Tramo de práctica**.
@@ -42,7 +51,7 @@ Cada vuelta empieza en el primer paso del tramo y repite la preparación o el pr
 
 La selección de tramo es temporal. Elige **Rotación completa** para quitarla. Cambiar de rotación o recargar también la restablece. Cambiar el filtro recalcula los pasos y avisa si el tramo queda vacío. El inicio automático en combate sigue la rotación completa. Los accesos manuales del minimapa y los comandos de test hacen una sola pasada.
 
-Cada vuelta ocupa uno de los diez últimos intentos de la rotación, modo y filtro. Si paras durante la preparación, se muestra la última vuelta completada, si la hay. **Repetir intento** desde el informe recupera ese tramo una sola vez. Las comparaciones exigen los mismos límites, tipo de inicio y primer paso.
+Cada vuelta ocupa uno de los diez últimos intentos de la rotación, modo y filtro. Si paras durante la preparación, se muestra la última vuelta completada, si la hay. **Repetir intento** desde el informe recupera el tramo, la velocidad y la preparación para una sola pasada.
 
 ## Grabar tu opener
 
@@ -73,9 +82,9 @@ Si vuelves a importar un código compartido que ya habías importado, se conserv
 
 Al terminar, el resumen muestra la nota, la precisión, la puntualidad, los errores, la mejor racha y la evolución del desfase. **Repetir intento** arranca desde el mismo paso. El comando `/logrot stats` termina el intento activo y muestra el último resumen disponible.
 
-- **Ver tiempos** compara tus lanzamientos con el registro y con el intento anterior compatible. Para medir la mejora, repite con la misma rotación, modo, filtro, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
+- **Ver tiempos** muestra el tiempo objetivo al ritmo elegido y el tiempo de tu lanzamiento. Para medir la mejora, repite con la misma rotación, modo, filtro, tramo, velocidad, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
 - **Ver errores** muestra qué habilidad se esperaba, cuál lanzaste y cuánto tiempo había pasado desde el inicio. Si corriges el error, el acierto queda en **Ver tiempos**.
-- **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo y filtro por personaje. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
+- **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo y filtro por personaje. Cada parcial ocupa una plaza. Los intentos anteriores a la 0.6.3 cuentan como prácticas al 100 %. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
 
 La **nota sobre 100** combina un 60 % de aciertos a la primera y un 40 % de puntualidad (±0,25 s). Se redondea al entero más cercano. Verás «Sin datos» si faltan pasos evaluables o tiempos medidos. Los saltos y las omisiones reducen los aciertos a la primera. Los pasos sin evaluar y los que aún no habías alcanzado al terminar quedan fuera. Consulta el [cálculo detallado](REQUISITOS.md#rf-11).
 

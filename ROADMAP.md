@@ -146,11 +146,13 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Probar las cuatro barras por separado con teclas y ratón. Comprobar cambios de página, edición de macros, entrada y salida de combate y recarga. Verificar filtros en el muñeco y recuperar el historial de cada selección.
 
-### 0.8.0 · Importador web
+### 0.8.0 · Importador web en desarrollo
 
-- [ ] [Leer una URL de Warcraft Logs](REQUISITOS.md#rf-12) y seleccionar jefe, pull y jugador.
-- [ ] Elegir el combate completo o un intervalo, filtrar habilidades y previsualizar la secuencia.
-- [ ] Generar y copiar un código compatible con el addon.
+- [x] [Interpretar una URL de Warcraft Logs](REQUISITOS.md#rf-12) y seleccionar jefe, pull, jugador y especialización con datos de ejemplo.
+- [ ] Conectar la autenticación y recuperar un informe real con permiso de lectura.
+- [x] Elegir el combate completo o un intervalo, filtrar habilidades y previsualizar la secuencia.
+- [x] Generar un LR1 de prueba compatible con el addon e incluir un botón para copiarlo.
+- [ ] Verificar los resultados con informes reales, portapapeles y cliente de WoW.
 
 ### 0.9.0 · Edición y organización
 

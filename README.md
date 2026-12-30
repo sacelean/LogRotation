@@ -4,7 +4,7 @@
 
 Addon para World of Warcraft Retail que permite practicar una secuencia de hechizos y comparar los tiempos de lanzamiento con los de un registro de combate o de tu propio opener.
 
-**LogRotation 0.6.4 en desarrollo** · El motor de recuperación y el informe están en pruebas. La recuperación sigue desactivada hasta completar el selector de **Ritmo y errores**. Pendiente de validación en WoW y sin publicar en CurseForge.
+**LogRotation 0.7.0 para Retail** · Versión de desarrollo con filtros avanzados, atajos de macros, barras de terceros y cuenta de banda. Pendiente de validación en WoW y sin publicar en CurseForge.
 
 [Funcionalidades y hoja de ruta](ROADMAP.md) · [Requisitos y criterios de aceptación](REQUISITOS.md)
 
@@ -19,6 +19,25 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 
 Una línea entre dos habilidades consecutivas anticipa un cambio de objetivo. La línea azul indica que vas a pasar al add y la dorada, que vuelves al jefe. Al llegar al paso verás **CAMBIA AL ADD** o **CAMBIA AL JEFE** entre Saltar y Terminar, incluso con un solo icono visible. Solo se comparan los pasos consecutivos del filtro elegido.
 
+### Teclas y botones del ratón
+
+LogRotation busca tus atajos automáticamente en las barras de **Blizzard, ElvUI, Bartender4 y Dominos**. Si tienes la misma habilidad en un botón directo y en una macro, la tarjeta da preferencia al botón directo.
+
+- Una macro sencilla como `/lanzar Sanar` o `/cast [@mouseover,help,nodead][] Sanar` puede mostrar su tecla. En el segundo ejemplo, `[]` permite lanzar el mismo hechizo sin pasar el ratón por un aliado.
+- Si la macro cambia de hechizo, exige un modificador sin alternativa o usa una secuencia, su tecla queda en blanco. Para comprobar un atajo, prueba con un botón directo o una macro de un solo lanzamiento con nombre único.
+- Cambia la tecla, la macro o la página fuera de combate y comprueba la vista previa. Durante el combate se mantiene la última lectura completada. Si haces el cambio justo al entrar, puede verse la tecla anterior hasta salir de combate.
+
+### Filtros avanzados
+
+En **Entrenar → Opciones de práctica → Filtros avanzados** puedes practicar solo las habilidades que te interesan. El editor muestra cuántos pasos quedan y cuántas veces aparece cada habilidad.
+
+1. Elige la base. **Rotación principal** incluye los pasos principales. **Con utilidades** o **Con objetos** añade ese grupo. **Todo** parte de la secuencia completa.
+2. Busca una habilidad por nombre o ID y asígnale una categoría si quieres. El formato LR1 solo identifica los grupos básicos, así que tú decides qué habilidades son defensivos, interrupciones, pociones o abalorios. La clasificación se guarda en esa rotación de tu personaje.
+3. Marca las categorías que quieres excluir. **Según filtro** respeta la base y esas exclusiones. **Incluir** o **Excluir** tiene prioridad y afecta a todas las apariciones del ID. Por ejemplo, puedes quitar todos los defensivos y mantener uno concreto con **Incluir**.
+4. Pulsa **Aplicar filtros**. El asterisco junto al filtro indica que la selección cambia los pasos de la base. Las habilidades retiradas no provocan errores, omisiones ni reinicios. Los tiempos originales se conservan.
+
+**Restaurar todos los pasos** elige Todo y quita las exclusiones y excepciones sin borrar las categorías. **Selecciones previas** recupera los pasos de un historial del modo actual como excepciones por habilidad. En ambos casos revisa el resultado y pulsa **Aplicar filtros**. Si cancelas o empieza el combate, se sigue usando la selección anterior.
+
 ### Cuenta atrás en el muñeco
 
 Selecciona un muñeco de entrenamiento y pulsa **Empezar práctica**. Por defecto verás **3, 2, 1** en grande sobre el panel. Solo tú ves el aviso. El addon no envía mensajes al grupo.
@@ -31,6 +50,17 @@ En **Opciones de práctica** puedes cambiar el filtro de habilidades y el paso i
 
 La preparación y los números grandes solo aparecen con un muñeco reconocido. Contra un jefe, sin objetivo o si WoW oculta su identidad, el inicio predeterminado es inmediato. El inicio automático en combate se configura en **Ajustes**, requiere la especialización de la rotación y nunca añade la preparación.
 
+### Seguir la cuenta de banda
+
+En **Ajustes**, activa **Iniciar al entrar en combate** y marca **Seguir la cuenta atrás de banda**. Esta segunda opción viene desactivada y se guarda por personaje. Para probarla, selecciona una rotación de tu especialización y espera la cuenta nativa de WoW dentro de una banda.
+
+- El panel muestra **Banda** y usa el tiempo restante que comunica WoW. Por ejemplo, si quedan 3 segundos, el paso de −5 s queda fuera de la nota y el de −1,5 s entra en el intento.
+- La referencia es el cero de la cuenta, incluso si se inicia el combate antes. Se aplica el filtro de habilidades y se usa la rotación completa al 100 %. Se respetan las prácticas manuales y las grabaciones en curso.
+- Si se cancela o sustituye una cuenta, se conserva lo que hayas practicado. Una espera vacía no ocupa una plaza en el historial.
+- Si WoW oculta los segundos o el addon de banda usa una cuenta privada, se mantiene el inicio habitual al entrar en combate. LogRotation no inicia cuentas ni envía mensajes al grupo.
+
+El historial identifica estos intentos como **Banda** y los compara con otros inicios de banda compatibles. **Repetir intento** usa un prepull local con la duración recibida, sin enviar una cuenta a la banda.
+
 ## Ajustar el ritmo y practicar sin errores
 
 Abre **Entrenar → Opciones de práctica → Ritmo y errores**. Elige **50 %, 75 %, 90 %, 100 % o 125 %** y pulsa **Aplicar ritmo**. Al 50 %, dos habilidades separadas por un segundo en el registro quedan a dos segundos en la práctica. La cuenta atrás y el margen de ±0,25 s siguen en segundos reales. Los tiempos de reutilización de WoW tampoco cambian.
@@ -38,7 +68,7 @@ Abre **Entrenar → Opciones de práctica → Ritmo y errores**. Elige **50 %, 7
 - **Pausar** detiene la cuenta, la barra y el avance. Mientras estás en pausa se ignoran los lanzamientos y los saltos. **Reanudar** conserva el paso y descuenta la espera.
 - **Reiniciar al equivocarme** está desactivado por defecto. Si lanzas una habilidad incorrecta, verás cuál se esperaba. Se guarda el intento parcial y se repite la preparación desde el primer paso elegido. En bucle se repite la misma vuelta. Saltar, omitir un paso, adelantarse, retrasarse o recibir datos ocultos de WoW no provoca el reinicio.
 
-Los ajustes se restablecen al cambiar de rotación o recargar. El inicio automático en combate sigue al 100 %, sin pausa ni reinicio por error.
+Los ajustes se restablecen al cambiar de rotación o recargar. El inicio automático, también con cuenta de banda, sigue al 100 %, sin pausa ni reinicio por error.
 
 ## Practicar un tramo en bucle
 
@@ -82,11 +112,13 @@ Si vuelves a importar un código compartido que ya habías importado, se conserv
 
 Al terminar, el resumen muestra la nota, la precisión, la puntualidad, los errores, la mejor racha y la evolución del desfase. **Repetir intento** arranca desde el mismo paso. El comando `/logrot stats` termina el intento activo y muestra el último resumen disponible.
 
-- **Ver tiempos** muestra el tiempo objetivo al ritmo elegido y el tiempo de tu lanzamiento. La etiqueta **Retoma** señala dónde recuperaste la posición. Los pasos anteriores sin ejecutar figuran como **Omitido** o **Sin evaluar** si WoW ocultó el lanzamiento. Para medir la mejora, repite con la misma rotación, modo, filtro, tramo, velocidad, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
+- **Ver tiempos** muestra el tiempo objetivo al ritmo elegido y el tiempo de tu lanzamiento. Para medir la mejora, repite con la misma rotación, modo, filtro, tramo, velocidad, tipo de inicio y primer paso. Solo cuentan los tiempos medidos en ambos intentos.
 - **Ver errores** muestra qué habilidad se esperaba, cuál lanzaste y cuánto tiempo había pasado desde el inicio. Si corriges el error, el acierto queda en **Ver tiempos**.
-- **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo y filtro por personaje. Cada parcial ocupa una plaza. Los intentos anteriores a la 0.6.3 cuentan como prácticas al 100 %. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
+- **Historial** muestra los últimos 10 intentos nuevos de cada combinación de rotación, modo, filtro básico y selección de pasos por personaje. Las selecciones personalizadas se identifican con un número. Cada parcial ocupa una plaza. Los intentos anteriores a la 0.6.3 cuentan como prácticas al 100 %. Pulsa una fecha para revisar el intento o repetirlo. Los informes anteriores de la 0.4.2 se conservan aparte, sin fecha ni nota.
 
 La **nota sobre 100** combina un 60 % de aciertos a la primera y un 40 % de puntualidad (±0,25 s). Se redondea al entero más cercano. Verás «Sin datos» si faltan pasos evaluables o tiempos medidos. Los saltos y las omisiones reducen los aciertos a la primera. Los pasos sin evaluar y los que aún no habías alcanzado al terminar quedan fuera. Consulta el [cálculo detallado](REQUISITOS.md#rf-11).
+
+**Recuperación de posición en desarrollo.** El motor y el informe están en pruebas. La opción sigue desactivada en la interfaz. En los intentos de prueba, **Retoma** señala la habilidad donde se reanuda la secuencia. Los pasos anteriores sin ejecutar figuran como **Omitido** o **Sin evaluar** si WoW ocultó el lanzamiento.
 
 ## Botón del minimapa
 

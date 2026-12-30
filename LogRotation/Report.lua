@@ -9,7 +9,7 @@ local headings={
     errors={"Paso","Desde inicio","Esperada","Ejecutada"},
     history={"Fecha","Estado","Tramo","Inicio","Ritmo","Primera","A tiempo","Nota"},
 }
-local clocks={first="1.er acierto",pull="Combate",timeline="Reloj",count="Prepull"}
+local clocks={first="1.er acierto",pull="Combate",timeline="Reloj",count="Prepull",raid="Banda"}
 local outcomes={skip="Salto",miss="Omitido",anchor="Referencia",unknown="Sin evaluar",wrong="Error"}
 local function percent(n)
     return n and string.format("%.1f%%",n) or "Sin datos"

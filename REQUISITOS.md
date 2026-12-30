@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Hoja de ruta](ROADMAP.md)
 
-**Referencia funcional** · LogRotation 0.6.4 para WoW Retail, pendiente de validación en el juego y sin publicar.
+**Referencia funcional** · LogRotation 0.7.0 para WoW Retail, versión de desarrollo con filtros avanzados, atajos y cuenta de banda, pendiente de validación en el juego y sin publicar.
 
 ## Propósito y alcance
 
@@ -74,21 +74,25 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 ### Atajos de teclado y ratón
 
-**Parcial · 0.3.0 → 0.7.0.** El addon busca la tecla del hechizo en las barras de Blizzard antes de entrar en combate. Puede consultar la habilidad base para algunas variantes. Cuando no encuentra un atajo, deja el campo vacío.
+**Implementado · 0.7.0.** El panel lee la casilla activa y la asignación efectiva de cada botón de Blizzard, ElvUI, Bartender4 y Dominos. Prioriza el hechizo directo, conserva las variantes de hechizo y muestra la primera tecla o botón del ratón válido. Las redirecciones a otros botones quedan excluidas.
 
-**Ampliación.** Resolver macros cuando su acción se pueda identificar de forma fiable y añadir compatibilidad con ElvUI, Bartender y Dominos. Si una macro condicional resulta ambigua, evitar indicar una tecla equivocada.
+Una macro debe tener un único lanzamiento identificable por nombre, con `/cast` o `/lanzar`. Admite `#showtooltip`, `#show` y condiciones de objetivo con alternativa `[]` para el mismo hechizo. Si WoW proporciona el ID del hechizo de la macro, el nombre de la macro debe ser único entre cuenta y personaje y el lanzamiento debe coincidir con ese ID. Se omiten secuencias, varios comandos de acción, objetos, alternativas separadas por punto y coma y datos restringidos. El addon no ejecuta ni guarda el texto de las macros.
 
-**Aceptación**
+Los eventos de teclas, macros, casilla, página, forma y hechizos se agrupan durante 150 ms. El índice temporal se construye una vez por refresco, fuera de combate. Cada habilidad distinta se resuelve una vez. Si el combate empieza durante la espera, se mantiene la última lectura completa hasta salir de combate.
 
-- [ ] Cambiar una tecla fuera de combate actualiza el panel y la tecla se mantiene visible durante la práctica.
-- [ ] Probar cada proveedor con un hechizo directo, una macro sencilla y una habilidad sin tecla.
-- [ ] Ante un proveedor ausente o una acción ambigua, el resto del panel continúa funcionando.
+**Aceptación local** · [Pruebas de atajos](tests/bindings.lua) y [panel con eventos simulados](tests/report_ui.lua).
+
+- [x] Detectar hechizo directo, macro sencilla y habilidad sin tecla en los cuatro proveedores simulados.
+- [x] Aislar proveedores ausentes, botones restringidos, nombres duplicados y macros ambiguas.
+- [x] Cambiar la tecla y la página, agrupar eventos y mantener la última lectura en combate sin consultar las barras.
+
+**Pendiente de validación en WoW** · Repetir con cada proveedor por separado. Asignar un atajo de teclado y otro de ratón, cambiar la página o forma, editar una macro de personaje, entrar en combate en el muñeco y recargar la interfaz. Verificar los atajos de la vista previa y de la práctica.
 
 ## RF-05
 
 ### Modos de reproducción y recuperación de la posición
 
-**Parcial · 0.3.0 → 0.6.4.** El jugador selecciona cómo avanza la secuencia. La recuperación ya se puede probar en el motor. Falta cerrar el criterio de búsqueda y su relación con el reinicio antes de habilitarla en la interfaz.
+**Parcial · recuperación en desarrollo.** El jugador selecciona cómo avanza la secuencia. La recuperación ya se puede probar en el motor. Falta cerrar el criterio de búsqueda y su relación con el reinicio antes de habilitarla en la interfaz.
 
 | Modo | Qué mueve la cola | Comportamiento ante un paso pendiente |
 |---|---|---|
@@ -96,7 +100,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 | Cronológico | El reloj de la secuencia | Al vencer la ventana sin acierto, registra una omisión o marca el paso como [sin evaluar](#rf-09) si WoW ocultó un lanzamiento. |
 | Híbrido | El lanzamiento correcto, un salto manual o la recuperación opcional | Espera al jugador y muestra la diferencia con el tiempo de referencia. |
 
-**Recuperación opcional · 0.6.4.** Solo en la práctica manual de Híbrido y Secuencial. El paso actual tiene prioridad. La búsqueda se limita a la secuencia filtrada y termina en el último paso del tramo o vuelta. El modo Cronológico y el inicio automático conservan su avance habitual. La recuperación exige un identificador de lanzamiento visible para poder descartar éxitos duplicados. Si WoW lo oculta, se conserva la comprobación normal del paso actual.
+**Recuperación opcional en pruebas.** Solo en la práctica manual de Híbrido y Secuencial. El paso actual tiene prioridad. La búsqueda se limita a la secuencia filtrada y termina en el último paso del tramo o vuelta. El modo Cronológico y ambos inicios automáticos (combate y cuenta de banda) conservan su avance habitual. La recuperación exige un identificador de lanzamiento visible para poder descartar éxitos duplicados. Si WoW lo oculta, se conserva la comprobación normal del paso actual.
 
 **Evaluación.** Cada paso sin ejecutar hasta la coincidencia se registra como omisión, salvo el paso pendiente si WoW ocultó el lanzamiento, que queda sin evaluar. El paso recuperado cuenta como acierto. Se mantiene la referencia temporal, incluida la velocidad. Si aún no hay reloj, el primer acierto lo sincroniza. Se conserva el historial sin modificar la rotación.
 
@@ -106,11 +110,13 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 - [ ] En cronológico la secuencia avanza sin pulsaciones. Dos hechizos simultáneos pueden registrarse sin duplicar un mismo lanzamiento.
 - [ ] La resincronización identifica el nuevo paso, conserva el historial y distingue los pasos omitidos de los aciertos.
 
+**Pruebas locales** · [Recuperación](tests/resync.lua) comprueba las coincidencias repetidas, la selección filtrada, el historial y ambos inicios automáticos. Pendiente de validación en WoW cuando esté disponible el selector.
+
 ## RF-06
 
 ### Inicio, prepull y fin de combate
 
-**Parcial · 0.3.0 → 0.6.x.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
+**Implementado en desarrollo · serie 0.6.** La práctica puede iniciarse manualmente en un muñeco o automáticamente al entrar en combate con la especialización correspondiente. Se puede saltar un paso, reiniciar o terminar. El jugador puede iniciar una cuenta atrás local de 3, 5 o 10 segundos. Si la referencia empieza antes, la cuenta se amplía para incluir el prepull.
 
 **Implementado · 0.5.1.** En el test manual con cuenta atrás y un muñeco seleccionado, mostrar sobre el panel los segundos restantes hasta el cero del intento. Se respeta la selección de 3, 5 o 10 segundos y el prepull negativo. El aviso solo es visible para el jugador. El addon reconoce al muñeco por el ID de criatura de un GUID accesible, independientemente de que el paso LR1 indique JEFE o ADD. Si el ID no está registrado, la identidad está restringida, hay un encuentro en curso o el inicio es automático, se omite el aviso grande. Al cambiar de objetivo o empezar un encuentro se retira el aviso sin interrumpir la práctica.
 
@@ -118,7 +124,11 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 **Sin cuenta atrás** y el prepull medido de 3, 5 o 10 segundos sustituyen la preparación. El inicio automático, los comandos y el menú del minimapa conservan su comportamiento. La preparación no requiere nuevos datos guardados.
 
-**Ampliación.** Coordinar el reloj con la cuenta atrás de banda cuando el cliente permita leerla. Al cancelar o reiniciar la cuenta, actualizar el intento pendiente. Mantener el inicio manual disponible.
+**Cuenta de banda · rama de desarrollo.** En Ajustes, **Seguir la cuenta atrás de banda** es opcional, por personaje y requiere el inicio automático. Solo se escuchan los eventos con ambas opciones activas. Se necesita estar en banda, fuera de combate y de un encuentro, con una rotación de la especialización activa que tenga pasos tras filtrar. Se preservan las prácticas manuales, las grabaciones y los borradores LR1.
+
+El [gestor de temporizadores de Retail 12.1.7, compilación 71586](https://github.com/Gethe/wow-ui-source/blob/1b7e7107d1f403ecbffa334516e711861f8eb15e/Interface/AddOns/Blizzard_FrameXML/Timer.lua#L191-L202) recibe en el segundo argumento de `START_PLAYER_COUNTDOWN` los segundos restantes. Se ignoran nombres e identificadores del iniciador. Se usa el cero comunicado sin ampliarlo y se empieza en el primer paso cuyo éxito todavía sea posible. Se mantiene la rotación filtrada al 100 %, sin tramo, pausa, bucle, reinicio por error ni números grandes locales. Si falta un tiempo legible se espera al combate normal.
+
+`CANCEL_PLAYER_COUNTDOWN` y `STOP_TIMER_OF_TYPE` de tipo `PlayerCountdown` interrumpen únicamente la cuenta pendiente. Al sustituirla se calcula otro cero. Un evento de cancelación retrasado no puede interrumpir una nueva cuenta o el encuentro que ya ha empezado. Se conserva la actividad previa y se descartan las esperas que solo registraron omisiones por reloj. Sin combate ni encuentro, la espera termina un segundo después del cero. El inicio de combate conserva los lanzamientos de prepull y su referencia. El historial distingue **Banda** de **Combate** y **Prepull**. Repetir desde el informe inicia una cuenta manual local.
 
 **Aceptación**
 
@@ -127,21 +137,29 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 - [ ] En WoW, comprobar el 3, 2 y 1 predeterminado en el muñeco, lanzar antes y después del cero y verificar que cancelar la preparación deja intacto el historial.
 - [ ] Entrar en combate mantiene visible el panel y respeta un test ya iniciado.
 - [ ] El inicio automático reconoce una sola vez el lanzamiento que abre el combate. Al iniciar otro pull, la secuencia vuelve al principio aplicable.
-- [ ] Un prepull negativo aparece antes del cero. Cancelar la cuenta de banda no guarda un intento vacío.
+- [x] En simulación, probar prepull negativo, sustitución y cancelación, segundos ocultos, desfase en tres modos, ausencia de duplicados y de intentos vacíos, borradores y grabación.
+- [ ] En WoW, validar con una cuenta nativa de banda los segundos recibidos, la cancelación, el reinicio, un pull anticipado, el fin de combate y una recarga. Comprobar el comportamiento de los addons de banda que usen esa cuenta.
 
 ## RF-07
 
 ### Filtros de habilidades
 
-**Parcial · 0.3.0 → 0.7.0.** Hay cuatro vistas. Rotación principal, rotación con utilidades, rotación con objetos y todos los pasos. El filtro se guarda por rotación.
+**Implementado · 0.7.0.** Se mantienen las cuatro vistas básicas por rotación. Rotación principal incluye R, Con utilidades añade U, Con objetos añade I y Todo incluye R, U e I. El editor avanzado agrupa todas las apariciones de cada ID y permite buscar por nombre o ID. El jugador asigna manualmente una categoría opcional a cada habilidad de esa rotación. Las categorías disponibles son defensivo, interrupción, poción y abalorio.
 
-**Ampliación.** Permitir activar o excluir hechizos por ID y separar defensivos, interrupciones, pociones y abalorios. Aplicar los mismos criterios en la vista previa, la práctica y el informe. Para datos antiguos cuya categoría detallada se desconozca, ofrecer selección manual.
+**Orden de aplicación.** Incluir o Excluir por ID prevalece sobre la categoría y la base. Según filtro omite las categorías marcadas y respeta el grupo LR1 de cada aparición restante. Los pasos mantienen su orden, tiempos y objetivos. Una habilidad totalmente excluida no se evalúa como error ni provoca reinicios. Las categorías, exclusiones y excepciones son locales y no modifican el LR1 al guardar o exportar.
 
-**Aceptación**
+**Edición.** El contador refleja la rotación completa antes del tramo. No se puede aplicar una selección vacía desde el editor. Se recalcula el tramo activo al aplicar y se desactiva el bucle si queda vacío. Cancelar, cerrar o iniciar un combate descarta el borrador. Restaurar todos los pasos conserva las categorías y restablece la base Todo sin excepciones.
 
-- [ ] Excluir un hechizo retira sus apariciones de la cola y del cálculo de omisiones. El resto conserva sus tiempos originales.
-- [ ] El jugador puede restaurar la secuencia completa sin volver a importarla.
-- [ ] Los intentos con selecciones distintas se identifican como tales para evitar comparaciones engañosas.
+**Historial.** Cada rotación, modo y filtro básico conserva su historial anterior. Dentro de esa combinación se separan las selecciones por las posiciones exactas que cambian respecto a la base, incluso si dos colas tienen la misma longitud. Reglas distintas con los mismos pasos comparten el límite de diez. Las bases diferentes siguen separadas aunque coincidan sus pasos. El primer intento con datos asigna un número a la selección personalizada. Selecciones previas recupera la cola del modo activo mediante excepciones por ID y conserva la clasificación manual actual.
+
+**Aceptación local** · [Filtros](tests/filters.lua) e [integración del panel](tests/report_ui.lua).
+
+- [x] Probar los cuatro filtros básicos, ID repetido en distintos grupos, tiempos simultáneos y restauración de 3000 pasos.
+- [x] Excluir por categoría o ID, incluir una excepción y comprobar la nota, la ausencia de omisiones y el reinicio por error.
+- [x] Buscar, paginar, cancelar, recuperar selecciones tras recargar y mantener la última configuración aplicada al entrar en combate.
+- [x] Separar selecciones del mismo tamaño, conservar los historiales anteriores y sustituir únicamente el intento más antiguo de los diez de la misma selección.
+
+**Pendiente de validación en WoW** · Probar el editor a distintas escalas y la persistencia tras `/reload`. Comprobar en el muñeco los tres modos, la cuenta atrás, los tramos y las exclusiones. Verificar el inicio automático, la repetición desde el informe y la lectura del historial antiguo.
 
 ## RF-08
 
@@ -157,7 +175,7 @@ Los cambios directos JEFE → ADD y ADD → JEFE entre pasos consecutivos de la 
 
 Un signo negativo indica adelanto y uno positivo indica retraso. El margen actual de puntualidad incluye desde −0,25 s hasta +0,25 s. Se compara el instante registrado de lanzamiento correcto. La medición no evalúa la duración completa de una canalización.
 
-En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y queda fuera de las medias. Con inicio automático se usa la entrada en combate. La preparación queda fuera de las métricas. Con prepull medido se usa el cero programado. El modo cronológico manual toma como referencia el inicio estimado del paso elegido.
+En un test manual secuencial o híbrido, el primer acierto sincroniza el reloj y queda fuera de las medias. Con inicio automático se usa la entrada en combate o el cero de la cuenta de banda cuando se sincroniza. La preparación queda fuera de las métricas. Con prepull medido se usa el cero programado. El modo cronológico manual toma como referencia el inicio estimado del paso elegido.
 
 **Aceptación**
 
@@ -209,7 +227,7 @@ El aviso de error se aplica a hechizos fuera de orden que están en la secuencia
 
 ### Evaluación, puntuación e historial
 
-**Implementado · 0.5.0.** Cada personaje guarda los últimos 10 intentos nuevos por combinación de rotación, modo y filtro. Al guardar el undécimo se sustituye el más antiguo de esos 10. Los intentos vacíos no ocupan espacio. Los informes de la 0.4.2 se conservan aparte, sin atribuirles fechas, errores, rachas ni notas que no se registraron.
+**Implementado · 0.5.0.** Cada personaje guarda los últimos 10 intentos nuevos por combinación de rotación, modo, filtro básico y [selección de pasos](#rf-07). Al guardar el undécimo se sustituye el más antiguo de esos 10. Los intentos vacíos no ocupan espacio. Los informes de la 0.4.2 se conservan aparte, sin atribuirles fechas, errores, rachas ni notas que no se registraron.
 
 **Historial** permite elegir un intento por su fecha de finalización, consultar sus pasos y errores o repetirlo desde su primer paso. Muestra el estado, el tipo de inicio, ambos porcentajes y la nota. La rueda del ratón y las flechas cambian de página.
 
@@ -262,7 +280,7 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 **Bucle.** Se activa expresamente desde **Empezar práctica** con un muñeco reconocido. Cada vuelta parte del primer paso del tramo y respeta el modo y la preparación elegidos. El prepull medido usa el cero del combate si el intervalo lo abarca y el comienzo del intervalo en tramos interiores. Resolver el último paso inicia la siguiente vuelta. Salir de combate con el muñeco mantiene el bucle. Terminar, cerrar, cambiar de objetivo o iniciar un encuentro lo detiene. El inicio automático normal ignora la selección.
 
-**Historial.** Cada vuelta conserva su resultado en el límite existente de diez intentos por rotación, modo y filtro. Los parciales conservan el final previsto del tramo. No se guarda una espera vacía. Solo se comparan intentos del mismo tramo, ritmo, inicio, modo, filtro y primer paso. Los registros sin límites siguen representando la rotación completa. Repetir desde el informe recupera los límites y la preparación para una sola pasada.
+**Historial.** Cada vuelta conserva su resultado en el límite existente de diez intentos por rotación, modo, filtro básico y selección de pasos. Los parciales conservan el final previsto del tramo. No se guarda una espera vacía. Solo se comparan intentos del mismo tramo, ritmo, inicio, modo, filtro y primer paso. Los registros sin límites siguen representando la rotación completa. Repetir desde el informe recupera los límites y la preparación para una sola pasada.
 
 **Aceptación en simulación**
 
@@ -276,7 +294,7 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 **Reloj.** Los límites del tramo se aplican sobre el LR1 original. Para las tarjetas, la barra, los avisos, las ventanas cronológicas y la evaluación, convertir los tiempos de inicio y de éxito a milisegundos de práctica multiplicando por 100 y dividiendo por el porcentaje elegido. Redondear al milisegundo. La preparación, el mínimo de prepull y el margen inclusivo de ±250 ms permanecen en tiempo real. Ampliar el prepull si el primer aviso lo requiere.
 
-**Reinicio opcional.** Solo una habilidad incorrecta que ya se registraría como error guarda el parcial y reinicia el intento con la misma preparación, primer paso, tramo y velocidad. La vuelta solo cambia al completarla. Saltos, omisiones, desfases, eventos duplicados, acciones filtradas y datos ocultos quedan excluidos. Se mantiene el límite de diez resultados por rotación, modo y filtro.
+**Reinicio opcional.** Solo una habilidad incorrecta que ya se registraría como error guarda el parcial y reinicia el intento con la misma preparación, primer paso, tramo y velocidad. La vuelta solo cambia al completarla. Saltos, omisiones, desfases, eventos duplicados, acciones filtradas y datos ocultos quedan excluidos. Se mantiene el límite de diez resultados por rotación, modo, filtro básico y selección de pasos.
 
 **Aceptación en simulación**
 

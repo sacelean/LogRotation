@@ -84,12 +84,13 @@ function UI.header(parent,go)
     return bar
 end
 
-local function dropdown(parent,x,y,w,items,choose)
+local function dropdown(parent,x,y,w,items,choose,context)
     local b=button(parent,x,y,w,"",function(owner)
         MenuUtil.CreateContextMenu(owner,function(_,root)
+            local target=context and context()
             for _,item in ipairs(items) do
                 local value=item[1]
-                root:CreateButton(item[2],function() choose(value) end)
+                root:CreateButton(item[2],function() choose(value,target) end)
             end
         end)
     end)
@@ -171,8 +172,7 @@ function UI.training(p,actions,groups)
     local nextStep=button(advanced,514,359,110,"Siguiente",actions.next)
     button(advanced,25,399,176,"Tramo de práctica",actions.section)
     button(advanced,210,399,158,"Ritmo y errores",actions.pacing)
-    local range=label(advanced,375,405,245,"GameFontHighlightSmall")
-    range:SetJustifyH("RIGHT")
+    local edit=button(advanced,378,399,246,"Filtros avanzados",actions.filters)
     local start=button(ready,25,320,600,"Empezar práctica",actions.start,"primary")
     function self:draw(s)
         empty:SetShown(not s.profile)
@@ -188,7 +188,7 @@ function UI.training(p,actions,groups)
             or s.origin=="opener" and "Opener compartido"
             or s.origin=="shared" and "Rotación compartida" or "Pull "..s.pull
         local selected=LR.sectionText(s.section)..(s.loop and "   ·   Bucle" or "")
-        range:SetText(selected)
+        edit:SetEnabled(not InCombatLockdown())
         local pace=s.speed~=100 and ("   ·   "..LR.speedLabel(s.speed)) or ""
         local retry=s.restart and "   ·   Reinicio activo" or ""
         spec:SetText(s.spec.."   ·   "..source.."   ·   "..s.total.." pasos"..pace..retry)
@@ -199,8 +199,9 @@ function UI.training(p,actions,groups)
         mark:SetText(s.expanded and "−" or "+")
         local countdown=delayLabel(s.delay)
         local detail=s.section and selected or groups[s.profile.filter]
+        if s.custom then detail=detail.." *" end
         brief:SetText(s.total==0 and "Sin pasos. Cambia el filtro." or (detail.."   ·   "..countdown.."   ·   Paso "..s.pos))
-        filter:SetText(groups[s.profile.filter])
+        filter:SetText(groups[s.profile.filter]..(s.custom and " *" or ""))
         delay:SetText(countdown)
         step:SetText(s.loop and "Desde el inicio del tramo" or s.total>0 and ("Empezar en el paso "..s.pos.." de "..s.total) or "Sin pasos para este filtro")
         reset:SetEnabled(s.pos>1)
@@ -436,6 +437,192 @@ local function check(p,x,y,text,fn)
     return b
 end
 
+-- El editor solo lee los nombres al verlos o buscarlos. Reutiliza seis filas y trabaja
+-- sobre una copia para que Cancelar o un inicio automático descarte el borrador.
+function UI.filters(p,actions,groups,spellName)
+    local self={}
+    local categories={{nil,"Sin categoría"},{"defensive","Defensivo"},{"interrupt","Interrupción"},
+        {"potion","Poción"},{"trinket","Abalorio"}}
+    local choices={{nil,"Según filtro"},{true,"Incluir"},{false,"Excluir"}}
+    local checks,rows={},{}
+    local accents={["Á"]="a",["á"]="a",["É"]="e",["é"]="e",["Í"]="i",["í"]="i",
+        ["Ó"]="o",["ó"]="o",["Ú"]="u",["ú"]="u",["Ü"]="u",["ü"]="u",["Ñ"]="ñ"}
+    local function normalize(s)
+        return (s:lower():gsub("\195[\128-\191]",accents))
+    end
+    local function identify(skill)
+        if not skill.name then
+            skill.name=spellName(skill.id)
+            skill.search=normalize(skill.name)
+        end
+        return skill.name
+    end
+    local function caption(items,value)
+        for _,item in ipairs(items) do if item[1]==value then return item[2] end end
+        return items[1][2]
+    end
+    label(p,24,16,293,"GameFontNormalLarge"):SetText("Filtros avanzados")
+    local count=label(p,320,18,305,"GameFontNormal")
+    count:SetJustifyH("RIGHT")
+    label(p,25,53,60):SetText("Base")
+    local bases={}
+    for i,name in ipairs(groups) do bases[i]={i,name} end
+    local base=dropdown(p,79,46,213,bases,function(value)
+        if self.rules then self.filter=value self:refresh() end
+    end)
+    label(p,316,53,117):SetText("Nombre o ID")
+    local search=input(p,46,64)
+    search:ClearAllPoints()
+    search:SetPoint("TOPLEFT",431,-46)
+    search:SetWidth(185)
+    label(p,24,89,600,"GameFontNormal"):SetText("Excluir categorías")
+    for i,name in ipairs({"Defensivos","Interrupciones","Pociones","Abalorios"}) do
+        local key=categories[i+1][1]
+        local b=check(p,21+(i-1)*154,108,name,function(checked)
+            if not self.rules then return end
+            self.rules.excluded[key]=checked or nil
+            self:refresh()
+        end)
+        b:SetHitRectInsets(0,-120,0,0)
+        checks[key]=b
+    end
+    label(p,25,144,603,"GameFontHighlightSmall"):SetText("Incluir y Excluir se aplican a todas las apariciones y tienen prioridad sobre la base y la categoría.")
+    fill(p,22,168,606,24,.17,.16,.26)
+    label(p,29,173,201,"GameFontNormalSmall"):SetText("Habilidad e ID")
+    label(p,237,173,65,"GameFontNormalSmall"):SetText("Pasos")
+    label(p,308,173,140,"GameFontNormalSmall"):SetText("Categoría")
+    label(p,477,173,142,"GameFontNormalSmall"):SetText("Selección")
+    for i=1,6 do
+        local y=198+(i-1)*34
+        local row={}
+        row.name=label(p,27,y,201)
+        row.id=label(p,27,y+14,201,"GameFontHighlightSmall")
+        row.count=label(p,238,y+6,63)
+        -- La rueda puede cambiar las filas mientras el menú permanece abierto.
+        local function target() return row.skill end
+        row.category=dropdown(p,303,y,160,categories,function(value,skill)
+            if skill and self.byID and self.byID[skill.id]==skill then
+                self.rules.categories[skill.id]=value
+                self:refresh()
+            end
+        end,target)
+        row.choice=dropdown(p,473,y,151,choices,function(value,skill)
+            if skill and self.byID and self.byID[skill.id]==skill then
+                self.rules.spells[skill.id]=value
+                self:refresh()
+            end
+        end,target)
+        rows[i]=row
+    end
+    local saved={}
+    local recover=dropdown(p,23,406,178,saved,function(item)
+        if not self.rules then return end
+        local rules=LR.restoreSelection(self.steps,item.filter,item.key,self.rules.categories)
+        if rules then
+            self.rules,self.filter=rules,item.filter
+            self:refresh()
+        end
+    end)
+    recover:SetText("Selecciones previas")
+    local previous=button(p,212,406,60,"<",function() self:scroll(-1) end)
+    local pages=label(p,275,412,100)
+    pages:SetJustifyH("CENTER")
+    local following=button(p,378,406,60,">",function() self:scroll(1) end)
+    local empty=label(p,28,215,590)
+    empty:SetText("No hay habilidades con ese nombre o ID.")
+    button(p,22,453,105,"Cancelar",actions.cancelFilters,"link")
+    button(p,139,453,220,"Restaurar todos los pasos",function()
+        self.filter=4
+        self.rules.excluded,self.rules.spells={},{}
+        self:refresh()
+    end)
+    local apply=button(p,380,446,244,"Aplicar filtros",function()
+        actions.applyFilters(self.filter,self.rules)
+    end,"primary")
+    function self:scroll(by)
+        if not self.rules then return end
+        local total=math.max(1,math.ceil(#self.matches/#rows))
+        self.page=math.max(1,math.min(total,self.page+by))
+        pages:SetText(self.page.." / "..total)
+        previous:SetEnabled(self.page>1)
+        following:SetEnabled(self.page<total)
+        empty:SetShown(#self.matches==0)
+        for i,row in ipairs(rows) do
+            local skill=self.matches[(self.page-1)*#rows+i]
+            row.skill=skill
+            row.category:SetShown(skill~=nil)
+            row.choice:SetShown(skill~=nil)
+            row.name:SetText(skill and identify(skill) or "")
+            row.id:SetText(skill and ("ID "..skill.id) or "")
+            row.count:SetText(skill and (skill.kept.."/"..skill.count) or "")
+            if skill then
+                row.category:SetText(caption(categories,self.rules.categories[skill.id]))
+                row.choice:SetText(caption(choices,self.rules.spells[skill.id]))
+            end
+        end
+    end
+    function self:refresh()
+        base:SetText(groups[self.filter])
+        for key,b in pairs(checks) do b:SetChecked(self.rules.excluded[key] or false) end
+        local n=0
+        for _,skill in ipairs(self.skills) do skill.kept=0 end
+        for _,step in ipairs(self.steps) do
+            if LR.includeStep(step,self.filter,self.rules) then
+                local skill=self.byID[step.spellID]
+                skill.kept=skill.kept+1
+                n=n+1
+            end
+        end
+        count:SetText(n==0 and "Sin pasos. Incluye alguna habilidad." or (n.." de "..#self.steps.." pasos"))
+        apply:SetEnabled(n>0)
+        self:scroll(0)
+    end
+    search:SetScript("OnTextChanged",function(field)
+        if not self.rules then return end
+        local query=normalize(field:GetText())
+        local byID=query:match("^%d+$")
+        local matches={}
+        for _,skill in ipairs(self.skills) do
+            if not byID and query~="" then identify(skill) end
+            if query=="" or (byID and tostring(skill.id):find(query,1,true))
+                or (not byID and skill.search:find(query,1,true)) then
+                matches[#matches+1]=skill
+            end
+        end
+        self.matches,self.page=matches,1
+        self:scroll(0)
+    end)
+    function self:clear()
+        self.steps,self.rules,self.matches,self.skills,self.byID=nil,nil,nil,nil,nil
+        for i=#saved,1,-1 do saved[i]=nil end
+        for _,row in ipairs(rows) do row.skill=nil end
+        search:ClearFocus()
+        search:SetText("")
+    end
+    function self:open(steps,profile)
+        self.steps,self.filter,self.rules=steps,profile.filter,LR.filterDraft(profile.rules)
+        -- Incluir las vistas básicas anteriores, incluso si hay exclusiones activas.
+        for key,h in pairs(profile.history) do
+            local baseID,mask=key:match("^"..profile.mode.."([1-4]):([0-9a-f]+)$")
+            if not baseID then baseID,mask=key:match("^"..profile.mode.."([1-4])$"),"" end
+            if baseID and (h.selection or #LR.attempts(h)>0) then
+                local filter=tonumber(baseID)
+                local text=groups[filter]..(h.selection and (" · Selección "..h.selection) or "")
+                saved[#saved+1]={{filter=filter,key=mask,order=h.selection or 0},text}
+            end
+        end
+        table.sort(saved,function(a,b)
+            if a[1].order~=b[1].order then return a[1].order>b[1].order end
+            return a[1].filter<b[1].filter
+        end)
+        recover:SetEnabled(#saved>0)
+        self.skills,self.byID=LR.listSkills(steps)
+        self.matches,self.page=self.skills,1
+        self:refresh()
+    end
+    return self
+end
+
 function UI.pacing(p,actions)
     local self={}
     label(p,25,22,598,"GameFontNormalLarge"):SetText("Ritmo y errores")
@@ -578,12 +765,16 @@ function UI.settings(p,actions)
         checks[field]=check(p,25+(i-1)%2*306,79+math.floor((i-1)/2)*35,t[2],
             function(value) actions.set(field,value) end)
     end
-    fill(p,26,152,598,1,.28,.24,.4)
-    label(p,26,173,300,"GameFontNormal"):SetText("Vista previa")
-    button(p,445,165,175,"Restaurar diseño",actions.restore,"link")
+    checks.raidCountdown=check(p,25,149,"Seguir la cuenta atrás de banda",function(value)
+        actions.set("raidCountdown",value)
+    end)
+    label(p,331,155,288,"GameFontHighlightSmall"):SetText("Requiere iniciar al entrar en combate.")
+    fill(p,26,187,598,1,.28,.24,.4)
+    label(p,26,208,300,"GameFontNormal"):SetText("Vista previa")
+    button(p,445,200,175,"Restaurar diseño",actions.restore,"link")
     local sample=CreateFrame("Frame",nil,p)
     self.display=LR.newDisplay(sample,label)
-    function self:draw(o,auto)
+    function self:draw(o,auto,raidCountdown)
         self.syncing=true
         local text=LR.optionText(o)
         for i,v in ipairs({o.size,6-o.opacity,o.count}) do
@@ -591,18 +782,22 @@ function UI.settings(p,actions)
             sliders[i]:SetValue(v)
         end
         for key,b in pairs(checks) do
-            if key=="auto" then b:SetChecked(auto) else b:SetChecked(o[key]) end
+            if key=="auto" then b:SetChecked(auto)
+            elseif key=="raidCountdown" then
+                b:SetChecked(raidCountdown or false)
+                b:SetEnabled(auto)
+            else b:SetChecked(o[key]) end
         end
         self.syncing=false
         local w,h=self.display:layout(o)
-        local scale=math.min(1,606/w,308/(h+10))
+        local scale=math.min(1,606/w,273/(h+10))
         sample:ClearAllPoints()
         sample:SetSize(w,h+10)
         sample:SetScale(scale)
-        sample:SetPoint("TOP",p,"TOP",0,-174/scale)
+        sample:SetPoint("TOP",p,"TOP",0,-209/scale)
         sample:SetAlpha(LR.displayAlpha(o))
         self.display.bar:SetValue(.6)
-        return math.max(357,math.ceil(198+(h+10)*scale))
+        return math.max(392,math.ceil(233+(h+10)*scale))
     end
     return self
 end

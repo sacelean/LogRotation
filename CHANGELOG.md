@@ -2,9 +2,25 @@
 
 ## Sin publicar
 
-### 0.6.4 · Recuperación de la posición en desarrollo
+### 0.7.0 · Atajos y filtros avanzados
 
-- Preparado el motor de recuperación para **Híbrido** y **Secuencial**. La opción sigue desactivada hasta completar el selector de práctica.
+- En **Entrenar → Opciones de práctica → Filtros avanzados** puedes buscar una habilidad por nombre o ID, incluirla o excluirla y ver cuántos pasos quedan.
+- Clasifica manualmente defensivos, interrupciones, pociones y abalorios por rotación. Excluir una categoría conserva los tiempos de los demás pasos. Puedes incluir excepciones individuales.
+- El historial conserva diez intentos por selección, filtro básico, modo y rotación. **Selecciones previas** recupera los pasos de un historial anterior. **Restaurar todos los pasos** mantiene las categorías.
+
+- Las tarjetas detectan teclas y botones del ratón en las barras de Blizzard, ElvUI, Bartender4 y Dominos.
+- Se reconocen macros sencillas de un solo hechizo. Las macros ambiguas se omiten y se prioriza el botón directo.
+- Los cambios de teclas, macros, página o forma actualizan la vista previa fuera de combate. Durante el combate se usa la última lectura completada.
+
+### Cuenta de banda · en desarrollo
+
+- Activa **Ajustes → Seguir la cuenta atrás de banda** junto con el inicio automático para practicar el prepull con la cuenta nativa de WoW. La opción viene desactivada.
+- La práctica sigue el cero de la cuenta, excluye los pasos ya pasados y conserva el progreso al entrar en combate. Cancelar una espera vacía no añade un intento.
+- El historial identifica los inicios de **Banda** y permite repetirlos localmente. Las prácticas manuales y las grabaciones tienen prioridad.
+
+### Recuperación de la posición · en desarrollo
+
+- Preparado el motor de recuperación para **Híbrido** y **Secuencial**. La opción sigue desactivada hasta completar el selector de práctica. El inicio automático en combate y la cuenta de banda quedan fuera de la recuperación.
 - El resumen muestra las recuperaciones y **Ver tiempos** marca la habilidad donde retomaste la secuencia. Los pasos sin ejecutar quedan separados de los saltos manuales y de los datos ocultos por WoW.
 
 ### 0.6.3 · Ritmo, pausa y reinicio por error

@@ -1,6 +1,6 @@
 -- RF-05. Las posiciones siempre corresponden a la secuencia ya filtrada.
 local LR={}
-for _,file in ipairs({"Practice","Evaluation"}) do
+for _,file in ipairs({"Filters","Practice","Evaluation"}) do
     assert(loadfile("LogRotation/"..file..".lua"))("LogRotation",LR)
 end
 local function sequence(ids)
@@ -26,8 +26,12 @@ for _,mode in ipairs({"hybrid","step"}) do
     assert(a:cast(1100,22,"c") and a.data.rows[2].delta==0)
     assert(LR.saveAttempt({},a,100).metrics.score==70)
     -- El inicio automático conserva el orden incluso al solicitar recuperación.
-    a=attempt(mode,"pull",true)
-    assert(a:cast(100,44,"pull")==false and a.pos==1 and a.data.missing==0)
+    for _,clock in ipairs({"pull","raid"}) do
+        a=attempt(mode,clock,true,nil,nil,50)
+        assert(a.data.speed==100 and not a.recoveryRange)
+        assert(a:cast(100,44,clock)==false and a.pos==1 and a.data.missing==0)
+        assert(not a.data.recoveries and a.zero==(clock=="raid" and 3000 or 0))
+    end
 end
 
 -- En cronológico, solo el reloj puede vencer pasos.
@@ -128,4 +132,20 @@ local endStep=attempt("step","first",true,repeated,slice)
 assert(endStep:cast(100,3,"ultimo") and endStep.done and endStep.data.recoveries==1)
 assert(endStep.data.rows[2].result=="miss" and endStep.data.rows[3].recovered)
 assert(not endStep.data.rows[4] and not endStep:cast(101,3,"ultimo"))
+-- Una exclusión avanzada elimina todas las apariciones del ID. No deben
+-- aparecer como omisiones ni mezclarse con los intentos del filtro básico.
+local profile={mode="hybrid",filter=4,history={}}
+local rules=LR.filterDraft()
+rules.spells[22]=false
+local filtered,_,_,selection=LR.filterSteps(steps,profile.filter,rules)
+local run=attempt("hybrid","first",true,filtered)
+assert(run:cast(0,11,"inicial"))
+assert(run:cast(3000,44,"recuperado"))
+local history=LR.filterHistory(profile,selection,true)
+run.data.selection=history.selection
+local result=LR.saveAttempt(history,run,42)
+assert(result.missing==1 and result.rows[2].result=="miss")
+assert(result.rows[3].recovered and result.rows[3].delta==0 and result.recoveries==1)
+assert(LR.filterHistory(profile,selection).attempts[1]==result)
+assert(not LR.filterHistory(profile,"") and not LR.compatible(result,attempt("hybrid","first").data))
 print("OK: recuperación, ambigüedad, tramos, historial, reloj y datos ocultos")

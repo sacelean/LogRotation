@@ -50,31 +50,3 @@ function LR.exportCode(text)
     return code,{spec=r.spec,opener=r.origin=="opener",count=#parts,
         first=r.events[1].time,last=r.events[#parts].time}
 end
-
-local base = { [1242173]=228260, [391403]=15407 }
-local bars = {"ActionButton","MultiBarBottomLeftButton","MultiBarBottomRightButton",
-              "MultiBarRightButton","MultiBarLeftButton","MultiBar5Button","MultiBar6Button","MultiBar7Button"}
-local function lookup(id)
-    local matches = {}
-    for _, slot in ipairs(C_ActionBar.FindSpellActionButtons(id) or {}) do matches[slot]=true end
-    for _, prefix in ipairs(bars) do
-        for i=1,12 do
-            local b = _G[prefix .. i]
-            if b and b.action and matches[b.action] then
-                local cmd = b.bindingAction
-                local key = cmd and GetBindingKey(cmd)
-                if not key then key = GetBindingKey("CLICK " .. prefix .. i .. ":LeftButton") end
-                if key and key ~= "" then return GetBindingText(key, 1) end
-            end
-        end
-    end
-end
-function LR.binding(id)
-    if InCombatLockdown() then return end
-    local ok, key = pcall(lookup, id)
-    if ok and key then return key end
-    if base[id] then
-        ok, key = pcall(lookup, base[id])
-        if ok then return key end
-    end
-end

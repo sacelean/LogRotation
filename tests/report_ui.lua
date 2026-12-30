@@ -313,7 +313,7 @@ assert(visible("Empezar práctica"))
 -- Cambiar tamaño, opacidad, número de iconos y orientación desde Ajustes.
 click("Ajustes")
 local sliders,checks=controls("Slider"),controls("CheckButton")
-assert(#sliders==3 and #checks==4)
+assert(#sliders==3 and #checks==5)
 sliders[1]:SetValue(4)
 sliders[2]:SetValue(2)
 sliders[3]:SetValue(1)
@@ -1408,4 +1408,385 @@ do
     assert(visible("125 %") and not visible("Vuelta"))
     click("Terminar")
     print("OK: ritmo, parciales por error, duplicados, exclusiones, bucle, inicio automático y recarga")
+end
+
+-- RF-06. Cuenta nativa de banda, independiente de la cuenta local del muñeco.
+do
+    local registered={}
+    function methods:RegisterEvent(key) registered[key]=true end
+    function methods:UnregisterEvent(key) registered[key]=nil end
+    local raid,encounter,spec=true,false,256
+    function IsInRaid() return raid end
+    C_InstanceEncounter.IsEncounterInProgress=function() return encounter end
+    C_SpecializationInfo.GetSpecializationInfo=function() return spec end
+    Enum={StartTimerType={PlayerCountdown=2,ChallengeModeCountdown=1}}
+    local function countdown(left)
+        event("START_PLAYER_COUNTDOWN",hidden,left,10,true,hidden)
+    end
+    local function enter()
+        combat=true
+        event("PLAYER_REGEN_DISABLED")
+    end
+    local function leave()
+        combat=false
+        event("PLAYER_REGEN_ENABLED")
+    end
+    local function cancel()
+        event("CANCEL_PLAYER_COUNTDOWN",hidden,true,hidden)
+    end
+    LogRotationCode,LogRotationDB=nil,nil
+    login()
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    local code="LR1:256:ABCDEF0123456789:1:1:4:-5000,100,0,B,R;-1500,101,1000,B,R;0,102,0,A,R;1000,103,0,A,R"
+    inputs[2]:SetText(code)
+    click("Importar")
+    local profile=LogRotationDB.list[1]
+    countdown(10)
+    assert(not registered.START_PLAYER_COUNTDOWN and visible("Empezar práctica"))
+    click("Ajustes")
+    local settings=controls("CheckButton")
+    local function toggle(i,value)
+        assert(not settings[i].disabled)
+        settings[i]:SetChecked(value)
+        settings[i].scripts.OnClick(settings[i],"LeftButton")
+    end
+    assert(not settings[5]:GetChecked() and visible("Seguir la cuenta atrás de banda"))
+    toggle(2,false)
+    assert(settings[5].disabled)
+    toggle(2,true)
+    toggle(5,true)
+    assert(registered.START_PLAYER_COUNTDOWN and LogRotationDB.raidCountdown)
+    toggle(5,false)
+    assert(not registered.START_PLAYER_COUNTDOWN and not registered.CANCEL_PLAYER_COUNTDOWN)
+    toggle(5,true)
+    click("Restaurar diseño")
+    assert(settings[5]:GetChecked())
+    login()
+    assert(registered.START_PLAYER_COUNTDOWN and registered.CANCEL_PLAYER_COUNTDOWN and registered.STOP_TIMER_OF_TYPE)
+    seconds=1300
+    countdown(hidden)
+    countdown(0)
+    countdown(-1)
+    countdown("10")
+    raid=false
+    countdown(3)
+    raid=hidden
+    countdown(3)
+    raid=true
+    spec=257
+    countdown(3)
+    spec=256
+    encounter=true
+    countdown(3)
+    encounter=false
+    assert(not root:IsShown() and not root.scripts.OnUpdate)
+    countdown(2)
+    assert(visible("Banda") and visible("Paso 2 / 4") and visible("-0:02.00"))
+    assert(not visible("Pausar") and not visible("Spell100") and registered.ENCOUNTER_START)
+    event("STOP_TIMER_OF_TYPE",hidden)
+    event("STOP_TIMER_OF_TYPE",Enum.StartTimerType.ChallengeModeCountdown)
+    assert(visible("Banda"))
+    cancel()
+    assert(not root.scripts.OnUpdate and not next(profile.history) and not registered.ENCOUNTER_START)
+    assert(visible("Cuenta de banda cancelada"))
+    -- Una cancelación pendiente no puede afectar a la cuenta que la sustituye.
+    local after,callback=C_Timer.After
+    countdown(10)
+    C_Timer.After=function(t,fn) assert(t==0) callback=fn end
+    cancel()
+    C_Timer.After=after
+    countdown(3)
+    callback()
+    assert(visible("Paso 2 / 4") and not next(profile.history))
+    cast(1301.5,101,"pre")
+    countdown(1.5)
+    assert(visible("Paso 3 / 4") and not next(profile.history))
+    seconds=1302.9
+    event("ENCOUNTER_START")
+    cancel()
+    cast(1303,102,"pull")
+    enter()
+    cast(1303,102,"pull")
+    countdown(5)
+    cancel()
+    assert(visible("Paso 4 / 4") and not registered.ENCOUNTER_START)
+    cast(1304,103,"final")
+    local history=profile.history.hybrid1.attempts
+    local d=history[1]
+    assert(#history==1 and d.clock=="raid" and d.leadSeconds==3 and d.first==2)
+    assert(d.complete and d.hits==3 and d.metrics.score==100 and d.abs==0 and #d.errors==0)
+    leave()
+    assert(not root.scripts.OnUpdate and visible("Banda"))
+    click("Entrenar")
+    -- Se conserva el parcial con actividad. Una espera vacía no ocupa plaza.
+    countdown(2)
+    cast(1304.5,101,"parcial")
+    countdown(5)
+    assert(#history==2 and history[1].hits==1 and not history[1].complete and visible("Paso 1 / 4"))
+    event("STOP_TIMER_OF_TYPE",Enum.StartTimerType.PlayerCountdown)
+    assert(not root.scripts.OnUpdate and #history==2)
+    choose("Híbrido","Cronológico")
+    countdown(5)
+    seconds=1308.5
+    root.scripts.OnUpdate(root,4)
+    assert(visible("Paso 2 / 4"))
+    cancel()
+    assert(not profile.history.chrono1 and not root.scripts.OnUpdate)
+    countdown(2)
+    seconds=1312
+    root.scripts.OnUpdate(root,3.5)
+    assert(not profile.history.chrono1 and not root.scripts.OnUpdate)
+    -- En secuencial el refresco temporal desaparece al comenzar el combate.
+    choose("Cronológico","Secuencial")
+    countdown(1)
+    assert(visible("Cuenta de banda"))
+    seconds=1313
+    enter()
+    root.scripts.OnUpdate(root,1)
+    assert(not root.scripts.OnUpdate and visible("Paso 3 / 4"))
+    leave()
+    -- El último acierto puede llegar antes que el evento de combate.
+    countdown(1)
+    cast(1314,102,"primero")
+    cast(1315,103,"ultimo")
+    enter()
+    leave()
+    assert(profile.history.step1.attempts[1].complete and visible("Intento completo"))
+    click("Entrenar")
+    choose("Secuencial","Híbrido")
+    -- Preservar el intento manual incluso si está pausado.
+    click("Empezar práctica")
+    click("Pausar")
+    countdown(3)
+    cancel()
+    assert(visible("En pausa") and not visible("Banda") and not root.scripts.OnUpdate)
+    click("Terminar")
+    countdown(3)
+    SlashCmdList.LOGROTATION("auto")
+    assert(not root.scripts.OnUpdate and not registered.START_PLAYER_COUNTDOWN)
+    SlashCmdList.LOGROTATION("auto")
+    assert(registered.START_PLAYER_COUNTDOWN)
+    countdown(2)
+    spec=257
+    event("PLAYER_SPECIALIZATION_CHANGED")
+    assert(not root.scripts.OnUpdate and not registered.ENCOUNTER_START)
+    spec=256
+    -- Una cuenta ilegible posterior retira la referencia obsoleta.
+    countdown(3)
+    countdown(hidden)
+    assert(not root.scripts.OnUpdate and #history==2)
+    -- Una cancelación pendiente tampoco interrumpe el encuentro del mismo fotograma.
+    seconds=1320
+    countdown(1)
+    C_Timer.After=function(t,fn) callback=fn end
+    cancel()
+    C_Timer.After=after
+    encounter=true
+    event("ENCOUNTER_START")
+    callback()
+    seconds=1322.1
+    root.scripts.OnUpdate(root,2.1)
+    assert(visible("Banda") and visible("Paso 3 / 4"))
+    enter()
+    encounter=false
+    leave()
+    assert(#history==2)
+    -- Sin segundos legibles sigue disponible el inicio automático habitual.
+    countdown(hidden)
+    enter()
+    assert(visible("Paso 3 / 4") and not visible("Banda"))
+    cast(1322.1,102,"normal")
+    leave()
+    assert(history[1].clock=="pull" and #history==3)
+    assert(profile.code==code)
+    click("Rotaciones")
+    click("Importar rotación")
+    inputs[2]:SetText("borrador")
+    countdown(3)
+    cancel()
+    click("Rotaciones")
+    click("Importar rotación")
+    assert(inputs[2]:GetText()=="borrador")
+    click("Rotaciones")
+    click("Grabar opener")
+    countdown(3)
+    assert(visible("Listo para grabar") and not visible("Banda"))
+    print("OK: eventos de banda, sustitución, cancelación, combate, parciales y protección del test manual")
+end
+
+-- RF-04. Una ráfaga de cambios actualiza la vista previa una vez. En combate se usa la última lectura.
+do
+    local registered,reads,queued={},0,nil
+    function methods:RegisterEvent(key) registered[key]=true end
+    local key="CTRL-F7"
+    ActionButton1={action=1,bindingAction="ACTIONBUTTON1"}
+    function GetBindingKey(command)
+        reads=reads+1
+        if command=="ACTIONBUTTON1" then return key end
+    end
+    function GetBindingText(value) return value end
+    function GetActionInfo(slot) return "spell",slot==1 and 101 or 404 end
+    LogRotationCode,LogRotationDB=nil,nil
+    combat=false
+    login()
+    assert(registered.UPDATE_MACROS and registered.UPDATE_SHAPESHIFT_FORM)
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    inputs[2]:SetText("LR1:256:0123456789abcdef:1:1:3:0,101,0,B,R;500,101,0,B,R;1000,303,0,B,R")
+    click("Importar")
+    assert(visible("CTRL-F7"))
+    C_Timer.After=function(_,fn) assert(not queued) queued=fn end
+    local function flush()
+        local fn=queued
+        queued=nil
+        fn()
+    end
+    local before=reads
+    key="SHIFT-F8"
+    event("UPDATE_BINDINGS")
+    event("ACTIONBAR_SLOT_CHANGED")
+    event("UPDATE_MACROS")
+    assert(reads==before)
+    flush()
+    assert(reads==before+1 and visible("SHIFT-F8") and not visible("CTRL-F7"))
+    ActionButton1.action=2
+    event("ACTIONBAR_PAGE_CHANGED")
+    flush()
+    assert(not visible("SHIFT-F8"))
+    ActionButton1.action=1
+    event("UPDATE_SHAPESHIFT_FORM")
+    flush()
+    assert(visible("SHIFT-F8"))
+    SlashCmdList.LOGROTATION("test")
+    before=reads
+    key="ALT-F9"
+    event("UPDATE_BINDINGS")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    flush()
+    event("UPDATE_MACROS")
+    assert(reads==before and not queued and visible("SHIFT-F8") and not visible("ALT-F9"))
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    assert(reads==before+1 and visible("ALT-F9") and not visible("SHIFT-F8"))
+    print("OK: atajos en vista previa y práctica, cambios agrupados y caché en combate")
+end
+
+-- RF-07. Editar las reglas de una rotación, practicar y recuperar sus selecciones.
+do
+    LogRotationCode,LogRotationDB=nil,nil
+    ActionButton1=nil
+    C_Timer.After=function(_,fn) fn() end
+    combat,seconds=false,1500
+    local info=C_Spell.GetSpellInfo
+    C_Spell.GetSpellInfo=function(id)
+        if id==107 then return {name="Éxtasis",iconID=id} end
+        return info(id)
+    end
+    local lr=login()
+    SlashCmdList.LOGROTATION("")
+    click("Importar rotación")
+    local code="LR1:256:ABCDEF0123456789:1:1:8:0,101,0,B,R;100,102,0,A,U;200,103,0,A,I;300,104,0,A,R;400,105,0,A,R;500,106,0,A,R;600,107,0,A,I;1000,101,0,B,R"
+    inputs[2]:SetText(code)
+    click("Importar")
+    local profile=LogRotationDB.list[1]
+    click("Opciones de práctica")
+    click("Filtros avanzados")
+    local search=controls("EditBox")[1]
+    local function find(text)
+        search:SetText(text)
+        search.scripts.OnTextChanged(search,true)
+    end
+    local function toggle(i)
+        local b=controls("CheckButton")[i]
+        b:SetChecked(not b:GetChecked())
+        b.scripts.OnClick(b)
+    end
+    click("Según filtro")
+    local exclude=menu.Excluir
+    root.scripts.OnMouseWheel(root,-1)
+    assert(visible("ID 107") and not visible("ID 101"))
+    exclude()
+    find("extasis")
+    assert(visible("Éxtasis") and visible("Según filtro"))
+    find("101")
+    assert(visible("Excluir") and visible("3 de 8 pasos"))
+    choose("Excluir","Según filtro")
+    find("9999")
+    assert(visible("No hay habilidades"))
+    find("SPELL101")
+    choose("Según filtro","Excluir")
+    assert(visible("3 de 8 pasos"))
+    click("Cancelar")
+    assert(not profile.rules and visible("5 pasos"))
+    click("Filtros avanzados")
+    assert(search:GetText()=="" and visible("ID 101"))
+    choose("Rotación principal","Todo")
+    for i,category in ipairs({"Defensivo","Interrupción","Poción","Abalorio"}) do
+        find(tostring(i+101))
+        choose("Sin categoría",category)
+        toggle(i)
+    end
+    find("106")
+    choose("Según filtro","Excluir")
+    find("107")
+    choose("Según filtro","Excluir")
+    assert(visible("2 de 8 pasos"))
+    find("101")
+    choose("Según filtro","Excluir")
+    assert(visible("Sin pasos. Incluye"))
+    choose("Excluir","Según filtro")
+    click("Aplicar filtros")
+    assert(profile.rules.categories[102]=="defensive" and profile.code==code and profile.filter==4)
+    assert(visible("2 pasos") and visible("Todo *") and not visible("Spell104"))
+    click("Ritmo y errores")
+    controls("CheckButton")[1]:SetChecked(true)
+    click("Aplicar ritmo")
+    choose("Preparación (3 s)","Sin cuenta atrás")
+    click("Empezar práctica")
+    cast(1500,101,"inicio")
+    cast(1500.2,103,"objeto")
+    cast(1500.4,105,"abalorio")
+    cast(1500.6,107,"excluido")
+    cast(1501,101,"fin")
+    assert(visible("Nota 100/100") and visible("Selección 1") and visible("2/2 aciertos"))
+    local h=lr.filterHistory(profile,select(4,lr.filterSteps(lr.decode(code).events,4,profile.rules)))
+    assert(h.attempts[1].missing==0 and #h.attempts[1].errors==0 and h.attempts[1].selection==1)
+    click("Ver tiempos")
+    assert(visible("Spell101") and not visible("Éxtasis"))
+    login()
+    SlashCmdList.LOGROTATION("")
+    assert(visible("2 pasos"))
+    click("Opciones de práctica")
+    click("Filtros avanzados")
+    search=controls("EditBox")[1]
+    find("102")
+    assert(visible("Defensivo") and controls("CheckButton")[1]:GetChecked())
+    choose("Según filtro","Incluir")
+    click("Aplicar filtros")
+    assert(visible("3 pasos"))
+    click("Historial")
+    assert(visible("Aún no hay intentos"))
+    click("Entrenar")
+    click("Filtros avanzados")
+    click("Restaurar todos los pasos")
+    click("Aplicar filtros")
+    assert(visible("8 pasos") and profile.rules.categories[102]=="defensive" and profile.code==code)
+    click("Filtros avanzados")
+    choose("Selecciones previas","Todo · Selección 1")
+    assert(visible("2 de 8 pasos"))
+    click("Aplicar filtros")
+    click("Historial")
+    assert(visible("Selección 1") and visible("100/100"))
+    click("Entrenar")
+    click("Filtros avanzados")
+    click("Restaurar todos los pasos")
+    combat=true
+    event("PLAYER_REGEN_DISABLED")
+    assert(visible("Paso 1 / 2") and not visible("Aplicar filtros"))
+    combat=false
+    event("PLAYER_REGEN_ENABLED")
+    assert(not visible("Terminar") and profile.code==code and #h.attempts==1)
+    print("OK: filtros por ID, búsqueda, categorías, cancelación, exclusiones, informe, recarga y combate")
 end

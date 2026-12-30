@@ -23,6 +23,7 @@ local header,training,library,form,settings,reportUI,exportUI
 local title,display,timing,feedback
 local recording,recorder
 local section,editor,repeatOn
+local filterEditor,selection=nil,""
 local speed,restartOnError,recoveryRange,pacing=100,false
 local function sectionFirst() return section and section.first or 1 end
 -- nil prepara al jugador, 0 inicia directamente y un valor positivo mide el prepull.
@@ -116,15 +117,15 @@ end
 local function cacheBindings()
     if not current or InCombatLockdown() then return end
     keys={}
+    local index=LR.bindingIndex()
     for _,e in ipairs(current.events) do
-        if keys[e.spellID]==nil then keys[e.spellID]=LR.binding(e.spellID) or "" end
+        if keys[e.spellID]==nil then keys[e.spellID]=LR.binding(e.spellID,index) or "" end
     end
 end
-local function history()
-    if not profile then return end
-    local key=profile.mode..profile.filter
-    profile.history[key]=profile.history[key] or {other={}}
-    return profile.history[key]
+local function saveAttempt(attempt)
+    local history=LR.filterHistory(profile,selection,true)
+    attempt.data.selection=history.selection
+    LR.saveAttempt(history,attempt,GetServerTime())
 end
 -- Aviso privado hasta el inicio del test o el cero del prepull medido.
 local pull,pullSeconds,lastNumber
@@ -195,6 +196,8 @@ local function clockText()
     end
     if not elapsed then
         timing:SetText("El primer acierto inicia el reloj del intento.")
+    elseif run.mode=="step" and run.clock=="raid" and elapsed<0 then
+        timing:SetText(string.format("Cuenta de banda   ·   %.1f s", -elapsed/1000))
     elseif run.mode=="step" then
         timing:SetText("Secuencial   ·   Avanza al acertar la habilidad.")
     else
@@ -212,7 +215,7 @@ local function clockText()
         feedback:SetText(what.."   "..delta(t))
     elseif run.data.hits>0 then
         feedback:SetText(LR.feedbackColor("anchor","Acierto   ·   Reloj sincronizado"))
-    elseif pullSeconds and elapsed and elapsed<LR.atSpeed(events[pos].start,run.data.speed) then
+    elseif (pullSeconds or run.clock=="raid") and elapsed and elapsed<LR.atSpeed(events[pos].start,run.data.speed) then
         feedback:SetText("Prepárate para la primera habilidad.")
     else feedback:SetText("Lanza la primera habilidad.") end
 end
@@ -221,7 +224,7 @@ local function restart(reason)
     if autoRun then start("test") return end
     -- Conservar la vista y los eventos del bucle entre intentos.
     local previous=run
-    if previous.data.last then LR.saveAttempt(history(),previous,GetServerTime()) end
+    if previous.data.last then saveAttempt(previous) end
     stopPull()
     run,sent=nil,{}
     start(previous.kind,previous.data.first,previous.section,previous.loop,previous.data.leadSeconds,
@@ -284,6 +287,7 @@ local function liveView()
     display.jump:SetEnabled(not run.pausedAt and now()>=run.started)
     local offset=run.section and run.section.first-1 or 0
     local lead=run.loop and ("Vuelta "..run.loop.lap) or modes[run.mode]
+    if run.clock=="raid" then lead="Banda · "..lead end
     local pace=run.data.speed~=100 and (" · "..LR.speedLabel(run.data.speed)) or ""
     title:SetText(lead..pace.." · Paso "..(pos-offset).." / "..(run.limit-offset).." · "..run.data.hits.." aciertos")
     showCards(display.cards)
@@ -310,6 +314,7 @@ local function render()
         if lastView=="report" then reportUI:clear() end
         if lastView=="form" then form:clear() end
         if lastView=="section" then editor:clear() end
+        if lastView=="filters" then filterEditor:clear() end
         if lastView=="export" then exportUI:clear() end
         local showHeader=view~="live" and view~="record"
         if showHeader and not header then header=UI.header(f,go) end
@@ -317,7 +322,7 @@ local function render()
         status:SetShown(view=="setup" or view=="library")
         f:SetAlpha(view=="live" and LR.displayAlpha(options) or 1)
         if showHeader then
-            local route=({section="setup",pacing="setup",form="library",export="library",report="history",emptyHistory="history"})[view] or view
+            local route=({filters="setup",section="setup",pacing="setup",form="library",export="library",report="history",emptyHistory="history"})[view] or view
             header:select(route)
         end
         lastView=view
@@ -332,7 +337,7 @@ local function render()
         local offset=sectionFirst()-1
         local content=training:draw({profile=profile,draft=recording,spec=profile and specialization(),pull=current and current.fight,
             origin=current and current.origin,mode=profile and modes[profile.mode],total=(section and section.limit or #events)-offset,
-            pos=first-offset,expanded=expanded,count=options.count,delay=delay,section=section,loop=repeatOn,
+            pos=first-offset,custom=selection~="",expanded=expanded,count=options.count,delay=delay,section=section,loop=repeatOn,
             speed=speed,restart=restartOnError,recover=profile and profile.mode~="chrono" and recoveryRange})
         if profile then showCards(training.cards,first) end
         h=80+content
@@ -341,7 +346,7 @@ local function render()
         library:draw(db.list,db.selected,recording)
     elseif view=="design" then
         if not settings then settings=UI.settings(page(view),actions) end
-        h=80+settings:draw(options,db.auto)
+        h=80+settings:draw(options,db.auto,db.raidCountdown)
         showCards(settings.display.cards,1)
     elseif view=="report" then reportUI:draw()
     elseif view=="emptyHistory" then
@@ -356,6 +361,7 @@ local function render()
             button(p,185,173,280,"Ir a entrenar",function() go("setup") end,"primary")
         end
         h=344
+    elseif view=="filters" then h=586
     elseif view=="pacing" then h=442
     elseif view=="section" then h=460
     elseif view=="export" then h=462
@@ -368,18 +374,10 @@ local function render()
     pages[view]:Show()
 end
 local function rebuild()
-    events={}
-    activeIDs,excludedIDs={},{}
     if current then
-        local filter=profile.filter
-        for _,e in ipairs(current.events) do
-            if e.group=="R" or filter==4 or (e.group=="U" and filter==2) or (e.group=="I" and filter==3) then
-                events[#events+1]=e
-                activeIDs[e.spellID]=true
-            else
-                excludedIDs[e.spellID]=true
-            end
-        end
+        events,activeIDs,excludedIDs,selection=LR.filterSteps(current.events,profile.filter,profile.rules)
+    else
+        events,activeIDs,excludedIDs,selection={},{},{},""
     end
     pending,finished,pos=nil,false,1
 end
@@ -404,10 +402,17 @@ local function selectProfile(index,r)
     view="setup"
     render()
 end
+local function updateRaidEvents()
+    local listen=db.auto and db.raidCountdown
+    for _,event in ipairs({"START_PLAYER_COUNTDOWN","CANCEL_PLAYER_COUNTDOWN","STOP_TIMER_OF_TYPE"}) do
+        if listen then f:RegisterEvent(event) else f:UnregisterEvent(event) end
+    end
+end
 local function init()
     if db then return end
     LogRotationDB=LogRotationDB or {list={},selected=1,auto=true,lead=5}
     db=LogRotationDB
+    updateRaidEvents()
     options=LR.displayOptions(db.display)
     db.display=options
     if #db.list==0 and LogRotationCode then
@@ -422,7 +427,8 @@ local function init()
     selectProfile(db.list[db.selected] and db.selected or 1)
 end
 local function showReport(historyList)
-    local attempts=LR.attempts(history())
+    local history=LR.filterHistory(profile,selection)
+    local attempts=LR.attempts(history)
     if #attempts==0 then
         view="emptyHistory"
     else
@@ -435,12 +441,14 @@ local function showReport(historyList)
                     if d.toMS and not saved then return end
                     section,repeatOn=saved,false
                     speed=d.speed or 100
-                    local kind=d.clock=="count" and "pre" or d.clock=="pull" and "auto"
+                    local kind=(d.clock=="count" or d.clock=="raid") and "pre" or d.clock=="pull" and "auto"
                         or d.warmup and "prepare" or "direct"
                     start(kind,d.first,saved,nil,d.leadSeconds)
                 end)
         end
-        reportUI:open(attempts,events,modes[profile.mode].."   ·   "..groups[profile.filter].."   ·   "..profile.name,historyList)
+        local filter=groups[profile.filter]
+        if history.selection then filter=filter.." · Selección "..history.selection end
+        reportUI:open(attempts,events,modes[profile.mode].."   ·   "..filter.."   ·   "..profile.name,historyList)
         view="report"
     end
     render()
@@ -455,17 +463,24 @@ finish=function(message,summaryView)
         f:UnregisterEvent("PLAYER_TARGET_CHANGED")
         f:UnregisterEvent("ENCOUNTER_START")
     end
-    if d.last then LR.saveAttempt(history(),run,GetServerTime()) end
+    if run.raidPending then f:UnregisterEvent("ENCOUNTER_START") end
+    -- El reloj cronológico por sí solo no genera un parcial al cancelar.
+    local empty=run.raidPending and d.hits==0 and d.skipped==0 and #d.errors==0 and not run.hiddenAt
+    if d.last and not empty then saveAttempt(run) end
     finished=run.done or false
-    if run.section~=section or run.loop then pos=sectionFirst() end
+    if run.section~=section or run.loop or run.clock=="raid" then pos=sectionFirst() end
     run,autoRun,pending=nil,false,nil
     sent={}
     view="setup"
     status:SetText(message)
-    if summaryView and (d.last or previousLap) then showReport(false) else render() end
+    if summaryView and not empty and (d.last or previousLap) then showReport(false) else render() end
 end
 local function updatePosition()
-    if run.done and run.loop then
+    if run.done and run.raidPending then
+        -- El hechizo que abre el combate puede confirmarse antes de REGEN_DISABLED.
+        pos=run.pos
+        render()
+    elseif run.done and run.loop then
         run.loop.lap=run.loop.lap+1
         restart()
     elseif run.done then
@@ -475,6 +490,10 @@ local function updatePosition()
         render()
     end
 end
+local function inEncounter()
+    local value=C_InstanceEncounter and C_InstanceEncounter.IsEncounterInProgress()
+    return (issecretvalue and issecretvalue(value)) or value
+end
 local ticker=0
 local function tick(_,elapsed)
     if not run then return end
@@ -482,6 +501,18 @@ local function tick(_,elapsed)
     if ticker<.05 then return end
     ticker=0
     local at=now()
+    -- Mismo margen que para el lanzamiento que precede a REGEN_DISABLED.
+    -- El encuentro puede comenzar antes de que el jugador entre en combate.
+    if run.raidPending and at>=(run.checkCombatAt or run.zero+1000) then
+        if not inEncounter() and not InCombatLockdown() then
+            finish("Cuenta de banda terminada sin entrar en combate.",false)
+            return
+        end
+        run.checkCombatAt=at+1000
+    end
+    if run.clock=="raid" and run.mode=="step" and not run.raidPending and at>=run.zero then
+        f:SetScript("OnUpdate",nil)
+    end
     if at>=run.started and run:tick(at) then notice=nil updatePosition() else clockText() end
 end
 togglePause=function()
@@ -502,7 +533,7 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     if #events==0 then
         view="setup"
         render()
-        status:SetText(current and "El filtro no deja pasos. Prueba con Todo." or "Importa un código LR1 antes del test.")
+        status:SetText(current and "Sin pasos. Restaura todos los pasos en Filtros avanzados." or "Importa un código LR1 antes del test.")
         return
     end
     if run then finish("Reiniciado.",false) end
@@ -510,7 +541,9 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     local warmup=kind=="prepare" and (loop or LR.isTrainingDummy()) and 3 or 0
     local showPull=(kind=="pre" or (kind=="test" and delay and delay>0)) and (loop or LR.isTrainingDummy())
     pos=loop and part.first or where or (part and part.first) or 1
-    if kind=="auto" then
+    if kind=="raid" then
+        clock="raid"
+    elseif kind=="auto" then
         clock="pull"
         while events[pos] and events[pos].time<0 do pos=pos+1 end
         if not events[pos] then pos=sectionFirst() return end
@@ -521,7 +554,9 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     if warmup>0 then run.data.warmup=true end
     if clock=="count" then run.data.leadSeconds=leadSeconds end
     run.kind,run.loop=kind,loop
-    run.restartOnError=kind~="auto" and restartOnError
+    autoRun=kind=="auto" or kind=="raid"
+    run.restartOnError=not autoRun and restartOnError
+    if run.raidPending then f:RegisterEvent("ENCOUNTER_START") end
     if loop or run.restartOnError then
         run.recent=recent or {slot=1,seen={},guids={}}
     end
@@ -534,7 +569,6 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     end
     if warmup>0 then preparePull(warmup)
     elseif showPull then preparePull(leadSeconds) end
-    autoRun=kind=="auto"
     run.afterError=reason~=nil
     notice=reason and LR.feedbackColor("wrong","Reinicio   ·   Se esperaba "..spellName(reason))
     finished,pending,ticker=false,nil,0
@@ -542,7 +576,7 @@ start=function(kind,where,part,loop,leadSeconds,recent,reason)
     view="live"
     f:Show()
     render()
-    if run.mode~="step" or pullSeconds then f:SetScript("OnUpdate",tick) end
+    if run.mode~="step" or pullSeconds or run.raidPending then f:SetScript("OnUpdate",tick) end
 end
 local function move(index)
     pos=repeatOn and sectionFirst() or math.max(sectionFirst(),math.min(section and section.limit or #events,index))
@@ -833,11 +867,10 @@ function actions.mode(mode)
     profile.mode=mode
     render()
 end
-function actions.filter(index)
-    if not preparing() then return end
+local function changeFilter(index)
     profile.filter=index
     rebuild()
-    local message=#events==0 and "Este filtro no deja pasos. Elige Todo." or ""
+    local message=#events==0 and "Sin pasos. Restaura todos los pasos en Filtros avanzados." or ""
     if section then
         local old=section
         section=LR.section(events,old.fromMS,old.toMS)
@@ -850,6 +883,24 @@ function actions.filter(index)
     end
     status:SetText(message)
     render()
+end
+function actions.filter(index)
+    if preparing() then changeFilter(index) end
+end
+function actions.filters()
+    if not preparing() or InCombatLockdown() then return end
+    if not filterEditor then filterEditor=UI.filters(page("filters"),actions,groups,spellName) end
+    filterEditor:open(current.events,profile)
+    go("filters")
+end
+function actions.cancelFilters()
+    if view=="filters" then go("setup") end
+end
+function actions.applyFilters(index,rules)
+    if view~="filters" or run or InCombatLockdown() then return end
+    profile.rules=rules
+    view="setup"
+    changeFilter(index)
 end
 function actions.delay(seconds)
     if not preparing() then return end
@@ -871,7 +922,10 @@ function actions.prev() move((finished and sectionFirst() or pos)-1) end
 function actions.next() move((finished and sectionFirst() or pos)+1) end
 function actions.set(key,value)
     if view~="design" or run then return end
-    if key=="auto" then db.auto=value pending=nil
+    if key=="auto" or key=="raidCountdown" then
+        db[key]=value
+        pending=nil
+        updateRaidEvents()
     else options[key]=value end
     render()
 end
@@ -905,6 +959,7 @@ f:SetScript("OnMouseWheel",function(_,d)
     local by=d>0 and -1 or 1
     if view=="record" then actions.recordPage(by)
     elseif view=="report" then reportUI:scroll(by)
+    elseif view=="filters" then filterEditor:scroll(by)
     elseif view=="library" then actions.scroll(by)
     elseif view=="setup" and profile then move((finished and sectionFirst() or pos)+by) end
 end)
@@ -919,11 +974,13 @@ f:SetScript("OnHide",function()
     if form then form:clear() end
     if exportUI then exportUI:clear() end
     if editor then editor:clear() end
+    if filterEditor then filterEditor:clear() end
     view="setup"
 end)
 f:SetScript("OnShow",function() init() render() end)
 for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED",
-    "UPDATE_BINDINGS","ACTIONBAR_SLOT_CHANGED","ACTIONBAR_PAGE_CHANGED","PLAYER_SPECIALIZATION_CHANGED","SPELLS_CHANGED"}) do
+    "UPDATE_BINDINGS","UPDATE_MACROS","UPDATE_SHAPESHIFT_FORM",
+    "ACTIONBAR_SLOT_CHANGED","ACTIONBAR_PAGE_CHANGED","PLAYER_SPECIALIZATION_CHANGED","SPELLS_CHANGED"}) do
     f:RegisterEvent(event)
 end
 f:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED","player")
@@ -939,6 +996,43 @@ local function activeAttempt()
 end
 local function ensureMinimap()
     if LR.installMinimap then LR.installMinimap(db,openFromMap,activeAttempt) end
+end
+-- Retail 12.1.7, Blizzard_FrameXML/Timer.lua. El segundo argumento es el
+-- tiempo restante. El tercero es la duración original de la cuenta.
+local function inRaid()
+    local value=IsInRaid and IsInRaid()
+    return not (issecretvalue and issecretvalue(value)) and value
+end
+local function raidCountdown(seconds)
+    if not db or not db.auto or not db.raidCountdown or view=="record"
+        or (run and (not run.raidPending or run.encounter)) or InCombatLockdown()
+        or not inRaid() or inEncounter() or not current or not specMatches() then return end
+    local first,lead
+    if not (issecretvalue and issecretvalue(seconds)) then first,lead=LR.raidStart(events,seconds) end
+    if not first then
+        if run then finish("Cuenta de banda sin referencia. Se esperará al combate.",false) end
+        return
+    end
+    if run and run.zero==now()+lead then
+        run.cancelRequested=nil
+        return
+    end
+    if view=="form" then form:saveDraft() end
+    start("raid",first,nil,nil,lead/1000)
+end
+
+local function cancelRaid()
+    if not run or not run.raidPending or run.encounter then return end
+    -- WoW también retira la cuenta al entrar en un encuentro. Dar margen
+    -- a los eventos de ese mismo fotograma y no cancelar una cuenta nueva.
+    local previous=run
+    previous.cancelRequested=true
+    C_Timer.After(0,function()
+        if run==previous and run.cancelRequested and run.raidPending and not run.encounter
+            and not InCombatLockdown() and not inEncounter() then
+            finish("Cuenta de banda cancelada.",false)
+        end
+    end)
 end
 local queued=false
 f:SetScript("OnEvent",function(_,event,...)
@@ -965,6 +1059,33 @@ f:SetScript("OnEvent",function(_,event,...)
         elseif event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED" then
             render()
             return
+        end
+    end
+    if event=="START_PLAYER_COUNTDOWN" then
+        local _,seconds=...
+        raidCountdown(seconds)
+        return
+    elseif event=="CANCEL_PLAYER_COUNTDOWN" then
+        cancelRaid()
+        return
+    elseif event=="STOP_TIMER_OF_TYPE" then
+        local timerType=...
+        if run and run.raidPending and not (issecretvalue and issecretvalue(timerType))
+            and Enum and Enum.StartTimerType and timerType==Enum.StartTimerType.PlayerCountdown then
+            cancelRaid()
+        end
+        return
+    end
+    if run and run.raidPending then
+        if event=="ENCOUNTER_START" then
+            run.encounter=true
+            return
+        elseif event=="PLAYER_REGEN_DISABLED" then
+            run.raidPending=nil
+            f:UnregisterEvent("ENCOUNTER_START")
+            if run.done then finish("Intento completado.",true) return end
+        elseif event=="PLAYER_ENTERING_WORLD" or (event=="PLAYER_SPECIALIZATION_CHANGED" and not specMatches()) then
+            finish("Cuenta de banda interrumpida.",false)
         end
     end
     if event=="PLAYER_TARGET_CHANGED" or event=="ENCOUNTER_START" then
@@ -999,6 +1120,7 @@ f:SetScript("OnEvent",function(_,event,...)
         ensureMinimap()
     end
     if event=="PLAYER_REGEN_DISABLED" then
+        if view=="filters" then go("setup") end
         if view=="form" then form:saveDraft() go("library") end
         if view=="export" then go("library") end
         if not run and db.auto and current and #events>0 and specMatches() then
@@ -1058,6 +1180,8 @@ SlashCmdList.LOGROTATION=function(msg)
         render()
     elseif cmd=="auto" then
         db.auto=not db.auto
+        updateRaidEvents()
+        if not db.auto and run and run.raidPending then finish("Cuenta de banda desactivada.",false) end
         pending=nil
         print("LogRotation: inicio automático "..(db.auto and "activado." or "desactivado."))
         render()

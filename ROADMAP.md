@@ -2,7 +2,7 @@
 
 [Inicio](README.md) · [Documento de requisitos](REQUISITOS.md)
 
-La versión de desarrollo es **0.6.4**, sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
+La **0.7.0** incorpora filtros avanzados, atajos de macros y barras de terceros. Esta rama también incluye la cuenta de banda. El motor de recuperación está en pruebas y el selector sigue pendiente. Sin publicar. Las casillas marcadas indican funciones presentes en el código. Las casillas abiertas describen trabajo propuesto. La validación en el cliente de WoW se registra por separado.
 
 ## Propuesta de desarrollo
 
@@ -31,7 +31,7 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [x] [Importar y validar códigos LR1](REQUISITOS.md#rf-01) fuera de combate.
 - [x] [Guardar varias rotaciones por personaje](REQUISITOS.md#rf-02), seleccionarlas, nombrarlas y borrarlas.
 - [x] [Mostrar la habilidad actual y las dos siguientes](REQUISITOS.md#rf-03) en una ventana compacta y móvil.
-- [x] [Mostrar las teclas de las barras de Blizzard](REQUISITOS.md#rf-04) cuando se detectan.
+- [x] [Mostrar las teclas de Blizzard, ElvUI, Bartender4 y Dominos](REQUISITOS.md#rf-04) cuando se detectan.
 - [x] [Practicar con un muñeco y avanzar en combate](REQUISITOS.md#rf-05) en modo secuencial, cronológico o híbrido.
 - [x] [Iniciar al entrar en combate](REQUISITOS.md#rf-06), reiniciar, saltar pasos y terminar el intento.
 - [x] Usar una cuenta atrás local de 3, 5 o 10 segundos y admitir tiempos de prepull.
@@ -45,9 +45,6 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 | Área | Disponible hoy | Falta | Versión propuesta |
 |---|---|---|---|
 | Recuperación | Motor e informe en pruebas | Criterio de búsqueda y selector de práctica | 0.6.4 |
-| Prepull | Cuenta atrás local | Sincronización con la cuenta atrás de banda | 0.6.x |
-| Atajos | Barras de Blizzard | Macros y barras de terceros | 0.7.0 |
-| Filtros | Grupos predefinidos | Exclusiones individuales y por tipo | 0.7.0 |
 | Perfiles | Selección manual y comprobación de especialización | Selección automática por especialización y encuentro | 0.9.0 |
 
 ## Seguimiento por versión
@@ -136,15 +133,26 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 
 **Validación pendiente en WoW** · Probar habilidades repetidas, cambios de objetivo, tramos en bucle y lanzamientos ocultos en el muñeco. Confirmar que el inicio automático conserva el comportamiento anterior.
 
+### Cuenta de banda · serie 0.6 en desarrollo
+
+- [x] [Sincronizar el prepull](REQUISITOS.md#rf-06) con la cuenta nativa de WoW al activar la opción en Ajustes.
+- [x] Mantener el cero al entrar en combate y respetar las cancelaciones, los reinicios, la práctica manual y las grabaciones.
+- [x] Separar los intentos de banda en las comparaciones de tiempos y permitir repetirlos localmente.
+
+**Validación pendiente en WoW** · Probar los tres modos en banda, incluidas las cuentas canceladas, sustituidas o interrumpidas por el inicio del encuentro. Revisar la interfaz y el historial tras recargar.
+
 ### Entrenamiento avanzado pendiente · serie 0.6
 
 - [ ] Seleccionar una fase del jefe por su nombre cuando haya marcas de fase.
-- [ ] [Sincronizar el prepull](REQUISITOS.md#rf-06) con la cuenta atrás de banda.
 
 ### 0.7.0 · Atajos y filtros avanzados
 
-- [ ] [Detectar teclas](REQUISITOS.md#rf-04) de macros, ElvUI, Bartender y Dominos.
-- [ ] [Excluir hechizos individuales](REQUISITOS.md#rf-07), defensivos, interrupciones, pociones y abalorios.
+- [x] [Detectar teclas](REQUISITOS.md#rf-04) de hechizos y macros de un solo lanzamiento en Blizzard, ElvUI, Bartender4 y Dominos.
+- [x] Actualizar los atajos fuera de combate y descartar macros ambiguas y teclas redirigidas a otros botones.
+- [x] [Incluir o excluir habilidades por ID](REQUISITOS.md#rf-07) y clasificar defensivos, interrupciones, pociones y abalorios por rotación.
+- [x] Recuperar selecciones anteriores, restaurar todos los pasos y guardar diez intentos por selección, filtro básico, modo y rotación.
+
+**Validación pendiente en WoW** · Probar las cuatro barras por separado con teclas y ratón. Comprobar cambios de página, edición de macros, entrada y salida de combate y recarga. Verificar filtros en el muñeco y recuperar el historial de cada selección.
 
 ### 0.8.0 · Importador web
 

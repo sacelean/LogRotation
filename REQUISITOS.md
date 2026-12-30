@@ -256,21 +256,24 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 ### Importador web de Warcraft Logs
 
-**Propuesto · 0.8.0.** Una herramienta externa al juego transforma los eventos del informe en una secuencia que el jugador puede revisar antes de pegarla en WoW.
+**Parcial · 0.8.0 en desarrollo.** La web genera una secuencia LR1 fuera de WoW. La [demostración](README.md#importador-web-en-desarrollo) funciona con eventos ficticios. El lector de respuestas GraphQL está cubierto por pruebas simuladas. El acceso autenticado a informes reales y la política de identificadores de origen de la web están pendientes de decisión.
 
-1. Pegar una URL de Warcraft Logs y recuperar el informe accesible.
-2. Elegir jefe, pull y jugador. Aprovechar los valores ya indicados por el enlace.
-3. Elegir el combate completo o un intervalo y configurar el prepull.
-4. Filtrar habilidades y revisar efectos automáticos, duplicados y lanzamientos simultáneos.
-5. Previsualizar tiempos, objetivos, habilidades y número de pasos.
-6. Generar y copiar el código de importación.
+1. Validar enlaces HTTPS de informes de Warcraft Logs y reconocer `fight`, `source`, `start` y `end` en la consulta o el fragmento. Los tiempos del enlace son milisegundos desde el inicio del informe.
+2. Seleccionar jefe, pull, jugador y especialización. Usar la posición del jugador en la lista de participantes para proponer su especialización cuando se reconoce. Pedir selección manual en caso de duda.
+3. Elegir combate completo, tramo inicial o intervalo en segundos. Mantener el cero del pull y el orden de eventos con igual tiempo. Limitar el prepull a 60 s y evitar mezclarlo con el combate anterior.
+4. Contar solo confirmaciones `cast` del jugador. Estimar la duración a partir de un `begincast` compatible, o poner 0 si no se puede asociar. Señalar posibles duplicados y efectos automáticos cuando haya datos. No todos los efectos son identificables.
+5. Revisar tiempos, ID, nombre, duración, objetivo y número de pasos. Los objetivos sin evidencia suficiente quedan como desconocidos. Permitir corregirlos, retirar apariciones individuales y asignar grupos R, U e I por ID o excluirlos.
+6. Generar y copiar LR1, respetando los límites del lector Lua. El ejemplo lleva el marcador anónimo de [RF-14](#rf-14). Las credenciales nunca se incorporan al código o al repositorio.
 
-**Aceptación**
+**Aceptación local** · [Conversión y transporte](tests/importer.mjs), [interfaz simulada](tests/importer_ui.mjs) y [lector Lua](tests/import_web.lua).
 
-- [ ] Recuperar todas las páginas del intervalo elegido sin perder ni duplicar el último evento de cada página.
-- [ ] Conservar los tiempos relativos al pull, indicar el origen temporal de un recorte y evitar que el inicio y el éxito de un mismo lanzamiento cuenten dos veces.
-- [ ] La vista previa y el addon muestran los mismos pasos al aplicar los mismos filtros.
-- [ ] Informar de enlaces inválidos, falta de acceso, intervalos vacíos o códigos demasiado grandes. Las credenciales quedan fuera de los códigos y del repositorio.
+- [x] Probar páginas vacías e intersecciones en la frontera, manteniendo los simultáneos. Abortar ante un cursor bloqueado.
+- [x] Verificar tiempos de recorte, prepull, inicio y éxito, jugador ajeno y límite final.
+- [x] Leer el LR1 generado en Lua y comprobar los cuatro filtros básicos y la anonimización al compartir.
+- [x] Detectar enlaces inválidos, intervalos vacíos, errores de permisos y códigos demasiado largos con respuestas simuladas.
+- [ ] Conectar y comprobar un informe real paginado, comparar con Warcraft Logs y validar el portapapeles en navegador y la práctica en WoW.
+
+**Referencias de integración** · [OAuth de Warcraft Logs](https://www.warcraftlogs.com/api/docs), [combates](https://www.warcraftlogs.com/v2-api-docs/warcraft/reportfight.doc.html), [eventos](https://www.warcraftlogs.com/v2-api-docs/warcraft/report.doc.html) y [consulta del SDK](https://github.com/RPGLogs/RPGLogsApiSdk/blob/master/src/queries/getReportFights.graphql).
 
 ## RF-13
 

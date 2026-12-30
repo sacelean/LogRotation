@@ -11,7 +11,7 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 ## Primera práctica
 
 1. Desde la raíz del repositorio, ejecuta `./scripts/install-local.sh`. Elige una copia para jugar o un enlace simbólico para desarrollar.
-2. Abre el addon desde el minimapa o con `/logrot`. Fuera de combate, puedes [grabar un opener](#grabar-tu-opener) o pulsar **Importar rotación**. Pega el código LR1, dale un nombre si quieres y pulsa **Importar**. El [importador web](REQUISITOS.md#rf-12) sigue previsto para la 0.8.0.
+2. Abre el addon desde el minimapa o con `/logrot`. Fuera de combate, puedes [grabar un opener](#grabar-tu-opener) o pulsar **Importar rotación**. Pega el código LR1, dale un nombre si quieres y pulsa **Importar**. Puedes probar la [demostración del importador web](#importador-web-en-desarrollo).
 3. En **Entrenar**, revisa las habilidades y elige el modo. Para practicar en el muñeco, prueba **Híbrido**. La secuencia espera a que aciertes y mide tu desfase desde el primer acierto.
 4. Pulsa **Empezar práctica**. Durante el intento manual puedes **Pausar**, **Saltar** o **Terminar**. El menú **...** permite reiniciar o salir del entrenamiento.
 
@@ -60,6 +60,18 @@ En **Ajustes**, activa **Iniciar al entrar en combate** y marca **Seguir la cuen
 - Si WoW oculta los segundos o el addon de banda usa una cuenta privada, se mantiene el inicio habitual al entrar en combate. LogRotation no inicia cuentas ni envía mensajes al grupo.
 
 El historial identifica estos intentos como **Banda** y los compara con otros inicios de banda compatibles. **Repetir intento** usa un prepull local con la duración recibida, sin enviar una cuenta a la banda.
+
+## Importador web en desarrollo
+
+La demostración de la **0.8.0** funciona con datos ficticios. El addon 0.7.0 ya entiende su código LR1. La conexión autenticada a informes reales sigue pendiente.
+
+1. Desde la raíz del proyecto, ejecuta `node scripts/demo-web.mjs` y abre `releases/LogRotation-0.8.0-demo.html` en tu navegador. No requiere instalar paquetes. También puedes servir únicamente la carpeta `web` con `python3 -m http.server 8123 --bind 127.0.0.1 --directory web` y abrir [la web local](http://127.0.0.1:8123).
+2. Pulsa **Probar con un ejemplo**. Elige jefe, pull, jugador y especialización. Para probar la preselección, pega el enlace ficticio `https://www.warcraftlogs.com/reports/DemoLogRotation1?fight=last&source=12&start=545000&end=550000`.
+3. Elige el combate completo, los primeros 30, 60 o 90 segundos o un intervalo. El cero es el pull. Un tramo de 5 a 10 s conserva el tiempo de cada lanzamiento y deja fuera el segundo 10. Si empiezas en 0, puedes incluir hasta 60 s de prepull.
+4. En **Revisar rotación**, corrige los objetivos que necesites. Los marcadores de simultaneidad, posible duplicado o activación automática sirven para revisar cada lanzamiento. Desmarca una fila para quitarla del código. En **Filtrar habilidades y asignar grupos** puedes excluir un ID completo o asignarlo a Principal, Utilidad u Objeto. Las vistas de revisión solo cambian lo que ves.
+5. Pulsa **Copiar código** y pégalo en **/logrot → Rotaciones → Importar rotación**. Para practicar todas las filas incluidas, elige **Todo** en WoW.
+
+Las pruebas web se ejecutan con `node --test tests/*.mjs` desde la raíz. Se han probado con Node.js 24 y `texlua`. Para usar otro intérprete, define `LUA`. La prueba de interfaz simula los controles y la prueba de compatibilidad ejecuta el lector del addon.
 
 ## Ajustar el ritmo y practicar sin errores
 

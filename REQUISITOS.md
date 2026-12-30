@@ -256,7 +256,7 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 ### Importador web de Warcraft Logs
 
-**Parcial · 0.8.0 en desarrollo.** La web genera una secuencia LR1 fuera de WoW. La [demostración](README.md#importador-web-en-desarrollo) funciona con eventos ficticios. El lector de respuestas GraphQL está cubierto por pruebas simuladas. El acceso autenticado a informes reales y la política de identificadores de origen de la web están pendientes de decisión.
+**Parcial · 0.8.0 en desarrollo.** La web genera una secuencia LR1 fuera de WoW. La [demostración](README.md#importador-web-en-desarrollo) funciona con eventos ficticios. El [lector v2](web/reader.mjs) acepta un proveedor de tokens y solo consulta los destinos oficiales de Warcraft Logs. No sigue redirecciones ni adjunta cookies. La obtención del token desde la aplicación y la política de identificadores de origen de la web están pendientes de decisión.
 
 1. Validar enlaces HTTPS de informes de Warcraft Logs y reconocer `fight`, `source`, `start` y `end` en la consulta o el fragmento. Los tiempos del enlace son milisegundos desde el inicio del informe.
 2. Seleccionar jefe, pull, jugador y especialización. Usar la posición del jugador en la lista de participantes para proponer su especialización cuando se reconoce. Pedir selección manual en caso de duda.
@@ -268,6 +268,8 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 **Aceptación local** · [Conversión y transporte](tests/importer.mjs), [interfaz simulada](tests/importer_ui.mjs) y [lector Lua](tests/import_web.lua).
 
 - [x] Probar páginas vacías e intersecciones en la frontera, manteniendo los simultáneos. Abortar ante un cursor bloqueado.
+- [x] Respetar el final del combate anterior aunque no tenga jefe. Si comparte el instante cero con el siguiente, conservar el lanzamiento del nuevo pull.
+- [x] Comprobar con [respuestas simuladas](tests/reader.mjs) el uso del token, el destino de las consultas y el rechazo de credenciales vacías antes de enviar datos.
 - [x] Verificar tiempos de recorte, prepull, inicio y éxito, jugador ajeno y límite final.
 - [x] Leer el LR1 generado en Lua y comprobar los cuatro filtros básicos y la anonimización al compartir.
 - [x] Detectar enlaces inválidos, intervalos vacíos, errores de permisos y códigos demasiado largos con respuestas simuladas.

@@ -157,6 +157,7 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 ### 0.8.0 · Importador web en desarrollo
 
 - [x] [Interpretar una URL de Warcraft Logs](REQUISITOS.md#rf-12) y seleccionar jefe, pull, jugador y especialización con datos de ejemplo.
+- [x] Consultar metadatos y lanzamientos paginados mediante un lector con token de acceso. Pruebas con respuestas simuladas.
 - [ ] Conectar la autenticación y recuperar un informe real con permiso de lectura.
 - [x] Elegir el combate completo o un intervalo, filtrar habilidades y previsualizar la secuencia.
 - [x] Generar un LR1 de prueba compatible con el addon e incluir un botón para copiarlo.

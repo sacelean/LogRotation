@@ -105,3 +105,56 @@ test('Atribución conservadora de objetivos y especialización ausente',async()=
   assert.deepEqual(steps.map(s=>s.target),['X','X'])
   assert.equal(specs(r.fights[0].players[0]).selected,undefined)
 })
+
+test('El prepull se corta tras el último grupo de enemigos y conserva el índice de especialización',async()=>{
+  const mock=async (_,v)=>{
+    if (!v.source) return {masterData:{actors:[null,{id:11,subType:'Priest'}],abilities:[null]},
+      fights:[null,{id:3,encounterID:5,startTime:20000,endTime:40000,
+        friendlyPlayers:[null,11],friendlySpecs:[null,'Holy'],enemyNPCs:[null]},
+        {id:2,encounterID:0,startTime:11000,endTime:18000},
+        {id:1,encounterID:4,startTime:0,endTime:10000}]}
+    assert.equal(v.from,18001)
+    return {events:{data:[event(18000),event(19000),event(20000)],nextPageTimestamp:null}}
+  }
+  const r=await fetchReport(mock,code)
+  assert.deepEqual(r.fights.map(f=>f.id),[1,3])
+  assert.equal(r.fights[1].players[0].spec,'Holy')
+  const result=await loadSteps(mock,r,{fight:3,source:11,from:0,to:10000,prepull:5000})
+  assert.deepEqual(result.steps.map(s=>s.time),[-1000,0])
+})
+
+test('GraphQL conserva el jugador y el final al pasar por una página vacía y lanzamientos simultáneos',async()=>{
+  const requests=[]
+  const send=async (_,options)=>{
+    const {query,variables}=JSON.parse(options.body)
+    requests.push({query,variables})
+    if (query.includes(' friendlySpecs ')) return Response.json({errors:[{message:'Cannot query field "friendlySpecs" on type "ReportFight".'}]})
+    let report
+    if (!variables.source) report={fights:[{id:2,encounterID:8,startTime:20000,endTime:40000,friendlyPlayers:[11]}],
+      masterData:{actors:[{id:11,subType:'Priest'}]}}
+    else if (!variables.from) report={events:{data:[],nextPageTimestamp:21000}}
+    else report={events:{data:[event(21000),event(21000)],nextPageTimestamp:null}}
+    return Response.json({data:{reportData:{report}}})
+  }
+  const query=(q,v)=>graphql('https://example.invalid','prueba',q,v,send)
+  const report=await fetchReport(query,code)
+  assert.equal(report.fights[0].players[0].spec,undefined)
+  const {steps}=await loadSteps(query,report,{fight:2,source:11,from:0,to:20000,prepull:0})
+  assert.deepEqual(requests.map(r=>r.variables),[{code},{code},{code,source:11,from:0,to:40000},{code,source:11,from:21000,to:40000}])
+  assert.equal(requests[2].query,requests[3].query)
+  assert.equal(steps.length,2)
+  assert.ok(steps.every(s=>s.simultaneous && s.time===1000))
+})
+
+test('Dos combates contiguos conservan el instante cero sin arrastrar el combate anterior',async()=>{
+  const mock=async (_,v)=>{
+    if (!v.source) return {masterData:{actors:[]},fights:[
+      {id:1,encounterID:0,startTime:0,endTime:1000},
+      {id:2,encounterID:5,startTime:1000,endTime:3000,friendlyPlayers:[11]}]}
+    assert.equal(v.from,1000)
+    return {events:{data:[event(990),event(1000),event(1010)],nextPageTimestamp:null}}
+  }
+  const r=await fetchReport(mock,code)
+  const {steps}=await loadSteps(mock,r,{fight:2,source:11,from:0,to:2000,prepull:100})
+  assert.deepEqual(steps.map(s=>s.time),[0,10])
+})

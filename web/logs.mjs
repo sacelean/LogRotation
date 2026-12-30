@@ -18,11 +18,14 @@ const casts = `query RotationCasts($code: String!, $source: Int!, $from: Float!,
 export async function fetchReport(query, code) {
   if (!/^[a-zA-Z0-9]{16}$/.test(code)) throw new Error('Código de informe incorrecto.')
   const r = await query(metadata, {code})
-  if (!r?.masterData?.actors || !Array.isArray(r.fights)) throw new Error('No se puede acceder a ese informe.')
-  const actors = new Map(r.masterData.actors.map(a => [a.id, a]))
-  const abilities = new Map((r.masterData.abilities || []).map(a => [a.gameID,a.name]))
-  const fights = r.fights.filter(f => f.encounterID > 0 && validId(f.id) &&
-    Number.isSafeInteger(f.startTime) && Number.isSafeInteger(f.endTime) && f.startTime < f.endTime)
+  if (!Array.isArray(r?.masterData?.actors) || !Array.isArray(r.fights)) throw new Error('No se puede acceder a ese informe.')
+  const actors = new Map(r.masterData.actors.filter(a=>validId(a?.id)).map(a => [a.id, a]))
+  const abilities = new Map((r.masterData.abilities || []).filter(a=>validId(a?.gameID)).map(a => [a.gameID,a.name]))
+  // Los combates sin jefe también delimitan el prepull, aunque no se puedan elegir.
+  const encounters = r.fights.filter(f => validId(f?.id) && Number.isSafeInteger(f.startTime)
+    && Number.isSafeInteger(f.endTime) && f.startTime >= 0 && f.startTime < f.endTime)
+  const bosses = encounters.filter(f => f.encounterID > 0).sort((a,b)=>a.startTime-b.startTime)
+  const fights = bosses
     .map(f => ({
       id:f.id, boss:f.encounterID, name:f.name, kill:f.kill, difficulty:f.difficulty,
       startTime:f.startTime, endTime:f.endTime,
@@ -33,7 +36,8 @@ export async function fetchReport(query, code) {
     }))
   if (!fights.length) throw new Error('El informe no contiene combates de jefe.')
   return {code, title:r.title || 'Informe de Warcraft Logs', fights, actors, abilities,
-    enemies:new Map(r.fights.map(f => [f.id,new Set(f.enemyNPCs?.map(a => a.id))]))}
+    ends:encounters.map(f=>f.endTime),
+    enemies:new Map(bosses.map(f => [f.id,new Set(f.enemyNPCs?.map(a => a?.id))]))}
 }
 
 export function targetType(report, fight, source, id) {
@@ -52,7 +56,9 @@ export async function loadSteps(query, report, {fight,source,from,to,prepull}) {
   const range = interval(pull,from,to,prepull)
   // Buscar inicios anteriores al recorte para poder medir el casteo completo.
   // El éxito ha de estar dentro del intervalo, y nunca dentro de otro pull.
-  const previous = report.fights.reduce((n,f) => f.endTime < pull.startTime ? Math.max(n,f.endTime+1) : n, 0)
+  // Si dos combates comparten instante, el cero pertenece al nuevo pull.
+  const previous = report.ends.reduce((n,end) =>
+    end <= pull.startTime ? Math.max(n,Math.min(end+1,pull.startTime)) : n, 0)
   range.start = Math.max(previous,range.start)
   const events = await collectPages(async (start,end) => {
     const data = await query(casts,{code:report.code,source,from:start,to:end})

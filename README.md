@@ -63,7 +63,7 @@ El historial identifica estos intentos como **Banda** y los compara con otros in
 
 ## Importador web en desarrollo
 
-La demostración de la **0.8.0** funciona con datos ficticios. El addon 0.7.0 ya entiende su código LR1. La conexión autenticada a informes reales sigue pendiente.
+La demostración de la **0.8.0** funciona con datos ficticios. El addon 0.7.0 ya entiende su código LR1. El lector de la API v2 está preparado para recibir un token de Warcraft Logs. La web todavía no inicia sesión ni descarga informes reales.
 
 1. Desde la raíz del proyecto, ejecuta `node scripts/demo-web.mjs` y abre `releases/LogRotation-0.8.0-demo.html` en tu navegador. No requiere instalar paquetes. También puedes servir únicamente la carpeta `web` con `python3 -m http.server 8123 --bind 127.0.0.1 --directory web` y abrir [la web local](http://127.0.0.1:8123).
 2. Pulsa **Probar con un ejemplo**. Elige jefe, pull, jugador y especialización. Para probar la preselección, pega el enlace ficticio `https://www.warcraftlogs.com/reports/DemoLogRotation1?fight=last&source=12&start=545000&end=550000`.
@@ -72,6 +72,8 @@ La demostración de la **0.8.0** funciona con datos ficticios. El addon 0.7.0 ya
 5. Pulsa **Copiar código** y pégalo en **/logrot → Rotaciones → Importar rotación**. Para practicar todas las filas incluidas, elige **Todo** en WoW.
 
 Las pruebas web se ejecutan con `node --test tests/*.mjs` desde la raíz. Se han probado con Node.js 24 y `texlua`. Para usar otro intérprete, define `LUA`. La prueba de interfaz simula los controles y la prueba de compatibilidad ejecuta el lector del addon.
+
+**Prueba de integración para desarrollo.** [La prueba del lector](tests/reader.mjs) omite el acceso real por defecto. Para comprobar un informe con un token ya disponible, configura en el entorno local `WCL_LIVE=1`, `WCL_API` (`client` o `user` según el token), `WCL_ACCESS_TOKEN` y `WCL_REPORT_URL` con un enlace que incluya `fight` y `source`. Ejecuta `node --test tests/reader.mjs`. Esta comprobación lee el combate completo del jugador sin imprimir el informe. No pegues credenciales en el enlace, el chat o archivos del repositorio.
 
 ## Ajustar el ritmo y practicar sin errores
 

@@ -1,3 +1,4 @@
+import {ImportError} from './errors.mjs'
 import {collectPages, interval, makeSteps, validId} from './rotation.mjs'
 
 const metadata = `query RotationReport($code: String!) {
@@ -16,9 +17,9 @@ const casts = `query RotationCasts($code: String!, $source: Int!, $from: Float!,
 }`
 
 export async function fetchReport(query, code) {
-  if (!/^[a-zA-Z0-9]{16}$/.test(code)) throw new Error('Código de informe incorrecto.')
+  if (!/^[a-zA-Z0-9]{16}$/.test(code)) throw new ImportError('Código de informe incorrecto.')
   const r = await query(metadata, {code})
-  if (!Array.isArray(r?.masterData?.actors) || !Array.isArray(r.fights)) throw new Error('No se puede acceder a ese informe.')
+  if (!Array.isArray(r?.masterData?.actors) || !Array.isArray(r.fights)) throw new ImportError('No se puede acceder a ese informe.')
   const actors = new Map(r.masterData.actors.filter(a=>validId(a?.id)).map(a => [a.id, a]))
   const abilities = new Map((r.masterData.abilities || []).filter(a=>validId(a?.gameID)).map(a => [a.gameID,a.name]))
   // Los combates sin jefe también delimitan el prepull, aunque no se puedan elegir.
@@ -34,7 +35,7 @@ export async function fetchReport(query, code) {
         return {id, name:a?.name || 'Jugador '+id, className:a?.subType, spec:f.friendlySpecs?.[i]}
       }).filter(p => validId(p.id))
     }))
-  if (!fights.length) throw new Error('El informe no contiene combates de jefe.')
+  if (!fights.length) throw new ImportError('El informe no contiene combates de jefe.')
   return {code, title:r.title || 'Informe de Warcraft Logs', fights, actors, abilities,
     ends:encounters.map(f=>f.endTime),
     enemies:new Map(bosses.map(f => [f.id,new Set(f.enemyNPCs?.map(a => a?.id))]))}
@@ -52,7 +53,7 @@ export function targetType(report, fight, source, id) {
 
 export async function loadSteps(query, report, {fight,source,from,to,prepull}) {
   const pull = report.fights.find(f => f.id === fight)
-  if (!pull?.players.some(p => p.id === source)) throw new Error('Selecciona un jugador que participe en ese pull.')
+  if (!pull?.players.some(p => p.id === source)) throw new ImportError('Selecciona un jugador que participe en ese pull.')
   const range = interval(pull,from,to,prepull)
   // Buscar inicios anteriores al recorte para poder medir el casteo completo.
   // El éxito ha de estar dentro del intervalo, y nunca dentro de otro pull.
@@ -65,7 +66,7 @@ export async function loadSteps(query, report, {fight,source,from,to,prepull}) {
     return data?.events
   },Math.max(previous,range.start-60000),range.end)
   const {steps, skipped} = makeSteps(events,source,range)
-  if (!steps.length) throw new Error('No hay lanzamientos válidos en ese intervalo. Revisa el jugador y los tiempos.')
+  if (!steps.length) throw new ImportError('No hay lanzamientos válidos en ese intervalo. Revisa el jugador y los tiempos.')
   for (const step of steps) {
     step.name = report.abilities.get(step.id) || 'Hechizo '+step.id
     step.target = targetType(report,pull,source,step.targetID)

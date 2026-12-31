@@ -20,7 +20,7 @@
     <p class="desc">Elige un pull, revisa los lanzamientos del jugador y copia la rotación para practicarla en WoW.</p>
     <form id="open" class="card">
       <label for="link">Enlace al informe</label>
-      <div class="line"><input id="link" type="url" required autocomplete="off" placeholder="https://www.warcraftlogs.com/reports/…" maxlength="2048"><button class="primary">Comprobar enlace →</button></div>
+      <div class="line"><input id="link" type="url" required autocomplete="off" placeholder="https://www.warcraftlogs.com/reports/…" maxlength="2048"><button class="primary">Abrir informe →</button></div>
       <p class="muted" id="access"></p>
     </form>
     <div class="demo"><button id="sample" class="link">Probar con un ejemplo →</button><span>Datos ficticios · Sin conexión a Warcraft Logs</span></div>
@@ -50,6 +50,7 @@
   <section id="review" hidden>
     <p class="eyebrow report"></p><h1>Revisa la rotación</h1>
     <p id="context"></p>
+    <a class="link" id="original" target="_blank" rel="noopener noreferrer" hidden>Ver combate en Warcraft Logs ↗</a>
     <div class="card">
       <div class="actions"><strong id="summary"></strong><button id="edit">← Cambiar combate</button></div>
       <p class="muted" id="flags"></p>

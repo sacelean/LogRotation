@@ -3,3 +3,5 @@ LogRotation/Snowgigarat-Ulatek-LR1.txt
 
 .env
 releases/
+
+.env.wcl

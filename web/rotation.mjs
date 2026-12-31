@@ -1,10 +1,11 @@
+import {ImportError} from './errors.mjs'
 // Funciones compartidas por el importador y las pruebas. Todos los tiempos son ms.
 export function validId(n, max = 2147483647) {
   return Number.isInteger(n) && n > 0 && n <= max
 }
 
 export function parseLink(value) {
-  const invalid = new Error('Pega un enlace HTTPS de Warcraft Logs con /reports/ y el código del informe.')
+  const invalid = new ImportError('Pega un enlace HTTPS de Warcraft Logs con /reports/ y el código del informe.')
   let url
   try { url = new URL(value.trim()) } catch { throw invalid }
   const match = url.pathname.match(/^\/reports\/([A-Za-z0-9]{16})\/?$/)
@@ -15,7 +16,7 @@ export function parseLink(value) {
   function number(k) {
     const v = get(k)
     if (v == null || v === '') return null
-    if (!/^\d+$/.test(v) || !Number.isSafeInteger(+v)) throw new Error('Parámetro de enlace incorrecto · ' + k)
+    if (!/^\d+$/.test(v) || !Number.isSafeInteger(+v)) throw new ImportError('Parámetro de enlace incorrecto · ' + k)
     return +v
   }
   return { code: match[1], fight: get('fight') === 'last' ? 'last' : number('fight'),
@@ -27,7 +28,7 @@ export function interval(fight, from, to, prepull) {
   const duration = fight.endTime - fight.startTime
   if (![from,to,prepull].every(Number.isSafeInteger) || from < 0 || from >= to || to > duration ||
       prepull < 0 || prepull > 60000 || to > 86400000 || (from > 0 && prepull)) {
-    throw new Error('Revisa el intervalo. El prepull de hasta 60 s solo se aplica al empezar en el segundo 0.')
+    throw new ImportError('Revisa el intervalo. El prepull de hasta 60 s solo se aplica al empezar en el segundo 0.')
   }
   const start = Math.max(0, fight.startTime + from - prepull)
   const end = fight.startTime + to
@@ -48,11 +49,11 @@ export async function collectPages(read, start, end) {
   const events = []
   for (let page = 0; page < 150; page++) {
     const response = await read(cursor, end)
-    if (!Array.isArray(response?.data)) throw new Error('Warcraft Logs no devolvió los eventos esperados.')
+    if (!Array.isArray(response?.data)) throw new ImportError('Warcraft Logs no devolvió los eventos esperados.')
     const next = response.nextPageTimestamp
     const boundary = new Map()
     for (const e of response.data) {
-      if (!Number.isSafeInteger(e?.timestamp)) throw new Error('Hay eventos sin tiempo válido.')
+      if (!Number.isSafeInteger(e?.timestamp)) throw new ImportError('Hay eventos sin tiempo válido.')
       if (e.timestamp < cursor || e.timestamp > end) continue
       if (e.timestamp === cursor && previous.size) {
         const key = identity(e)
@@ -63,14 +64,14 @@ export async function collectPages(read, start, end) {
         boundary.set(key, (boundary.get(key) || 0)+1)
       }
       events.push(e)
-      if (events.length > 100000) throw new Error('Demasiados eventos. Recorta el intervalo.')
+      if (events.length > 100000) throw new ImportError('Demasiados eventos. Recorta el intervalo.')
     }
     if (next == null || next > end) return events
-    if (!Number.isSafeInteger(next) || next <= cursor) throw new Error('La paginación se ha detenido. Recorta el intervalo y vuelve a intentarlo.')
+    if (!Number.isSafeInteger(next) || next <= cursor) throw new ImportError('La paginación se ha detenido. Recorta el intervalo y vuelve a intentarlo.')
     previous = boundary
     cursor = next
   }
-  throw new Error('Demasiadas páginas. Prueba con un intervalo más corto.')
+  throw new ImportError('Demasiadas páginas. Prueba con un intervalo más corto.')
 }
 
 export function makeSteps(events, source, range) {
@@ -105,20 +106,19 @@ export function makeSteps(events, source, range) {
   return { steps, skipped }
 }
 
-export function encode({spec,code,fight,source}, steps) {
-  if (!validId(spec,9999)) throw new Error('Elige la especialización del jugador.')
-  if (!/^[a-zA-Z0-9]{16}$/.test(code) || !validId(fight) || !validId(source)) throw new Error('Identificadores de informe no válidos.')
-  if (!steps.length) throw new Error('No quedan lanzamientos. Revisa los filtros o el intervalo.')
-  if (steps.length > 3000) throw new Error('El máximo es de 3000 pasos. Recorta el intervalo o filtra habilidades.')
+export function encode({spec}, steps) {
+  if (!validId(spec,9999)) throw new ImportError('Elige la especialización del jugador.')
+  if (!steps.length) throw new ImportError('No quedan lanzamientos. Revisa los filtros o el intervalo.')
+  if (steps.length > 3000) throw new ImportError('El máximo es de 3000 pasos. Recorta el intervalo o filtra habilidades.')
   let last = -60000
   const entries = steps.map(({time,id,duration,target,group}) => {
     if (!Number.isInteger(time) || time < last || time > 86400000 || !validId(id) ||
         !Number.isInteger(duration) || duration < 0 || duration > 60000 ||
-        !/^[BAXFS]$/.test(target) || !/^[RUI]$/.test(group)) throw new Error('Hay un paso incompatible con LR1.')
+        !/^[BAXFS]$/.test(target) || !/^[RUI]$/.test(group)) throw new ImportError('Hay un paso incompatible con LR1.')
     last = time
     return [time,id,duration,target,group].join(',')
   })
-  const lr = ['LR1',spec,code,fight,source,entries.length,entries.join(';')].join(':')
-  if (lr.length > 65536) throw new Error('El código supera 65 536 caracteres. Reduce el número de pasos.')
+  const lr = ['LR1',spec,'LogRotationShare',1,1,entries.length,entries.join(';')].join(':')
+  if (lr.length > 65536) throw new ImportError('El código supera 65 536 caracteres. Reduce el número de pasos.')
   return lr
 }

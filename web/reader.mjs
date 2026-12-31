@@ -10,7 +10,14 @@ export function createReader(api, getToken, send=fetch) {
   async function query(document,variables) {
     const token=await getToken()
     if (typeof token!=='string' || !token.trim()) throw new Error('Falta la autorización de Warcraft Logs.')
-    return graphql(endpoint,token,document,variables,send)
+    try { return await graphql(endpoint,token,document,variables,send) }
+    catch (error) {
+      if (error.status!==401) throw error
+      // Renovar una sola vez, repitiendo únicamente la página rechazada.
+      const fresh=await getToken(token)
+      if (!fresh || fresh===token) throw error
+      return graphql(endpoint,fresh,document,variables,send)
+    }
   }
   return {
     openReport:code=>fetchReport(query,code),

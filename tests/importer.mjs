@@ -74,6 +74,8 @@ test('Límites exactos del lector LR1',()=>{
 
 test('El lector Lua real importa, filtra y anonimiza el resultado de la web',()=>{
   const report=encode(header,[{...step,time:-2000,duration:1234},{...step,group:'U',target:'A'},{...step,group:'I',target:'X'},step])
+  assert.match(report,/^LR1:257:LogRotationShare:1:1:4:/)
+  assert.ok(!report.includes(code))
   const lua=spawnSync(process.env.LUA || 'texlua',['tests/import_web.lua','--stdin'],{input:report,encoding:'utf8'})
   assert.equal(lua.status,0,lua.stdout+lua.stderr)
 })
@@ -81,14 +83,14 @@ test('El lector Lua real importa, filtra y anonimiza el resultado de la web',()=
 import {graphql} from '../web/api.mjs'
 test('Transporte GraphQL, permisos, límites y errores sin filtrar credenciales',async()=>{
   const send=async (url,opts)=>{
-    assert.equal(opts.headers.Authorization,'Bearer prueba')
+    assert.equal(opts.headers.Authorization,'Bearer token-simulado-WCL')
     assert.deepEqual(JSON.parse(opts.body).variables,{code})
     return Response.json({data:{reportData:{report:{title:'Ejemplo'}}}})
   }
-  const run=fn=>graphql('https://example.invalid','prueba','query',{code},fn)
+  const run=fn=>graphql('https://example.invalid','token-simulado-WCL','query',{code},fn)
   assert.equal((await run(send)).title,'Ejemplo')
   for(const status of [401,403,404,429,500]) {
-    await assert.rejects(run(async()=>new Response('prueba',{status})),e=>!e.message.includes('prueba'))
+    await assert.rejects(run(async()=>new Response('token-simulado-WCL',{status})),e=>!e.message.includes('token-simulado-WCL'))
   }
   await assert.rejects(run(async()=>Response.json({errors:[{message:'no revelar'}]})),/rechazó/)
   await assert.rejects(run(async()=>Response.json({data:{reportData:{report:null}}})),/inexistente/)
@@ -136,7 +138,7 @@ test('GraphQL conserva el jugador y el final al pasar por una página vacía y l
     else report={events:{data:[event(21000),event(21000)],nextPageTimestamp:null}}
     return Response.json({data:{reportData:{report}}})
   }
-  const query=(q,v)=>graphql('https://example.invalid','prueba',q,v,send)
+  const query=(q,v)=>graphql('https://example.invalid','token-simulado-WCL',q,v,send)
   const report=await fetchReport(query,code)
   assert.equal(report.fights[0].players[0].spec,undefined)
   const {steps}=await loadSteps(query,report,{fight:2,source:11,from:0,to:20000,prepull:0})

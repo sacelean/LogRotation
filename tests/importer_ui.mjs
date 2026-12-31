@@ -58,3 +58,49 @@ await n.select.onsubmit({preventDefault(){}})
 await new Promise(resolve=>setImmediate(resolve))
 assert.match(n.lr.value,/:6300,/)
 console.log('OK: ejemplo, selección, filtros y recorte en DOM simulado')
+
+// La interfaz envía solo el código y la selección al servidor local.
+// La red externa termina en el proveedor simulado.
+const {createServer}=await import('../server/index.mjs')
+const {example}=await import('../web/demo.mjs')
+const {once}=await import('node:events')
+const server=createServer({clientId:'demo',clientSecret:'simulado',send:async(url,options)=>{
+  if (url.endsWith('/oauth/token')) return Response.json({access_token:'token-de-test',expires_in:3600})
+  const {query,variables}=JSON.parse(options.body)
+  return Response.json({data:{reportData:{report:await example(query,variables)}}})
+}}).listen(0,'127.0.0.1')
+await once(server,'listening')
+const origin='http://127.0.0.1:'+server.address().port
+const originalFetch=globalThis.fetch
+const requests=[]
+try {
+  globalThis.fetch=(path,options)=>{
+    requests.push([path,JSON.parse(options.body)])
+    return originalFetch(origin+path,{...options,headers:{...options.headers,Origin:origin}})
+  }
+  n.link.value='https://www.warcraftlogs.com/reports/AbCdEf1234567890?fight=2&source=11&extra=omitido'
+  await n.open.onsubmit({preventDefault(){}})
+  assert.equal(n.status.textContent,'')
+  assert.equal(n.player.value,'11')
+  assert.equal(n.spec.value,'257')
+  n.pre.value='3'
+  n.length.value='30'
+  await n.select.onsubmit({preventDefault(){}})
+  assert.equal(n.status.textContent,'')
+  assert.deepEqual(requests,[
+    ['/api/report',{code:'AbCdEf1234567890'}],
+    ['/api/casts',{code:'AbCdEf1234567890',selection:{fight:2,source:11,spec:257,from:0,to:30000,prepull:3000}}]
+  ])
+  assert.equal(n.original.href,'https://www.warcraftlogs.com/reports/AbCdEf1234567890?fight=2&source=11')
+  assert.equal(n.original.hidden,false)
+  assert.equal(n.lr.value,code)
+  assert.match(n.lr.value,/^LR1:257:LogRotationShare:1:1:18:-2100,/)
+  await n.sample.onclick()
+  await n.select.onsubmit({preventDefault(){}})
+  assert.equal(n.original.hidden,true)
+  assert.equal(requests.length,2)
+  console.log('OK: interfaz simulada, servidor HTTP, OAuth simulado, revisión y LR1 anónimo')
+} finally {
+  globalThis.fetch=originalFetch
+  server.close()
+}

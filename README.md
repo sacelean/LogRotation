@@ -11,7 +11,7 @@ Addon para World of Warcraft Retail que permite practicar una secuencia de hechi
 ## Primera práctica
 
 1. Desde la raíz del repositorio, ejecuta `./scripts/install-local.sh`. Elige una copia para jugar o un enlace simbólico para desarrollar.
-2. Abre el addon desde el minimapa o con `/logrot`. Fuera de combate, puedes [grabar un opener](#grabar-tu-opener) o pulsar **Importar rotación**. Pega el código LR1, dale un nombre si quieres y pulsa **Importar**. Puedes probar la [demostración del importador web](#importador-web-en-desarrollo).
+2. Abre el addon desde el minimapa o con `/logrot`. Fuera de combate, puedes [grabar un opener](#grabar-tu-opener) o pulsar **Importar rotación**. Pega el código LR1, dale un nombre si quieres y pulsa **Importar**. Puedes probar el [importador web](#importador-web-en-desarrollo).
 3. En **Entrenar**, revisa las habilidades y elige el modo. Para practicar en el muñeco, prueba **Híbrido**. La secuencia espera a que aciertes y mide tu desfase desde el primer acierto.
 4. Pulsa **Empezar práctica**. Durante el intento manual puedes **Pausar**, **Saltar** o **Terminar**. El menú **...** permite reiniciar o salir del entrenamiento.
 
@@ -63,17 +63,32 @@ El historial identifica estos intentos como **Banda** y los compara con otros in
 
 ## Importador web en desarrollo
 
-La demostración de la **0.8.0** funciona con datos ficticios. El addon 0.7.0 ya entiende su código LR1. El lector de la API v2 está preparado para recibir un token de Warcraft Logs. La web todavía no inicia sesión ni descarga informes reales.
+La web **0.8.0** convierte un informe público de Warcraft Logs en una rotación compatible con el addon **0.7.0**. Los jugadores no necesitan iniciar sesión. La integración se ha probado con respuestas simuladas. Queda pendiente contrastarla con un informe real en WoW.
 
-1. Desde la raíz del proyecto, ejecuta `node scripts/demo-web.mjs` y abre `releases/LogRotation-0.8.0-demo.html` en tu navegador. No requiere instalar paquetes. También puedes servir únicamente la carpeta `web` con `python3 -m http.server 8123 --bind 127.0.0.1 --directory web` y abrir [la web local](http://127.0.0.1:8123).
-2. Pulsa **Probar con un ejemplo**. Elige jefe, pull, jugador y especialización. Para probar la preselección, pega el enlace ficticio `https://www.warcraftlogs.com/reports/DemoLogRotation1?fight=last&source=12&start=545000&end=550000`.
+1. Abre la web, pega un enlace de Warcraft Logs y pulsa **Abrir informe**. Si quieres explorar los controles sin enviar consultas, pulsa **Probar con un ejemplo**.
+2. Elige jefe, pull, jugador y especialización. La web aprovecha los datos que ya aparecen en el enlace. El enlace ficticio `https://www.warcraftlogs.com/reports/DemoLogRotation1?fight=last&source=12&start=545000&end=550000` selecciona los segundos 5 a 10 del último pull del ejemplo.
 3. Elige el combate completo, los primeros 30, 60 o 90 segundos o un intervalo. El cero es el pull. Un tramo de 5 a 10 s conserva el tiempo de cada lanzamiento y deja fuera el segundo 10. Si empiezas en 0, puedes incluir hasta 60 s de prepull.
 4. En **Revisar rotación**, corrige los objetivos que necesites. Los marcadores de simultaneidad, posible duplicado o activación automática sirven para revisar cada lanzamiento. Desmarca una fila para quitarla del código. En **Filtrar habilidades y asignar grupos** puedes excluir un ID completo o asignarlo a Principal, Utilidad u Objeto. Las vistas de revisión solo cambian lo que ves.
 5. Pulsa **Copiar código** y pégalo en **/logrot → Rotaciones → Importar rotación**. Para practicar todas las filas incluidas, elige **Todo** en WoW.
 
-Las pruebas web se ejecutan con `node --test tests/*.mjs` desde la raíz. Se han probado con Node.js 24 y `texlua`. Para usar otro intérprete, define `LUA`. La prueba de interfaz simula los controles y la prueba de compatibilidad ejecuta el lector del addon.
+**Privacidad.** El LR1 conserva la especialización, los tiempos, los hechizos, los tipos de objetivo y los grupos. Omite nombres e identificadores del informe, el combate y el jugador. Para guardar la referencia original usa **Ver combate en Warcraft Logs** antes de salir de la web. En WoW puedes dar un nombre a la rotación al importarla.
 
-**Prueba de integración para desarrollo.** [La prueba del lector](tests/reader.mjs) omite el acceso real por defecto. Para comprobar un informe con un token ya disponible, configura en el entorno local `WCL_LIVE=1`, `WCL_API` (`client` o `user` según el token), `WCL_ACCESS_TOKEN` y `WCL_REPORT_URL` con un enlace que incluya `fight` y `source`. Ejecuta `node --test tests/reader.mjs`. Esta comprobación lee el combate completo del jugador sin imprimir el informe. No pegues credenciales en el enlace, el chat o archivos del repositorio.
+### Configurar el servidor local
+
+Usa Node.js 24 desde la raíz del proyecto. No se necesitan paquetes adicionales. Solo quien aloja la web configura las credenciales.
+
+1. Crea un cliente para la [API pública de Warcraft Logs](https://www.warcraftlogs.com/api/docs) con el flujo `client_credentials`.
+2. Copia `.env.wcl.example` a `.env.wcl` si aún no existe. Rellena `WCL_CLIENT_ID` y `WCL_CLIENT_SECRET` en ese archivo local. Está excluido de Git. No pegues la clave en el chat ni la guardes dentro de `web/`.
+3. Ejecuta `node --env-file=.env.wcl server/index.mjs` y abre [LogRotation en tu equipo](http://127.0.0.1:8123). El servidor escucha en la interfaz local. Puedes cambiar `PORT` en el archivo.
+4. Si lo alojas detrás de un proxy HTTPS, indica el origen público exacto en `PUBLIC_ORIGIN` y dirige tanto la web como `/api/` al proceso Node. Configura límites de peticiones en el proxy antes de abrirlo al público.
+
+**Demo sin credenciales.** Ejecuta `node server/index.mjs` y elige el ejemplo. Para generar una copia autónoma ejecuta `node scripts/demo-web.mjs` y abre `releases/LogRotation-0.8.0-demo.html`. El HTML autónomo solo trabaja con el ejemplo.
+
+### Comprobar la integración
+
+Ejecuta `node --test tests/*.mjs`. Las pruebas locales usan respuestas simuladas de Warcraft Logs, un servidor HTTP local y el lector del addon con `texlua`. Puedes indicar otro intérprete con `LUA`.
+
+La prueba real es opcional. Con las credenciales ya configuradas, define `WCL_REPORT_URL` en el entorno local con un enlace público que incluya `fight` y `source`. Ejecuta `WCL_LIVE=1 node --env-file=.env.wcl --test tests/reader.mjs` para leer el combate completo sin imprimir los datos del jugador. La prueba también admite un token existente mediante `WCL_ACCESS_TOKEN` y `WCL_API` (`client` o `user`). Esa opción de diagnóstico no cambia el acceso público de la web.
 
 ## Ajustar el ritmo y practicar sin errores
 

@@ -4,12 +4,11 @@
 
 ### 0.8.0 · Importador web en desarrollo
 
-- Lector de la API v2 preparado para consultar combates y lanzamientos con un token de acceso. La autenticación desde la interfaz sigue pendiente.
+- El servidor Node.js permite consultar informes públicos de Warcraft Logs sin que cada jugador inicie sesión. La conexión con un informe real está pendiente de validación.
 - El prepull descarta los lanzamientos del grupo de enemigos anterior y conserva el segundo cero cuando dos combates son consecutivos.
-
-- Demostración sin conexión con selección de combate, jugador, especialización, intervalo y prepull. La conexión a informes reales sigue pendiente.
+- Demostración sin conexión con selección de combate, jugador, especialización, intervalo y prepull.
 - Revisión de objetivos, lanzamientos simultáneos, posibles duplicados y efectos automáticos. Permite quitar pasos y clasificar habilidades.
-- Generación de LR1 compatible con el lector de la 0.7.0 y pruebas de paginación con respuestas simuladas.
+- Los códigos LR1 omiten nombres e identificadores de informe, combate y jugador. Puedes abrir el combate original desde la revisión. El addon 0.7.0 sigue leyendo los códigos anteriores.
 
 ### 0.7.0 · Atajos y filtros avanzados
 

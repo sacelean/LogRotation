@@ -22,7 +22,7 @@ Cada apartado distingue el comportamiento actual del previsto. Los criterios de 
 
 ### Importación de una secuencia LR1
 
-**Implementado · 0.3.0.** Fuera de combate, el jugador pega un código y puede darle un nombre. La cabecera identifica la especialización y el número de pasos. Los originales de Warcraft Logs incluyen informe, combate y jugador. Las copias compartidas usan los marcadores de [RF-14](#rf-14). Cada paso guarda tiempo del evento, ID de hechizo, duración registrada, tipo de objetivo y grupo.
+**Implementado · 0.3.0.** Fuera de combate, el jugador pega un código y puede darle un nombre. La cabecera identifica la especialización y el número de pasos. Los códigos antiguos de Warcraft Logs pueden incluir informe, combate y jugador. El importador web y las copias compartidas usan los marcadores de [RF-14](#rf-14). Cada paso guarda tiempo del evento, ID de hechizo, duración registrada, tipo de objetivo y grupo.
 
 El importador acepta hasta 3.000 pasos y 65.536 caracteres. Admite tiempos negativos y conserva el orden de eventos simultáneos. El código se interpreta como datos. Los atajos pertenecen al personaje local.
 
@@ -256,14 +256,16 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 ### Importador web de Warcraft Logs
 
-**Parcial · 0.8.0 en desarrollo.** La web genera una secuencia LR1 fuera de WoW. La [demostración](README.md#importador-web-en-desarrollo) funciona con eventos ficticios. El [lector v2](web/reader.mjs) acepta un proveedor de tokens y solo consulta los destinos oficiales de Warcraft Logs. No sigue redirecciones ni adjunta cookies. La obtención del token desde la aplicación y la política de identificadores de origen de la web están pendientes de decisión.
+**Implementado · 0.8.0 en desarrollo, pendiente de validación real.** El [servidor Node.js](server/index.mjs) usa OAuth `client_credentials` y la API pública `/api/v2/client`. Los jugadores no inician sesión. Las credenciales y el token permanecen en el servidor. El token se reutiliza en memoria hasta poco antes de su caducidad. Ante un 401, se intenta renovar una vez y repetir la misma consulta.
+
+La web envía el código del informe a `POST /api/report` y el código y la selección a `POST /api/casts`. El servidor valida el formato y vuelve a leer los participantes y los límites del pull antes de solicitar eventos. No almacena los informes entre peticiones. Solo admite consultas predefinidas, limita el cuerpo a 2 KiB y procesa hasta seis consultas de importación simultáneas. La [demo](README.md#importador-web-en-desarrollo) funciona sin credenciales ni consultas externas.
 
 1. Validar enlaces HTTPS de informes de Warcraft Logs y reconocer `fight`, `source`, `start` y `end` en la consulta o el fragmento. Los tiempos del enlace son milisegundos desde el inicio del informe.
 2. Seleccionar jefe, pull, jugador y especialización. Usar la posición del jugador en la lista de participantes para proponer su especialización cuando se reconoce. Pedir selección manual en caso de duda.
 3. Elegir combate completo, tramo inicial o intervalo en segundos. Mantener el cero del pull y el orden de eventos con igual tiempo. Limitar el prepull a 60 s y evitar mezclarlo con el combate anterior.
 4. Contar solo confirmaciones `cast` del jugador. Estimar la duración a partir de un `begincast` compatible, o poner 0 si no se puede asociar. Señalar posibles duplicados y efectos automáticos cuando haya datos. No todos los efectos son identificables.
 5. Revisar tiempos, ID, nombre, duración, objetivo y número de pasos. Los objetivos sin evidencia suficiente quedan como desconocidos. Permitir corregirlos, retirar apariciones individuales y asignar grupos R, U e I por ID o excluirlos.
-6. Generar y copiar LR1, respetando los límites del lector Lua. El ejemplo lleva el marcador anónimo de [RF-14](#rf-14). Las credenciales nunca se incorporan al código o al repositorio.
+6. Generar y copiar LR1, respetando los límites del lector Lua. Todos los códigos generados llevan el marcador fijo `LogRotationShare:1:1` de [RF-14](#rf-14). La web permite abrir el combate original por separado. El LR1 excluye los nombres e identificadores de origen. Las credenciales nunca se incorporan al código o al repositorio.
 
 **Aceptación local** · [Conversión y transporte](tests/importer.mjs), [interfaz simulada](tests/importer_ui.mjs) y [lector Lua](tests/import_web.lua).
 
@@ -273,7 +275,8 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 - [x] Verificar tiempos de recorte, prepull, inicio y éxito, jugador ajeno y límite final.
 - [x] Leer el LR1 generado en Lua y comprobar los cuatro filtros básicos y la anonimización al compartir.
 - [x] Detectar enlaces inválidos, intervalos vacíos, errores de permisos y códigos demasiado largos con respuestas simuladas.
-- [ ] Conectar y comprobar un informe real paginado, comparar con Warcraft Logs y validar el portapapeles en navegador y la práctica en WoW.
+- [x] Probar [OAuth y el servidor local](tests/server.mjs), la renovación del token, el acceso a archivos y el rechazo de solicitudes incorrectas sin revelar secretos.
+- [ ] Comprobar un informe real paginado, comparar con Warcraft Logs y validar el portapapeles en navegador y la práctica en WoW.
 
 **Referencias de integración** · [OAuth de Warcraft Logs](https://www.warcraftlogs.com/api/docs), [combates](https://www.warcraftlogs.com/v2-api-docs/warcraft/reportfight.doc.html), [eventos](https://www.warcraftlogs.com/v2-api-docs/warcraft/report.doc.html) y [consulta del SDK](https://github.com/RPGLogs/RPGLogsApiSdk/blob/master/src/queries/getReportFights.graphql).
 

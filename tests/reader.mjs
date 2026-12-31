@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createReader} from '../web/reader.mjs'
+import {clientTokens} from '../server/oauth.mjs'
 import {example} from '../web/demo.mjs'
 import {parseLink} from '../web/rotation.mjs'
 
@@ -47,7 +48,9 @@ test('Sin autorización o con una API desconocida no se envía la consulta',asyn
 // Solo por petición explícita. Evitar imprimir el enlace, el token o los jugadores.
 test('Integración opcional con un informe real de Warcraft Logs',{skip:process.env.WCL_LIVE!=='1'},async()=>{
   const link=parseLink(process.env.WCL_REPORT_URL || '')
-  const reader=createReader(process.env.WCL_API,()=>process.env.WCL_ACCESS_TOKEN)
+  const reader=process.env.WCL_ACCESS_TOKEN
+    ? createReader(process.env.WCL_API,()=>process.env.WCL_ACCESS_TOKEN)
+    : createReader('client',clientTokens(process.env.WCL_CLIENT_ID,process.env.WCL_CLIENT_SECRET))
   const report=await reader.openReport(link.code)
   const pull=link.fight==='last'?report.fights.at(-1):report.fights.find(f=>f.id===link.fight)
   assert.ok(pull && link.source,'El enlace debe incluir fight y source válidos.')

@@ -2,7 +2,7 @@ import {parseLink,encode,interval} from './rotation.mjs'
 import {specs} from './specs.mjs'
 import {example} from './demo.mjs'
 import {fetchReport,loadSteps} from './logs.mjs'
-import {openReport,readCasts,header,access,privacy} from './connection.mjs'
+import {openReport,readCasts,access,privacy} from './connection.mjs'
 
 const $ = id => document.getElementById(id)
 const pages = ['intro','fight','review']
@@ -128,6 +128,10 @@ async function review() {
   const player=pull.players.find(p=>p.id===selection.source)
   text('context',pull.name+' · Pull '+pull.id+' · '+player.name+' · '+$('spec').selectedOptions[0].text+
     ' · '+seconds(data.start)+' a '+seconds(data.end)+' s desde el pull')
+  const original=$('original')
+  original.hidden=demo
+  if (demo) original.removeAttribute('href')
+  else original.href='https://www.warcraftlogs.com/reports/'+link.code+'?fight='+pull.id+'&source='+selection.source
   text('privacy',demo?'Ejemplo ficticio · Código de práctica sin identificadores reales.':privacy)
   rules.clear()
   $('filter').value='4'
@@ -161,7 +165,7 @@ function output() {
   $('lr').value=''
   $('copy').disabled=true
   try {
-    $('lr').value=encode(header(link.code,selection,demo),steps)
+    $('lr').value=encode(selection,steps)
     $('copy').disabled=false
     text('result',steps.some(s=>s.group==='R') ? $('lr').value.length+' caracteres' :
       'Sin pasos principales. Selecciona Todo al importar en WoW.')
@@ -210,13 +214,13 @@ function render() {
     body.append(row)
   }
 }
-$('open').onsubmit=e=>{e.preventDefault();request(()=>open(false))}
+$('open').onsubmit=e=>{e.preventDefault();return request(()=>open(false))}
 $('sample').onclick=()=>request(()=>open(true))
 $('boss').onchange=()=>setBoss()
 $('pull').onchange=setPull
 $('player').onchange=setPlayer
 for (const id of ['from','to','length']) $(id).oninput=describeRange
-$('select').onsubmit=e=>{e.preventDefault();request(review)}
+$('select').onsubmit=e=>{e.preventDefault();return request(review)}
 document.querySelector('.back').onclick=()=>show('intro')
 $('edit').onclick=()=>show('fight')
 $('prev').onclick=()=>{page--;render()}

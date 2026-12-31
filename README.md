@@ -73,6 +73,18 @@ La web **0.8.0** convierte un informe público de Warcraft Logs en una rotación
 
 **Privacidad.** El LR1 conserva la especialización, los tiempos, los hechizos, los tipos de objetivo y los grupos. Omite nombres e identificadores del informe, el combate y el jugador. Para guardar la referencia original usa **Ver combate en Warcraft Logs** antes de salir de la web. En WoW puedes dar un nombre a la rotación al importarla.
 
+### Preparar ChatGPT Sites
+
+La misma interfaz funciona con [un Worker para Sites](sites/worker.mjs) y con el servidor local. Los dos usan la misma validación de informes, el mismo lector de Warcraft Logs y el mismo generador LR1. El addon y la demo sin conexión se mantienen separados.
+
+1. Desde la raíz, ejecuta `node scripts/build-sites.mjs` con Node.js 24. Genera y valida `releases/sites/server/index.js` sin instalar paquetes, crear un Site ni acceder a Warcraft Logs.
+2. Ejecuta `node --test tests/sites.mjs tests/importer_ui.mjs` para comprobar los dos adaptadores con el mismo informe simulado. Las pruebas no publican nada.
+3. Para un despliegue posterior, registra el Site en modo Worker y conserva el `.openai/hosting.json` de ese proyecto en su repositorio de Sites. El manifiesto debe contener el `project_id` asignado por Sites, sin `static`. No se necesitan base de datos, almacenamiento de archivos, túnel ni dominio propio.
+4. En la copia de Sites utiliza las carpetas `web/`, `server/`, `sites/` y el script `scripts/build-sites.mjs`. Configura `WCL_CLIENT_ID` y `WCL_CLIENT_SECRET` como secretos de ejecución de Sites. Nunca copies `.env.wcl` al proyecto alojado. Sin estas claves solo funciona el ejemplo.
+5. Con el manifiesto ya configurado, ejecuta `node scripts/build-sites.mjs --hosting`. Prepara `dist/server/index.js` y `dist/.openai/hosting.json`. La compilación no publica la web. Antes de abrir el acceso público, comprueba el informe, el portapapeles y el LR1 en WoW con una versión privada.
+
+**Consumo.** El Worker sirve HTML, CSS y un archivo JavaScript. Abrir el informe y revisar el tramo añaden una solicitud cada uno. El tráfico real también puede incluir recargas, reintentos y solicitudes del navegador. Consulta los [límites y costes de Sites](https://learn.chatgpt.com/docs/sites/usage-and-cost) antes de publicar.
+
 ### Configurar el servidor local
 
 Usa Node.js 24 desde la raíz del proyecto. No se necesitan paquetes adicionales. Solo quien aloja la web configura las credenciales.

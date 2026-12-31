@@ -4,6 +4,7 @@
 
 ### 0.8.0 · Importador web en desarrollo
 
+- Preparado el importador para ChatGPT Sites. El Worker y la versión local generan el mismo LR1 anónimo en las pruebas simuladas. El despliegue en Sites está pendiente.
 - El servidor Node.js permite consultar informes públicos de Warcraft Logs sin que cada jugador inicie sesión. La conexión con un informe real está pendiente de validación.
 - El prepull descarta los lanzamientos del grupo de enemigos anterior y conserva el segundo cero cuando dos combates son consecutivos.
 - Demostración sin conexión con selección de combate, jugador, especialización, intervalo y prepull.

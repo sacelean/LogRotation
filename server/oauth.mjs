@@ -3,13 +3,13 @@ import {ImportError} from '../web/errors.mjs'
 const tokenURL='https://www.warcraftlogs.com/oauth/token'
 
 // Un solo intercambio de credenciales para peticiones concurrentes, también al renovar.
-export function clientTokens(clientId,clientSecret,send=fetch) {
-  let token,expiresAt=0,pending
+export function clientTokens(clientId,clientSecret,send=fetch,cache={}) {
+  let pending
   async function exchange() {
     if (!clientId || !clientSecret) {
       throw new ImportError('Falta configurar Warcraft Logs en el servidor. Puedes probar el ejemplo sin conexión.',503)
     }
-    const basic=Buffer.from(clientId+':'+clientSecret).toString('base64')
+    const basic=btoa(String.fromCharCode(...new TextEncoder().encode(clientId+':'+clientSecret)))
     const started=Date.now()
     const res=await send(tokenURL,{
       method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),
@@ -23,13 +23,13 @@ export function clientTokens(clientId,clientSecret,send=fetch) {
     if (typeof access_token!=='string' || !access_token.trim() || !Number.isFinite(ttl) || ttl<=0) {
       throw new ImportError('Warcraft Logs devolvió una autorización incompleta.',502)
     }
-    token=access_token
-    expiresAt=started+ttl-Math.min(60000,ttl/10)
-    return token
+    cache.token=access_token
+    cache.expiresAt=started+ttl-Math.min(60000,ttl/10)
+    return cache.token
   }
   return async function getToken(rejected) {
-    if (rejected && token===rejected) expiresAt=0
-    if (Date.now()<expiresAt) return token
+    if (rejected && cache.token===rejected) cache.expiresAt=0
+    if (Date.now()<cache.expiresAt) return cache.token
     if (!pending) pending=exchange().finally(()=>{pending=undefined})
     return pending
   }

@@ -256,9 +256,11 @@ Un paso con varios errores pierde una sola vez el acierto a la primera. Los salt
 
 ### Importador web de Warcraft Logs
 
-**Implementado · 0.8.0 en desarrollo, pendiente de validación real.** El [servidor Node.js](server/index.mjs) usa OAuth `client_credentials` y la API pública `/api/v2/client`. Los jugadores no inician sesión. Las credenciales y el token permanecen en el servidor. El token se reutiliza en memoria hasta poco antes de su caducidad. Ante un 401, se intenta renovar una vez y repetir la misma consulta.
+**Implementado · 0.8.0 en desarrollo, pendiente de validación real.** El [servidor Node.js](server/index.mjs) y el [Worker para Sites](sites/worker.mjs) comparten el [gestor de solicitudes](server/handler.mjs). Ambos usan OAuth `client_credentials` y la API pública `/api/v2/client`. Los jugadores no inician sesión. Las credenciales y el token permanecen en el servidor. El token se reutiliza en memoria hasta poco antes de su caducidad. Ante un 401, se intenta renovar una vez y repetir la misma consulta.
 
-La web envía el código del informe a `POST /api/report` y el código y la selección a `POST /api/casts`. El servidor valida el formato y vuelve a leer los participantes y los límites del pull antes de solicitar eventos. No almacena los informes entre peticiones. Solo admite consultas predefinidas, limita el cuerpo a 2 KiB y procesa hasta seis consultas de importación simultáneas. La [demo](README.md#importador-web-en-desarrollo) funciona sin credenciales ni consultas externas.
+La web envía el código del informe a `POST /api/report` y el código y la selección a `POST /api/casts`. El servidor valida el formato y vuelve a leer los participantes y los límites del pull antes de solicitar eventos. No almacena los informes entre peticiones. Solo admite consultas predefinidas, limita el cuerpo a 2 KiB y procesa hasta seis consultas de importación simultáneas por proceso Node.js o instancia del Worker. Este límite no es una cuota global de tráfico. La [demo](README.md#importador-web-en-desarrollo) funciona sin credenciales ni consultas externas.
+
+**Arquitectura de Sites.** El [generador](scripts/build-sites.mjs) empaqueta el Worker y los recursos de la interfaz en un módulo ESM. El navegador solo recibe HTML, CSS y JavaScript de cliente. El Worker obtiene las credenciales del entorno de ejecución y valida el origen de las peticiones del navegador con la propia URL del Site. Solo reutiliza el token dentro del mismo entorno. No comparte promesas de red entre solicitudes ni necesita almacenamiento persistente.
 
 1. Validar enlaces HTTPS de informes de Warcraft Logs y reconocer `fight`, `source`, `start` y `end` en la consulta o el fragmento. Los tiempos del enlace son milisegundos desde el inicio del informe.
 2. Seleccionar jefe, pull, jugador y especialización. Usar la posición del jugador en la lista de participantes para proponer su especialización cuando se reconoce. Pedir selección manual en caso de duda.
@@ -276,6 +278,8 @@ La web envía el código del informe a `POST /api/report` y el código y la sele
 - [x] Leer el LR1 generado en Lua y comprobar los cuatro filtros básicos y la anonimización al compartir.
 - [x] Detectar enlaces inválidos, intervalos vacíos, errores de permisos y códigos demasiado largos con respuestas simuladas.
 - [x] Probar [OAuth y el servidor local](tests/server.mjs), la renovación del token, el acceso a archivos y el rechazo de solicitudes incorrectas sin revelar secretos.
+- [x] Probar el [Worker generado](tests/sites.mjs), verificar que no expone secretos, rechazar accesos desde otros orígenes y comparar el LR1 con el del servidor local usando datos simulados.
+- [ ] Validar en un Site privado las rutas, los secretos de ejecución y la conexión a Warcraft Logs.
 - [ ] Comprobar un informe real paginado, comparar con Warcraft Logs y validar el portapapeles en navegador y la práctica en WoW.
 
 **Referencias de integración** · [OAuth de Warcraft Logs](https://www.warcraftlogs.com/api/docs), [combates](https://www.warcraftlogs.com/v2-api-docs/warcraft/reportfight.doc.html), [eventos](https://www.warcraftlogs.com/v2-api-docs/warcraft/report.doc.html) y [consulta del SDK](https://github.com/RPGLogs/RPGLogsApiSdk/blob/master/src/queries/getReportFights.graphql).

@@ -104,3 +104,39 @@ try {
   globalThis.fetch=originalFetch
   server.close()
 }
+
+// Ejecutar el mismo ejemplo desde el JS que sirve el Worker compilado. Todas las
+// peticiones de la interfaz atraviesan sus rutas reales hasta el límite de WCL.
+const {buildSites}=await import('../scripts/build-sites.mjs')
+const {mkdtemp,rm}=await import('node:fs/promises')
+const {tmpdir}=await import('node:os')
+const {join}=await import('node:path')
+const out=await mkdtemp(join(tmpdir(),'lr-ui-'))
+const moduleURL=data=>'data:text/javascript;base64,'+Buffer.from(data).toString('base64')
+try {
+  await buildSites(out)
+  const {default:worker}=await import(moduleURL(readFileSync(join(out,'server/index.js'))))
+  const site='https://logrotation.example'
+  const bindings={WCL_CLIENT_ID:'cliente-ficticio',WCL_CLIENT_SECRET:'solo-pruebas'}
+  const load=(path,options={})=>worker.fetch(new Request(site+path,options),bindings)
+  globalThis.fetch=async (url,options)=>{
+    if (url.startsWith('/api/')) return load(url,{...options,headers:{...options.headers,Origin:site}})
+    if (url==='https://www.warcraftlogs.com/oauth/token') return Response.json({access_token:'solo-test',expires_in:300})
+    assert.equal(url,'https://www.warcraftlogs.com/api/v2/client')
+    const {query,variables}=JSON.parse(options.body)
+    return Response.json({data:{reportData:{report:await example(query,variables)}}})
+  }
+  await import(moduleURL(await (await load('/app.mjs')).text()))
+  n.lr.value=''
+  n.link.value='https://www.warcraftlogs.com/reports/AbCdEf1234567890?fight=2&source=11'
+  await n.open.onsubmit({preventDefault(){}})
+  n.pre.value='3'
+  n.length.value='30'
+  await n.select.onsubmit({preventDefault(){}})
+  assert.equal(n.status.textContent,'')
+  assert.equal(n.lr.value,code)
+  console.log('OK: Sites y Node generan el mismo LR1 anónimo con prepull')
+} finally {
+  globalThis.fetch=originalFetch
+  await rm(out,{recursive:true,force:true})
+}

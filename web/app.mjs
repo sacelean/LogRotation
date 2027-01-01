@@ -15,7 +15,11 @@ const difficulties = {1:'Buscador',3:'Normal',4:'Heroico',5:'Mítico'}
 const pageSize=25
 let report,link,demo,pull,selection,data,page,busy
 const rules=new Map()
-text('access',access)
+if (document.documentElement?.hasAttribute('data-demo-only')) {
+  $('open').hidden=true
+  $('sample').className='primary'
+  text('availability','Warcraft Logs aún no está configurado. Puedes generar un LR1 con datos ficticios.')
+} else text('access',access)
 function element(tag,value,cls) {
   const node=document.createElement(tag)
   if (value!=null) node.textContent=value

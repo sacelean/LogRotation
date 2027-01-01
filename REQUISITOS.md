@@ -279,7 +279,10 @@ La web envía el código del informe a `POST /api/report` y el código y la sele
 - [x] Detectar enlaces inválidos, intervalos vacíos, errores de permisos y códigos demasiado largos con respuestas simuladas.
 - [x] Probar [OAuth y el servidor local](tests/server.mjs), la renovación del token, el acceso a archivos y el rechazo de solicitudes incorrectas sin revelar secretos.
 - [x] Probar el [Worker generado](tests/sites.mjs), verificar que no expone secretos, rechazar accesos desde otros orígenes y comparar el LR1 con el del servidor local usando datos simulados.
-- [ ] Validar en un Site privado las rutas, los secretos de ejecución y la conexión a Warcraft Logs.
+- [x] Desplegar el Worker en un Site privado accesible solo para el propietario.
+- [x] Si falta alguna credencial, avisar en la portada y ofrecer el ejemplo sin consultar Warcraft Logs. Recuperar el formulario al desplegar con ambas claves.
+- [x] En la vista previa, generar el LR1 de los 48 pasos de ejemplo de Sagrado con 3 s de prepull y comprobar su copia en el navegador.
+- [ ] Validar en el Site privado las rutas de informe y lanzamientos con los secretos de ejecución y la conexión real a Warcraft Logs.
 - [ ] Comprobar un informe real paginado, comparar con Warcraft Logs y validar el portapapeles en navegador y la práctica en WoW.
 
 **Referencias de integración** · [OAuth de Warcraft Logs](https://www.warcraftlogs.com/api/docs), [combates](https://www.warcraftlogs.com/v2-api-docs/warcraft/reportfight.doc.html), [eventos](https://www.warcraftlogs.com/v2-api-docs/warcraft/report.doc.html) y [consulta del SDK](https://github.com/RPGLogs/RPGLogsApiSdk/blob/master/src/queries/getReportFights.graphql).

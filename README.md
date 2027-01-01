@@ -63,7 +63,7 @@ El historial identifica estos intentos como **Banda** y los compara con otros in
 
 ## Importador web en desarrollo
 
-La web **0.8.0** convierte un informe público de Warcraft Logs en una rotación compatible con el addon **0.7.0**. Los jugadores no necesitan iniciar sesión. La integración se ha probado con respuestas simuladas. Queda pendiente contrastarla con un informe real en WoW.
+La web **0.8.0** convierte un informe público de Warcraft Logs en una rotación compatible con el addon **0.7.0**. El jugador no necesita iniciar sesión en Warcraft Logs para consultar informes públicos. El primer despliegue en ChatGPT Sites es privado y solo el propietario puede abrirlo. Hasta configurar las credenciales se muestra **Probar con un ejemplo** y se oculta el formulario de informes reales. Queda pendiente contrastar un informe real con la práctica en WoW.
 
 1. Abre la web, pega un enlace de Warcraft Logs y pulsa **Abrir informe**. Si quieres explorar los controles sin enviar consultas, pulsa **Probar con un ejemplo**.
 2. Elige jefe, pull, jugador y especialización. La web aprovecha los datos que ya aparecen en el enlace. El enlace ficticio `https://www.warcraftlogs.com/reports/DemoLogRotation1?fight=last&source=12&start=545000&end=550000` selecciona los segundos 5 a 10 del último pull del ejemplo.
@@ -79,8 +79,8 @@ La misma interfaz funciona con [un Worker para Sites](sites/worker.mjs) y con el
 
 1. Desde la raíz, ejecuta `node scripts/build-sites.mjs` con Node.js 24. Genera y valida `releases/sites/server/index.js` sin instalar paquetes, crear un Site ni acceder a Warcraft Logs.
 2. Ejecuta `node --test tests/sites.mjs tests/importer_ui.mjs` para comprobar los dos adaptadores con el mismo informe simulado. Las pruebas no publican nada.
-3. Para un despliegue posterior, registra el Site en modo Worker y conserva el `.openai/hosting.json` de ese proyecto en su repositorio de Sites. El manifiesto debe contener el `project_id` asignado por Sites, sin `static`. No se necesitan base de datos, almacenamiento de archivos, túnel ni dominio propio.
-4. En la copia de Sites utiliza las carpetas `web/`, `server/`, `sites/` y el script `scripts/build-sites.mjs`. Configura `WCL_CLIENT_ID` y `WCL_CLIENT_SECRET` como secretos de ejecución de Sites. Nunca copies `.env.wcl` al proyecto alojado. Sin estas claves solo funciona el ejemplo.
+3. Para actualizar LogRotation, reutiliza el Site privado ya registrado y conserva su `.openai/hosting.json` en el repositorio de Sites. El manifiesto debe contener el `project_id` asignado por Sites, sin `static`. No se necesitan base de datos, almacenamiento de archivos, túnel ni dominio propio.
+4. En la copia de Sites utiliza las carpetas `web/`, `server/`, `sites/` y el script `scripts/build-sites.mjs`. Configura `WCL_CLIENT_ID` y `WCL_CLIENT_SECRET` como secretos de ejecución de Sites. Nunca copies `.env.wcl` al proyecto alojado. Tras añadir o cambiar las claves, vuelve a desplegar en privado para que entren en vigor. Que aparezca el formulario indica que hay dos valores configurados. Para comprobar que son válidos, abre un informe público y revisa sus lanzamientos.
 5. Con el manifiesto ya configurado, ejecuta `node scripts/build-sites.mjs --hosting`. Prepara `dist/server/index.js` y `dist/.openai/hosting.json`. La compilación no publica la web. Antes de abrir el acceso público, comprueba el informe, el portapapeles y el LR1 en WoW con una versión privada.
 
 **Consumo.** El Worker sirve HTML, CSS y un archivo JavaScript. Abrir el informe y revisar el tramo añaden una solicitud cada uno. El tráfico real también puede incluir recargas, reintentos y solicitudes del navegador. Consulta los [límites y costes de Sites](https://learn.chatgpt.com/docs/sites/usage-and-cost) antes de publicar.

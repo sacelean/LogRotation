@@ -4,7 +4,8 @@
 
 ### 0.8.0 · Importador web en desarrollo
 
-- Preparado el importador para ChatGPT Sites. El Worker y la versión local generan el mismo LR1 anónimo en las pruebas simuladas. El despliegue en Sites está pendiente.
+- Primer despliegue privado de LogRotation en ChatGPT Sites. Si falta alguna credencial de Warcraft Logs, la portada ofrece el ejemplo y explica por qué no se pueden abrir informes reales.
+- Verificada la copia del LR1 de ejemplo en el navegador de vista previa. El Worker y la versión local generan el mismo LR1 anónimo en las pruebas simuladas.
 - El servidor Node.js permite consultar informes públicos de Warcraft Logs sin que cada jugador inicie sesión. La conexión con un informe real está pendiente de validación.
 - El prepull descarta los lanzamientos del grupo de enemigos anterior y conserva el segundo cero cuando dos combates son consecutivos.
 - Demostración sin conexión con selección de combate, jugador, especialización, intervalo y prepull.

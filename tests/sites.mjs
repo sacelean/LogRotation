@@ -57,6 +57,15 @@ test('El paquete para Sites funciona como Worker autocontenido', async t => {
     }
   })
 
+  await t.test('Muestra el ejemplo si falta alguna clave y recupera el formulario con las dos', async () => {
+    for (const bindings of [{}, {WCL_CLIENT_ID:env.WCL_CLIENT_ID}, {WCL_CLIENT_SECRET:env.WCL_CLIENT_SECRET}, env, {}]) {
+      const html=await (await worker.fetch(new Request(origin+'/'),bindings)).text()
+      assert.equal(html.includes('data-demo-only'),bindings!==env)
+      assert.ok(!html.includes(env.WCL_CLIENT_ID) && !html.includes(env.WCL_CLIENT_SECRET))
+    }
+    assert.equal(upstream.mock.callCount(),0)
+  })
+
   await t.test('Rechaza las consultas sin credenciales o desde un origen ajeno', async () => {
     for (const [path, body] of [['/api/report', {code}], ['/api/casts', {code, selection}]]) {
       const unconfigured = await post(path, body, {})

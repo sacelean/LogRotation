@@ -162,7 +162,9 @@ La prioridad inicial es que el jugador pueda interpretar el desfase y comparar s
 - [x] Elegir el combate completo o un intervalo, filtrar habilidades y previsualizar la secuencia.
 - [x] Copiar un LR1 compatible sin identificadores de origen y consultar el combate original mediante un enlace separado.
 - [x] Preparar el [Worker de ChatGPT Sites](README.md#preparar-chatgpt-sites) con la misma lógica de importación que Node.js y sin almacenamiento persistente.
-- [ ] Registrar el Site, configurar los secretos y verificar el despliegue privado.
+- [x] Registrar LogRotation y desplegarlo en ChatGPT Sites con acceso exclusivo del propietario.
+- [x] Probar el ejemplo en la vista previa del navegador y verificar que el LR1 copiado coincide con el generado.
+- [ ] Configurar los dos secretos de Warcraft Logs y volver a desplegar en privado.
 - [ ] Verificar los resultados con informes reales, portapapeles y cliente de WoW.
 
 ### 0.9.0 · Edición y organización

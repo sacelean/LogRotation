@@ -20,10 +20,10 @@
     <p class="desc">Elige un pull, revisa los lanzamientos del jugador y copia la rotación para practicarla en WoW.</p>
     <form id="open" class="card">
       <label for="link">Enlace al informe</label>
-      <div class="line"><input id="link" type="url" required autocomplete="off" placeholder="https://www.warcraftlogs.com/reports/…" maxlength="2048"><button class="primary">Abrir informe →</button></div>
+      <div class="line"><input id="link" type="url" required autocomplete="off" placeholder="https://www.warcraftlogs.com/reports/…" maxlength="2048"><button class="primary">Abrir informe</button></div>
       <p class="muted" id="access"></p>
     </form>
-    <div class="demo"><button id="sample" class="link">Probar con un ejemplo →</button><span>Datos ficticios · Sin conexión a Warcraft Logs</span></div>
+    <div class="demo"><button id="sample" class="link">Probar con un ejemplo</button><span id="availability">Datos ficticios · Sin conexión a Warcraft Logs</span></div>
   </section>
   <section id="fight" hidden>
     <p class="eyebrow report"></p><h1>Elige el combate</h1>
@@ -44,15 +44,15 @@
         </div>
         <p class="muted" id="range"></p>
       </fieldset>
-      <div class="actions"><button type="button" class="back">← Otro informe</button><button class="primary">Revisar rotación →</button></div>
+      <div class="actions"><button type="button" class="back">Otro informe</button><button class="primary">Revisar rotación</button></div>
     </form>
   </section>
   <section id="review" hidden>
     <p class="eyebrow report"></p><h1>Revisa la rotación</h1>
     <p id="context"></p>
-    <a class="link" id="original" target="_blank" rel="noopener noreferrer" hidden>Ver combate en Warcraft Logs ↗</a>
+    <a class="link" id="original" target="_blank" rel="noopener noreferrer" hidden>Ver combate en Warcraft Logs</a>
     <div class="card">
-      <div class="actions"><strong id="summary"></strong><button id="edit">← Cambiar combate</button></div>
+      <div class="actions"><strong id="summary"></strong><button id="edit">Cambiar combate</button></div>
       <p class="muted" id="flags"></p>
       <details><summary>Filtrar habilidades y asignar grupos</summary>
         <p class="muted">Cada ajuste afecta a todos los lanzamientos del mismo ID. El addon abre la rotación principal por defecto. Elige Todo en WoW para ver también las utilidades y los objetos.</p>
@@ -62,7 +62,7 @@
         <label class="inline"><input type="checkbox" id="flagged"> Solo por revisar</label><button id="all">Incluir todos</button></div>
       <p id="shown"></p>
       <div class="scroll"><table><thead><tr><th>Usar</th><th>Tiempo</th><th>Habilidad</th><th>Objetivo</th><th>Duración</th></tr></thead><tbody id="rows"></tbody></table></div>
-      <div class="pager"><button id="prev" aria-label="Página anterior">←</button><span id="page"></span><button id="next" aria-label="Página siguiente">→</button></div>
+      <div class="pager"><button id="prev" aria-label="Página anterior">Anterior</button><span id="page"></span><button id="next" aria-label="Página siguiente">Siguiente</button></div>
     </div>
     <div class="card output">
       <label for="lr">Código LR1</label><p class="muted" id="privacy"></p>
